@@ -226,8 +226,9 @@ jobs:
             # stamp format ever changes.
             #
             # This runs BEFORE semantic-release on purpose. semantic-release
-            # commits and tags only the three files it manages
-            # (python/pyproject.toml, CMakeLists.txt, config.h) and discards the
+            # commits and tags only the files it manages
+            # (python/pyproject.toml, CMakeLists.txt, config.h, plus the
+            # CHANGELOG.md it regenerates) and discards the
             # rest of the runner worktree, so stamps written after it would
             # never reach the tag: the compiled library would report ${NEXT}
             # while _cdefs.h still advertised the previous version, and every
