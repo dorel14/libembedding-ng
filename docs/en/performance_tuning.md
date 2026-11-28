@@ -725,6 +725,17 @@ benchmark does not measure.
   gte-base-en-v1.5. Validate on your own corpus before switching a
   quality-critical index.
 
+- **The dynamic INT8 reranker scores one pair per ONNX call.**
+  `jinaai/jina-reranker-v1-turbo-en-quantized` also contains
+  `DynamicQuantizeLinear`, so a pair's score depended on the other pairs of its
+  batch. Since 1.17.1 the reranker runs the same detection (quantized registry
+  entries and local directories) and scores every pair alone. A pair's score no
+  longer depends on the other documents of the query, and the LRU cache (query
+  + document key) stays exact. Measured on SciFact (2026-11-28, 300 queries × 20
+  candidates, 4 threads): no cost (10.8 vs 11.1 pairs/s, within noise, since
+  this model already grouped only pairs of equal length), nDCG@10 unchanged
+  (0.7320). FP32 gives 0.7329 at 7.1 pairs/s.
+
 Full report, machine block included, archived verbatim in
 `docs/archive/benchmarks/quantization-2026-10-01/` — every figure published above
 is traceable to it line by line.
