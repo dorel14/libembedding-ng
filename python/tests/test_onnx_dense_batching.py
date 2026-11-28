@@ -11,7 +11,8 @@ from lembed_text_options_default(), whose strategy is LEMBED_BATCH_LENGTH_BUCKET
 Dynamic int8 variants keep one text per run: their scales are computed over the
 whole batch, so batching moves their vectors (cosine 0.95 to 0.98 against the
 same text alone, measured with bare onnxruntime). The C core detects them (T46).
-FP16 variants batch: their vectors are bit-identical batched and alone.
+FP16 variants batch: batched and alone, their vectors match to float noise
+(bit-identical on x86-64), like FP32.
 """
 
 import os
@@ -99,7 +100,13 @@ def test_fp16_variant_batches_and_matches_single_text():
         runs = m.stats().batches_run - before
         assert 1 <= runs <= len(TEXTS) // 4, f"{runs} ORT runs for {len(TEXTS)} texts"
         single = np.vstack([np.asarray(m.embed([t])) for t in TEXTS[:6]])
-    assert np.abs(batch[:6] - single).max() < 1e-6
+    cos = np.sum(batch[:6] * single, axis=1) / (
+        np.linalg.norm(batch[:6], axis=1) * np.linalg.norm(single, axis=1)
+    )
+    # Same criterion as FP32 above. Bit-identical on x86-64; on macOS arm64
+    # the FP16 kernels move the last digits with the batch (max |d| 2e-4),
+    # which is float noise, not the int8 scale effect (cosine 0.95-0.98).
+    assert cos.min() >= 0.99999
 
 
 def _cache_root() -> Path:

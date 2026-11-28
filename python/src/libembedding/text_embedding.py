@@ -296,8 +296,9 @@ class TextEmbedding:
                 # (DynamicQuantizeLinear: its scales are computed over the
                 # whole batch) is detected by the C core, which then keeps one
                 # text per ORT run (T46, detail/onnx_quant_detect.hpp). FP16
-                # entries are batch-invariant (measured bit-identical batched
-                # and alone on the four Qdrant -Q files), so they batch.
+                # entries batch like FP32: batched and alone they match to
+                # float noise (bit-identical on x86-64 for the four Qdrant -Q
+                # files; last digits move on macOS arm64, as FP32 may).
                 # Registry index the session is built from. Without it the
                 # zero-initialised struct points at entry 0, so every
                 # HuggingFace name silently loaded all-MiniLM-L6-v2.
