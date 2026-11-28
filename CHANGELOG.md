@@ -1,6 +1,19 @@
 # CHANGELOG
 
 
+## v1.17.3 (2026-11-28)
+
+### Bug Fixes
+
+- **registry**: Tag the jina INT8 reranker as dynamic quantization
+  ([`806119e`](https://github.com/dorel14/libembedding-ng/commit/806119e530857dd42e7a0f3ce98e79470398bad0))
+
+### Chores
+
+- **release**: Sync version stamps to 1.17.3 [skip ci]
+  ([`f63b3b2`](https://github.com/dorel14/libembedding-ng/commit/f63b3b2828f2235a379dda18c2fc79ec6f4a04ad))
+
+
 ## v1.17.2 (2026-11-28)
 
 ### Bug Fixes
