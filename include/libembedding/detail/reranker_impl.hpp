@@ -27,6 +27,7 @@
 #include "embedding_cache_impl.hpp"
 #include "log.hpp"
 #include "gguf_lookup.hpp"
+#include "onnx_quant_detect.hpp"
 
 #include <algorithm>
 #include <cstdlib>
@@ -65,6 +66,13 @@ struct lembed_reranker {
      * mask (see lembed__reranker_padding_sensitive): batches then only group
      * pairs of identical token length, i.e. are never padded. */
     bool padding_sensitive = false;
+
+    /* True when the ONNX graph quantizes its activations at run time
+     * (DynamicQuantizeLinear, see detail/onnx_quant_detect.hpp): the scale is
+     * computed over the whole batch tensor, so a pair's score would depend on
+     * the other pairs of its batch. Every pair then runs alone, which keeps
+     * scores reproducible and the query+document cache key valid (T46). */
+    bool one_pair_per_run = false;
 
     /* Runtime metadata for introspection */
     std::string model_name_str;
@@ -110,6 +118,16 @@ static bool lembed__reranker_padding_sensitive(const std::string& id) {
     std::string s = id;
     std::transform(s.begin(), s.end(), s.begin(), ::tolower);
     return s.find("jina-reranker-v1-turbo") != std::string::npos;
+}
+
+/* Dynamic int8 graph: run every pair alone (see one_pair_per_run). */
+static void lembed__reranker_keep_dynamic_quant_sequential(lembed_reranker_t* ctx,
+                                                           bool dynamic_quant) {
+    if (!dynamic_quant) return;
+    ctx->one_pair_per_run = true;
+    lembed::detail::log_info(
+        "libembedding: reranker '%s': dynamic int8 graph, one pair per ONNX run\n",
+        ctx->model_name_str.c_str());
 }
 
 static bool lembed__path_ends_with_gguf(const char* path) {
@@ -172,6 +190,12 @@ static lembed_status_t lembed__reranker_create_onnx_impl(
                                          options->num_threads,
                                          (int)options->provider,
                                          (int)ctx->quantization);
+        /* Only quantized registry entries are scanned: an FP32 export has no
+         * DynamicQuantizeLinear, and jina v2 is a 1.1 GB file. The registry
+         * tag decides, not the v2 option, which defaults to NONE in Python. */
+        lembed__reranker_keep_dynamic_quant_sequential(
+            ctx, info.quantization != LEMBED_QUANTIZATION_NONE &&
+                     lembed::detail::onnx_file_uses_dynamic_quantization(onnx_path));
 
         std::string tok_path = model_dir + "/tokenizer.json";
         ctx->onnx.tokenizer.load_from_file(tok_path, ctx->max_length);
@@ -354,6 +378,11 @@ lembed_status_t lembed_reranker_create_from_path(
             (const void*)onnx_data.data(), onnx_data.size(),
             options->num_threads, (int)options->provider,
             (int)ctx->quantization);
+        /* A local directory has no registry tag: the bytes are already in
+         * memory, so the whole graph is scanned. */
+        lembed__reranker_keep_dynamic_quant_sequential(
+            ctx, lembed::detail::onnx_bytes_use_dynamic_quantization(
+                     onnx_data.data(), onnx_data.size()));
 
         ctx->onnx.tokenizer.load_from_blob(tok_data, ctx->max_length);
 
@@ -480,7 +509,9 @@ lembed_status_t lembed_reranker_rerank(
                     range.end = (int)lembed::detail::sparse_batch_end(
                         (size_t)start, (size_t)n_miss, (size_t)first_len, batch_size,
                         max_batch_tokens);
-                    if (ctx->padding_sensitive) {
+                    if (ctx->one_pair_per_run) {
+                        range.end = start + 1;
+                    } else if (ctx->padding_sensitive) {
                         /* Never pad: keep only the pairs as long as the first. */
                         int end = start + 1;
                         while (end < range.end && pair_tokens[(size_t)order[(size_t)end]] == first_len)
