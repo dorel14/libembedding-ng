@@ -250,6 +250,16 @@ int main(void) {
         ASSERT(f == LEMBED_RERANKER_JINA_V1_TURBO_EN, "reranker resolve by name");
         ASSERT(q == LEMBED_RERANKER_JINA_V1_TURBO_EN_QUANTIZED, "reranker INT8 is its own entry");
         ASSERT(f != q, "reranker INT8 is a distinct entry");
+
+        /* Its graph has DynamicQuantizeLinear and no QDQ pairs: dynamic INT8.
+         * It used to declare STATIC, which applied the QDQ session settings. */
+        lembed_model_info_t ri;
+        memset(&ri, 0, sizeof(ri));
+        ASSERT(lembed_get_reranker_model_info(LEMBED_RERANKER_JINA_V1_TURBO_EN_QUANTIZED, &ri) ==
+                   LEMBED_OK,
+               "reranker INT8 entry is readable");
+        ASSERT(ri.quantization == LEMBED_QUANTIZATION_DYNAMIC,
+               "reranker INT8 entry declares dynamic, not static");
     }
 
     /* The Qdrant/*-onnx-Q entries ship FP16 weights behind a _Q suffix and a
