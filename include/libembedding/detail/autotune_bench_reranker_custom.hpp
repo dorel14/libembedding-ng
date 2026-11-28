@@ -3,7 +3,7 @@
  * Reranker auto-tuner with custom corpus
  *
  * Auteur: David Orel
- * Version: 1.17.0
+ * Version: 1.17.1
  *
  * SPDX-License-Identifier: MIT
  */
