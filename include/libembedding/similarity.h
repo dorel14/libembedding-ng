@@ -88,6 +88,7 @@ lembed_status_t lembed_maxsim_batch(const float* q, int nq, const float* docs,
 
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 /* x86-64 only: runtime-dispatched AVX2 MaxSim kernel (see below). Other
  * targets keep the portable kernel; on aarch64 NEON is baseline and is left to
@@ -95,6 +96,11 @@ lembed_status_t lembed_maxsim_batch(const float* q, int nq, const float* docs,
  * validate them on). */
 #if defined(__x86_64__) || defined(_M_X64)
 #define LEMBED__MAXSIM_X86 1
+#if defined(__cplusplus)
+#include <atomic>
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L && !defined(__STDC_NO_ATOMICS__)
+#include <stdatomic.h>
+#endif
 #include <immintrin.h>
 #if defined(_MSC_VER) && !defined(__clang__)
 #include <intrin.h>
@@ -252,15 +258,33 @@ static int lembed__maxsim_cpu_has_avx2(void) {
     return (ebx7 >> 5) & 1u ? 1 : 0;
 }
 
-/* 1 if the AVX2 kernel is used; detection cached (idempotent int write). */
+/* 1 if the AVX2 kernel is used. The detection is cached in a relaxed atomic:
+ * concurrent first calls may each run the (idempotent) detection and store the
+ * same value, with no data race. std::atomic when compiled as C++ (how the
+ * library is built), C11 _Atomic when compiled as C, plain int on a C compiler
+ * without atomics (single-threaded first call assumed there). */
 static int lembed__maxsim_use_avx2(void) {
+#if defined(__cplusplus)
+    static std::atomic<int> state(-1);
+#define LEMBED__MAXSIM_LOAD() state.load(std::memory_order_relaxed)
+#define LEMBED__MAXSIM_STORE(v) state.store((v), std::memory_order_relaxed)
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L && !defined(__STDC_NO_ATOMICS__)
+    static _Atomic int state = -1;
+#define LEMBED__MAXSIM_LOAD() atomic_load_explicit(&state, memory_order_relaxed)
+#define LEMBED__MAXSIM_STORE(v) atomic_store_explicit(&state, (v), memory_order_relaxed)
+#else
     static int state = -1;
-    int s = state;
+#define LEMBED__MAXSIM_LOAD() state
+#define LEMBED__MAXSIM_STORE(v) (state = (v))
+#endif
+    int s = LEMBED__MAXSIM_LOAD();
     if (s < 0) {
         const char* env = getenv("LIBEMBEDDING_MAXSIM_SCALAR");
-        s = (env && env[0] == '1') ? 0 : lembed__maxsim_cpu_has_avx2();
-        state = s;
+        s = (env && strcmp(env, "1") == 0) ? 0 : lembed__maxsim_cpu_has_avx2();
+        LEMBED__MAXSIM_STORE(s);
     }
+#undef LEMBED__MAXSIM_LOAD
+#undef LEMBED__MAXSIM_STORE
     return s;
 }
 
