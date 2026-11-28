@@ -1,7 +1,7 @@
 """High-level image embedding API.
 
 Auteur: David Orel
-Version: 1.17.2
+Version: 1.17.3
 """
 
 from __future__ import annotations

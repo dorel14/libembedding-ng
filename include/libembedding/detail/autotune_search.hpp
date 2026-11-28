@@ -15,7 +15,7 @@
  * and make the choice depend on the visiting order.
  *
  * Auteur: David Orel
- * Version: 1.17.2
+ * Version: 1.17.3
  *
  * SPDX-License-Identifier: MIT
  */

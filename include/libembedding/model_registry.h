@@ -3,7 +3,7 @@
  * model_registry.h - Model registry query API
  *
  * Auteur: David Orel
- * Version: 1.17.2
+ * Version: 1.17.3
  *
  * SPDX-License-Identifier: MIT
  */
@@ -415,10 +415,12 @@ static const lembed_model_info_t lembed__reranker_models[] = {
     { "jinaai/jina-reranker-v2-base-multilingual", "jinaai/jina-reranker-v2-base-multilingual",
       "onnx/model.onnx", "Jina reranker v2 base multilingual",
       0, 8192, 0, LEMBED_QUANTIZATION_NONE },
-    /* LEMBED_RERANKER_JINA_V1_TURBO_EN_QUANTIZED */
+    /* LEMBED_RERANKER_JINA_V1_TURBO_EN_QUANTIZED: the graph quantizes its
+     * activations at run time (26 DynamicQuantizeLinear nodes), so it is
+     * dynamic INT8, not static (no QDQ pairs). */
     { "jinaai/jina-reranker-v1-turbo-en-quantized", "jinaai/jina-reranker-v1-turbo-en",
-      "onnx/model_quantized.onnx", "Jina reranker v1 turbo English (INT8 quantized)",
-      0, 8192, 0, LEMBED_QUANTIZATION_STATIC },
+      "onnx/model_quantized.onnx", "Jina reranker v1 turbo English (dynamic INT8)",
+      0, 8192, 0, LEMBED_QUANTIZATION_DYNAMIC },
 };
 
 /* =========================================================================
