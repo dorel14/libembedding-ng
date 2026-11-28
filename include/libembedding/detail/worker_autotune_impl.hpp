@@ -3,7 +3,7 @@
  * Auto-tuning implementation for llama.cpp workers/sessions
  *
  * Auteur: David Orel
- * Version: 1.17.1
+ * Version: 1.17.2
  *
  * SPDX-License-Identifier: MIT
  */
