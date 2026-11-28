@@ -49,7 +49,7 @@ backend optionnel.
 ## Mettre à jour llama.cpp
 
 1. Remplacer `third_party/llama.cpp/` par le nouveau tag amont
-   (`ggml-org/llama.cpp`, tag `bNNNN`) — l'historique git est conservé par
+   (`ggml-org/llama.cpp`, tag `vX.Y.Z` ou `bNNNN`) — l'historique git est conservé par
    `git add -A`, pas par un sous-module.
 2. **Réappliquer l'élagage** :
    ```powershell
