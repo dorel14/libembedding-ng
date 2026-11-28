@@ -3,7 +3,7 @@
  * Public header for LlamaSessionPool (llama.cpp backend)
  *
  * Auteur: David Orel
- * Version: 1.17.2
+ * Version: 1.17.3
  *
  * SPDX-License-Identifier: MIT
  */
