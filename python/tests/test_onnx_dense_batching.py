@@ -8,9 +8,11 @@ batch_size silently ignored (measured: 1000 ORT calls for 1000 texts, 0.57x the
 throughput of the batched path on all-MiniLM-L6-v2). The binding now starts
 from lembed_text_options_default(), whose strategy is LEMBED_BATCH_LENGTH_BUCKET.
 
-Quantized variants keep one text per run: dynamic int8 scales are computed over
-the whole batch, so batching moves their vectors (cosine 0.95 to 0.98 against
-the same text alone, measured with bare onnxruntime).
+Dynamic int8 variants keep one text per run: their scales are computed over the
+whole batch, so batching moves their vectors (cosine 0.95 to 0.98 against the
+same text alone, measured with bare onnxruntime). The C core detects them (T46).
+FP16 variants batch: batched and alone, their vectors match to float noise
+(bit-identical on x86-64), like FP32.
 """
 
 import os
@@ -72,6 +74,39 @@ def test_quantized_variant_keeps_one_text_per_run():
         before = m.stats().batches_run
         m.embed(TEXTS, batch_size=32)
         assert m.stats().batches_run - before == len(TEXTS)
+
+
+def test_fp16_variant_batches_and_matches_single_text():
+    """The Qdrant -Q (FP16) entries are batch-invariant, so they batch.
+
+    Up to 1.17.1 the binding forced one text per run for every non-FP32 entry,
+    which only dynamic int8 needs (and the C core already handles it).
+    """
+    from libembedding import TextEmbedding
+    from libembedding.exceptions import LembedError
+
+    try:
+        m = TextEmbedding(
+            "BAAI/bge-small-en-v1.5",
+            quantization="fp16",
+            offline=True,
+            show_download_progress=False,
+        )
+    except LembedError:
+        pytest.skip("FP16 bge-small is not in the local cache")
+    with m:
+        before = m.stats().batches_run
+        batch = np.asarray(m.embed(TEXTS, batch_size=32))
+        runs = m.stats().batches_run - before
+        assert 1 <= runs <= len(TEXTS) // 4, f"{runs} ORT runs for {len(TEXTS)} texts"
+        single = np.vstack([np.asarray(m.embed([t])) for t in TEXTS[:6]])
+    cos = np.sum(batch[:6] * single, axis=1) / (
+        np.linalg.norm(batch[:6], axis=1) * np.linalg.norm(single, axis=1)
+    )
+    # Same criterion as FP32 above. Bit-identical on x86-64; on macOS arm64
+    # the FP16 kernels move the last digits with the batch (max |d| 2e-4),
+    # which is float noise, not the int8 scale effect (cosine 0.95-0.98).
+    assert cos.min() >= 0.99999
 
 
 def _cache_root() -> Path:
