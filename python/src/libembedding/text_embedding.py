@@ -292,12 +292,13 @@ class TextEmbedding:
                 # C defaults first (LEMBED_BATCH_LENGTH_BUCKET, not the
                 # zero-filled LEMBED_BATCH_SEQUENTIAL).
                 opts[0] = lib.lembed_text_options_default_v2()
-                # Only FP32 weights are batch-invariant. Quantized variants
-                # (dynamic int8 scales are computed over the whole batch, see
-                # detail/onnx_quant_detect.hpp), FP16 and an unresolved "auto"
-                # keep one text per ORT run, as before.
-                if resolved_quant != lib.LEMBED_QUANTIZATION_NONE:
-                    opts.base.batch_strategy = lib.LEMBED_BATCH_SEQUENTIAL
+                # No batch_strategy override here. A dynamic int8 graph
+                # (DynamicQuantizeLinear: its scales are computed over the
+                # whole batch) is detected by the C core, which then keeps one
+                # text per ORT run (T46, detail/onnx_quant_detect.hpp). FP16
+                # entries batch like FP32: batched and alone they match to
+                # float noise (bit-identical on x86-64 for the four Qdrant -Q
+                # files; last digits move on macOS arm64, as FP32 may).
                 # Registry index the session is built from. Without it the
                 # zero-initialised struct points at entry 0, so every
                 # HuggingFace name silently loaded all-MiniLM-L6-v2.
