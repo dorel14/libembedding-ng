@@ -34,7 +34,9 @@ float lembed_euclidean_distance(const float* a, const float* b, int dim);
  *
  * Vectors are row-major, `dim` floats each. L2-normalised inputs give the
  * cosine MaxSim. nq == 0 or nd == 0 gives *out_score = 0. No state,
- * re-entrant. Portable C kernel (no intrinsics) that auto-vectorises; one
+ * re-entrant. Portable C kernel that auto-vectorises, plus an AVX2 kernel
+ * chosen at run time on x86-64 (bit-identical results, no FMA;
+ * LIBEMBEDDING_MAXSIM_SCALAR=1 forces the portable kernel); one
  * temporary copy of the query is allocated and freed within the call (a
  * scalar loop with the same results is used if that allocation fails).
  * Deterministic accumulation order.
@@ -86,6 +88,20 @@ lembed_status_t lembed_maxsim_batch(const float* q, int nq, const float* docs,
 
 #include <math.h>
 #include <stdlib.h>
+
+/* x86-64 only: runtime-dispatched AVX2 MaxSim kernel (see below). Other
+ * targets keep the portable kernel; on aarch64 NEON is baseline and is left to
+ * the compiler's auto-vectoriser (no NEON intrinsics, no ARM hardware to
+ * validate them on). */
+#if defined(__x86_64__) || defined(_M_X64)
+#define LEMBED__MAXSIM_X86 1
+#include <immintrin.h>
+#if defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+#else
+#include <cpuid.h>
+#endif
+#endif
 
 #ifdef __cplusplus
 extern "C" {
@@ -171,6 +187,15 @@ static float* lembed__maxsim_pack(const float* q, int nq, int dim) {
     return packed;
 }
 
+/* MSVC /fp:fast (used for the Release DLL) lets the compiler reassociate the
+ * final sum over lanes and over queries, which makes the score depend on the
+ * code generator. The kernels below keep strict IEEE evaluation order so that
+ * the portable and AVX2 kernels, and a plain scalar loop, agree to the bit.
+ * Popped after lembed__maxsim_core_plain. */
+#if defined(_MSC_VER)
+#pragma float_control(precise, on, push)
+#endif
+
 /* Dot products of one document row against every lane of a packed tile. */
 static void lembed__maxsim_tile_dots(const float* tile, const float* dj, int dim, float* acc) {
     for (int l = 0; l < LEMBED__MAXSIM_TILE; l++) acc[l] = 0.0f;
@@ -181,8 +206,148 @@ static void lembed__maxsim_tile_dots(const float* tile, const float* dj, int dim
     }
 }
 
+#ifdef LEMBED__MAXSIM_X86
+/*
+ * AVX2 path, selected at run time (the published binaries are built without
+ * AVX2, LIBEMBEDDING_ARCH_AVX2=OFF, so the portable kernel runs at SSE2 width
+ * there). Requirements: CPUID.7.0:EBX bit 5 (AVX2) and OS support for YMM
+ * state (CPUID.1:ECX OSXSAVE bit 27 and AVX bit 28, XCR0 bits 1 and 2).
+ *
+ * Same arithmetic as the portable kernel, lane for lane: separate 8-wide
+ * multiply then add (no FMA, hence "no-fma" below and never _mm256_fmadd_ps),
+ * k ascending, and `_mm256_max_ps(acc, best)` which is exactly
+ * `acc > best ? acc : best`. Results are therefore bit-identical to the
+ * portable kernel. The only difference is speed: two document rows are
+ * processed together (8 independent accumulator chains) to hide the add latency.
+ *
+ * LIBEMBEDDING_MAXSIM_SCALAR=1 in the environment forces the portable kernel
+ * (A/B measurements, tests); read once, on the first call.
+ */
+static int lembed__maxsim_cpu_has_avx2(void) {
+    unsigned int ecx1, ebx7, xcr0;
+#if defined(_MSC_VER) && !defined(__clang__)
+    int r[4];
+    __cpuid(r, 0);
+    if (r[0] < 7) return 0;
+    __cpuid(r, 1);
+    ecx1 = (unsigned int)r[2];
+    if (!(ecx1 & (1u << 27)) || !(ecx1 & (1u << 28))) return 0;
+    xcr0 = (unsigned int)_xgetbv(0);
+    if ((xcr0 & 6u) != 6u) return 0;
+    __cpuidex(r, 7, 0);
+    ebx7 = (unsigned int)r[1];
+#else
+    unsigned int eax, ebx, ecx, edx, lo, hi;
+    if (__get_cpuid_max(0, 0) < 7) return 0;
+    __cpuid(1, eax, ebx, ecx, edx);
+    ecx1 = ecx;
+    if (!(ecx1 & (1u << 27)) || !(ecx1 & (1u << 28))) return 0;
+    __asm__ volatile("xgetbv" : "=a"(lo), "=d"(hi) : "c"(0));
+    (void)hi;
+    xcr0 = lo;
+    if ((xcr0 & 6u) != 6u) return 0;
+    __cpuid_count(7, 0, eax, ebx, ecx, edx);
+    ebx7 = ebx;
+#endif
+    return (ebx7 >> 5) & 1u ? 1 : 0;
+}
+
+/* 1 if the AVX2 kernel is used; detection cached (idempotent int write). */
+static int lembed__maxsim_use_avx2(void) {
+    static int state = -1;
+    int s = state;
+    if (s < 0) {
+        const char* env = getenv("LIBEMBEDDING_MAXSIM_SCALAR");
+        s = (env && env[0] == '1') ? 0 : lembed__maxsim_cpu_has_avx2();
+        state = s;
+    }
+    return s;
+}
+
+#if defined(__GNUC__) || defined(__clang__)
+#define LEMBED__MAXSIM_AVX2_FN __attribute__((target("avx2,no-fma")))
+#else
+#define LEMBED__MAXSIM_AVX2_FN
+#endif
+
+/* Dot products of one document row against the 32 lanes of a tile. */
+static LEMBED__MAXSIM_AVX2_FN void lembed__maxsim_tile_dots_avx2(const float* tile, const float* dj,
+                                                                int dim, float* acc) {
+    __m256 a0 = _mm256_setzero_ps(), a1 = a0, a2 = a0, a3 = a0;
+    for (int k = 0; k < dim; k++) {
+        const __m256 dv = _mm256_set1_ps(dj[k]);
+        const float* qk = tile + (size_t)k * LEMBED__MAXSIM_TILE;
+        a0 = _mm256_add_ps(a0, _mm256_mul_ps(_mm256_loadu_ps(qk), dv));
+        a1 = _mm256_add_ps(a1, _mm256_mul_ps(_mm256_loadu_ps(qk + 8), dv));
+        a2 = _mm256_add_ps(a2, _mm256_mul_ps(_mm256_loadu_ps(qk + 16), dv));
+        a3 = _mm256_add_ps(a3, _mm256_mul_ps(_mm256_loadu_ps(qk + 24), dv));
+    }
+    _mm256_storeu_ps(acc, a0);
+    _mm256_storeu_ps(acc + 8, a1);
+    _mm256_storeu_ps(acc + 16, a2);
+    _mm256_storeu_ps(acc + 24, a3);
+}
+
+static LEMBED__MAXSIM_AVX2_FN float lembed__maxsim_core_avx2(const float* packed, int nq, const float* d,
+                                                            int nd, int dim) {
+    float total = 0.0f;
+    for (int i0 = 0; i0 < nq; i0 += LEMBED__MAXSIM_TILE) {
+        int m = nq - i0 < LEMBED__MAXSIM_TILE ? nq - i0 : LEMBED__MAXSIM_TILE;
+        const float* tile = packed + (size_t)(i0 / LEMBED__MAXSIM_TILE) * (size_t)dim * LEMBED__MAXSIM_TILE;
+        float best[LEMBED__MAXSIM_TILE];
+        float acc[LEMBED__MAXSIM_TILE];
+        lembed__maxsim_tile_dots_avx2(tile, d, dim, best);
+        __m256 b0 = _mm256_loadu_ps(best), b1 = _mm256_loadu_ps(best + 8);
+        __m256 b2 = _mm256_loadu_ps(best + 16), b3 = _mm256_loadu_ps(best + 24);
+        int j = 1;
+        for (; j + 1 < nd; j += 2) {
+            const float* dj = d + (size_t)j * (size_t)dim;
+            const float* dn = dj + dim;
+            __m256 a0 = _mm256_setzero_ps(), a1 = a0, a2 = a0, a3 = a0;
+            __m256 c0 = a0, c1 = a0, c2 = a0, c3 = a0;
+            for (int k = 0; k < dim; k++) {
+                const __m256 dv = _mm256_set1_ps(dj[k]);
+                const __m256 dw = _mm256_set1_ps(dn[k]);
+                const float* qk = tile + (size_t)k * LEMBED__MAXSIM_TILE;
+                const __m256 q0 = _mm256_loadu_ps(qk), q1 = _mm256_loadu_ps(qk + 8);
+                const __m256 q2 = _mm256_loadu_ps(qk + 16), q3 = _mm256_loadu_ps(qk + 24);
+                a0 = _mm256_add_ps(a0, _mm256_mul_ps(q0, dv));
+                a1 = _mm256_add_ps(a1, _mm256_mul_ps(q1, dv));
+                a2 = _mm256_add_ps(a2, _mm256_mul_ps(q2, dv));
+                a3 = _mm256_add_ps(a3, _mm256_mul_ps(q3, dv));
+                c0 = _mm256_add_ps(c0, _mm256_mul_ps(q0, dw));
+                c1 = _mm256_add_ps(c1, _mm256_mul_ps(q1, dw));
+                c2 = _mm256_add_ps(c2, _mm256_mul_ps(q2, dw));
+                c3 = _mm256_add_ps(c3, _mm256_mul_ps(q3, dw));
+            }
+            /* Row j first, then row j + 1: same order as the scalar loop. */
+            b0 = _mm256_max_ps(a0, b0); b1 = _mm256_max_ps(a1, b1);
+            b2 = _mm256_max_ps(a2, b2); b3 = _mm256_max_ps(a3, b3);
+            b0 = _mm256_max_ps(c0, b0); b1 = _mm256_max_ps(c1, b1);
+            b2 = _mm256_max_ps(c2, b2); b3 = _mm256_max_ps(c3, b3);
+        }
+        if (j < nd) {
+            lembed__maxsim_tile_dots_avx2(tile, d + (size_t)j * (size_t)dim, dim, acc);
+            b0 = _mm256_max_ps(_mm256_loadu_ps(acc), b0);
+            b1 = _mm256_max_ps(_mm256_loadu_ps(acc + 8), b1);
+            b2 = _mm256_max_ps(_mm256_loadu_ps(acc + 16), b2);
+            b3 = _mm256_max_ps(_mm256_loadu_ps(acc + 24), b3);
+        }
+        _mm256_storeu_ps(best, b0);
+        _mm256_storeu_ps(best + 8, b1);
+        _mm256_storeu_ps(best + 16, b2);
+        _mm256_storeu_ps(best + 24, b3);
+        for (int l = 0; l < m; l++) total += best[l];
+    }
+    return total;
+}
+#endif /* LEMBED__MAXSIM_X86 */
+
 /* Score of one document (nd >= 1 rows) against a packed query (nq >= 1 rows); inputs already validated. */
 static float lembed__maxsim_core(const float* packed, int nq, const float* d, int nd, int dim) {
+#ifdef LEMBED__MAXSIM_X86
+    if (lembed__maxsim_use_avx2()) return lembed__maxsim_core_avx2(packed, nq, d, nd, dim);
+#endif
     float total = 0.0f;
     for (int i0 = 0; i0 < nq; i0 += LEMBED__MAXSIM_TILE) {
         int m = nq - i0 < LEMBED__MAXSIM_TILE ? nq - i0 : LEMBED__MAXSIM_TILE;
@@ -216,6 +381,10 @@ static float lembed__maxsim_core_plain(const float* q, int nq, const float* d, i
     }
     return total;
 }
+
+#if defined(_MSC_VER)
+#pragma float_control(pop)
+#endif
 
 lembed_status_t lembed_maxsim(const float* q, int nq, const float* d, int nd,
                               int dim, float* out_score) {

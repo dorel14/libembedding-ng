@@ -43,6 +43,15 @@ add_test(NAME test_similarity COMMAND test_similarity)
 add_executable(test_maxsim test_maxsim.cpp)
 target_link_libraries(test_maxsim PRIVATE libembedding)
 add_test(NAME test_maxsim COMMAND test_maxsim)
+# Same test with the portable kernel forced (the AVX2 kernel is picked at run
+# time on x86-64). Skipped when the library is itself built for AVX2/FMA: its
+# compiler may then contract the portable kernel into FMA and the bit-exact
+# comparison would not hold.
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|amd64" AND NOT LIBEMBEDDING_ARCH_AVX2)
+    add_test(NAME test_maxsim_scalar COMMAND test_maxsim)
+    set_tests_properties(test_maxsim_scalar PROPERTIES
+        ENVIRONMENT "LIBEMBEDDING_MAXSIM_SCALAR=1")
+endif()
 
 # Multi-vector (ColBERT) handle: argument / layout / error-path tests, plus a
 # run against the local answerai-colbert-small-v1 directory when it is present

@@ -181,6 +181,72 @@ int main(void) {
         printf("maxsim kernel: worst abs error vs double reference = %.3g\n", worst);
     }
 
+    /* Bit-exactness against a plain scalar reference computed here with the
+     * kernel's own summation order: k ascending, multiply then add (no FMA),
+     * rows j ascending with `dot > best`, maxima summed in query order. This
+     * must hold for the portable kernel and for the runtime-dispatched AVX2
+     * kernel alike (the AVX2 kernel never uses FMA). volatile keeps the
+     * reference from being contracted into an FMA. The `==` check is x86-64
+     * only: elsewhere the compiler may contract the library's multiply-add
+     * into an FMA (aarch64 GCC default), which differs in the last bit, so a
+     * tight relative tolerance is used instead. */
+    {
+        const int nqs[] = {1, 7, 31, 32, 33, 70};
+        const int dims[] = {1, 3, 8, 96, 127, 128};
+        const int nds[] = {1, 5, 234};
+        unsigned long long seed = 0xD1B54A32D192ED03ULL;
+        int cases = 0, mismatches = 0;
+        for (int nq : nqs) {
+            for (int dim : dims) {
+                for (int nd : nds) {
+                    std::vector<float> qm((size_t)nq * dim), dm((size_t)nd * dim);
+                    for (auto* m : {&qm, &dm}) {
+                        for (auto& v : *m) {
+                            seed = seed * 6364136223846793005ULL + 1442695040888963407ULL;
+                            v = (float)((double)(seed >> 40) / (double)(1ULL << 24) * 2.0 - 1.0);
+                        }
+                    }
+                    float ref = 0.0f;
+                    for (int i = 0; i < nq; i++) {
+                        float best = 0.0f;
+                        for (int j = 0; j < nd; j++) {
+                            volatile float dot = 0.0f;
+                            for (int k = 0; k < dim; k++) {
+                                volatile float prod = qm[(size_t)i * dim + k] * dm[(size_t)j * dim + k];
+                                dot = dot + prod;
+                            }
+                            const float dv = dot;
+                            if (j == 0 || dv > best) best = dv;
+                        }
+                        ref += best;
+                    }
+                    float s = 0.0f;
+                    ASSERT(lembed_maxsim(qm.data(), nq, dm.data(), nd, dim, &s) == LEMBED_OK, "bit-exact: maxsim ok");
+                    /* a batch of two copies of the document gives the same score twice */
+                    std::vector<float> two(dm);
+                    two.insert(two.end(), dm.begin(), dm.end());
+                    const int64_t off[] = {0, nd, 2 * (int64_t)nd};
+                    float out[2] = {0.0f, 0.0f};
+                    ASSERT(lembed_maxsim_batch(qm.data(), nq, two.data(), off, 2, dim, out) == LEMBED_OK, "bit-exact: batch ok");
+                    cases++;
+#if defined(__x86_64__) || defined(_M_X64)
+                    const bool same = s == ref && out[0] == ref && out[1] == ref;
+#else
+                    const double tol = 1e-6 * (double)nq * (1.0 + std::sqrt((double)dim));
+                    const bool same = fabs((double)s - (double)ref) <= tol && out[0] == s && out[1] == s;
+#endif
+                    if (!same) {
+                        mismatches++;
+                        fprintf(stderr, "  mismatch nq=%d dim=%d nd=%d: got %.9g batch %.9g %.9g ref %.9g\n",
+                                nq, dim, nd, (double)s, (double)out[0], (double)out[1], (double)ref);
+                    }
+                    ASSERT(same, "score bit-identical to the scalar reference");
+                }
+            }
+        }
+        printf("maxsim bit-exactness: %d cases, %d mismatches\n", cases, mismatches);
+    }
+
     printf("\n%d passed, %d failed\n", passes, failures);
     return failures > 0 ? 1 : 0;
 }
