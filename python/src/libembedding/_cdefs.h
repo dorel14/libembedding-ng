@@ -1,6 +1,6 @@
 /* Flattened C declarations for cffi — derived from libembedding public headers.
  * No preprocessor directives, no C++ constructs.
- * Synced with headers in include/libembedding/ (v1.17.0). */
+ * Synced with headers in include/libembedding/ (v1.17.1). */
 
 /* ═══ Error handling ═══════════════════════════════════════════════ */
 

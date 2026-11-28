@@ -8,7 +8,7 @@
  * itself needs text_embedding.h and would close an include cycle).
  *
  * Auteur: David Orel
- * Version: 1.17.0
+ * Version: 1.17.1
  *
  * SPDX-License-Identifier: MIT
  */

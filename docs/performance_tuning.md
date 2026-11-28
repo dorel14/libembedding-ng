@@ -740,6 +740,18 @@ arbitrage ici, sauf la précision — que ce benchmark ne mesure pas.
   sur bge-small-en-v1.5 et 0,7679 contre 0,7429 sur gte-base-en-v1.5. À valider
   sur votre propre corpus avant de basculer un index critique.
 
+- **Le reranker INT8 dynamique note une paire par appel ONNX.**
+  `jinaai/jina-reranker-v1-turbo-en-quantized` contient aussi
+  `DynamicQuantizeLinear` : le score d'une paire dépendait des autres paires de
+  son lot. Depuis la 1.17.1, le reranker applique la même détection (entrées
+  quantifiées du registre et dossiers locaux) et note chaque paire seule. Le
+  score d'une paire ne dépend donc plus des autres documents de la requête, et
+  le cache LRU (clé requête + document) reste exact. Mesuré sur SciFact
+  (2026-11-28, 300 requêtes × 20 candidats, 4 threads) : coût nul (10,8 contre
+  11,1 paires/s, dans le bruit, car ce modèle ne regroupait déjà que les paires
+  de même longueur), nDCG@10 inchangé (0,7320). Le FP32 donne 0,7329 à
+  7,1 paires/s.
+
 Rapport complet, bloc d'environnement inclus, archivé verbatim dans
 `docs/archive/benchmarks/quantization-2026-10-01/` : chaque chiffre publié
 ci-dessus s'y retrouve ligne à ligne.

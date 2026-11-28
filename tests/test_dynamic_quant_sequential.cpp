@@ -1,6 +1,6 @@
 /*
- * test_dynamic_quant_sequential.cpp - dynamic int8 text models run one text
- * per ONNX call (T46).
+ * test_dynamic_quant_sequential.cpp - dynamic int8 text models and rerankers
+ * run one input per ONNX call (T46).
  *
  * DynamicQuantizeLinear computes its int8 scale over the whole batch tensor, so
  * batching such a model makes a text's vector depend on its neighbours. The
@@ -9,7 +9,9 @@
  *
  * Part A needs no model: the byte detector, including a marker split across two
  * read chunks. Part B uses the dynamic int8 variant of all-MiniLM-L6-v2 from the
- * local cache and is skipped when it is absent. Never downloads.
+ * local cache and is skipped when it is absent. Part C does the same for the
+ * int8 jina-reranker-v1-turbo-en: one pair per run, same score alone or among
+ * other pairs. Never downloads.
  *
  * Auteur: David Orel
  * Version: 1.16.7
@@ -154,9 +156,70 @@ static void part_b_registry_variant() {
     lembed_text_embedding_free(ctx);
 }
 
+/* Scores by input index (the result is sorted by score). */
+static bool rerank(lembed_reranker_t* ctx, const char* query,
+                   const std::vector<const char*>& docs, std::vector<float>& out) {
+    lembed_rerank_results_t r;
+    r.items = nullptr; r.count = 0;
+    if (lembed_reranker_rerank(ctx, query, docs.data(), (int)docs.size(), 32, &r) != LEMBED_OK) {
+        return false;
+    }
+    out.assign(docs.size(), 0.0f);
+    for (int i = 0; i < r.count; i++) out[(size_t)r.items[i].index] = r.items[i].score;
+    lembed_rerank_results_free(&r);
+    return true;
+}
+
+/* The int8 jina reranker has DynamicQuantizeLinear too. Its pairs of equal
+ * token length used to share a batch (the model is padding-sensitive, so only
+ * those), and their scores moved with their neighbours. */
+static void part_c_reranker() {
+    lembed_reranker_options_t opts = lembed_reranker_options_default();
+    opts.model = LEMBED_RERANKER_JINA_V1_TURBO_EN_QUANTIZED;
+    opts.offline = 1;
+    lembed_reranker_t* ctx = nullptr;
+    if (lembed_reranker_create(&opts, &ctx) != LEMBED_OK) {
+        printf("SKIP part C: %s\n", lembed_last_error());
+        return;
+    }
+
+    /* Same word count and simple words: equal token lengths, so these pairs
+     * would be grouped into one batch without the dynamic-quant rule. */
+    const char* query = "Which animal makes a sound?";
+    const std::vector<const char*> docs = {
+        "Dogs bark at night.",
+        "Cats sleep all day.",
+        "Birds sing at dawn.",
+        "Cows eat green grass.",
+        "Lions roar very loud.",
+    };
+
+    lembed_stats_t before, after;
+    lembed_reranker_stats(ctx, &before);
+    std::vector<float> batch;
+    ASSERT(rerank(ctx, query, docs, batch), "rerank the documents");
+    lembed_reranker_stats(ctx, &after);
+    ASSERT(after.batches_run - before.batches_run == docs.size(),
+           "one ONNX run per pair for a dynamic int8 reranker");
+
+    float worst = 0.0f;
+    for (size_t i = 0; i < docs.size() && batch.size() == docs.size(); i++) {
+        std::vector<float> one;
+        if (!rerank(ctx, query, {docs[i]}, one)) {
+            ASSERT(false, "rerank one document");
+            continue;
+        }
+        worst = std::fmax(worst, std::fabs(one[0] - batch[i]));
+    }
+    ASSERT(batch.size() == docs.size() && worst < 1e-6f,
+           "a pair scores the same alone and among other pairs");
+    lembed_reranker_free(ctx);
+}
+
 int main() {
     part_a_detector();
     part_b_registry_variant();
+    part_c_reranker();
     printf("\n%d passed, %d failed\n", passes, failures);
     return failures > 0 ? 1 : 0;
 }

@@ -1,7 +1,7 @@
 """Status code checking -- raises Python exceptions from C status codes.
 
 Auteur: David Orel
-Version: 1.17.0
+Version: 1.17.1
 """
 
 from ._binding import ffi, lib

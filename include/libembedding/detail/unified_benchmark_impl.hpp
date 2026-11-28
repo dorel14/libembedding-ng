@@ -3,7 +3,7 @@
  * Unified Backend Benchmark implementation
  *
  * Auteur: David Orel
- * Version: 1.17.0
+ * Version: 1.17.1
  *
  * SPDX-License-Identifier: MIT
  */
