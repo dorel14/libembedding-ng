@@ -1,0 +1,76 @@
+{
+  "machine": {
+    "cpu_features": "AVX,FMA,AVX2,AVX512F",
+    "cpu_model": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz",
+    "ggml_cpu_features": "SSE3 SSSE3 AVX AVX2 F16C FMA BMI2 AVX512 AVX512_VNNI LLAMAFILE OPENMP REPACK",
+    "git_commit": "4df8835",
+    "git_dirty": false,
+    "libembedding_version": "1.13.0",
+    "llama_cpp_build": "llama.cpp enabled",
+    "logical_cores": 8,
+    "machine": "AMD64",
+    "onnxruntime_version": "1.31.0",
+    "os": "Windows-11-10.0.26300-SP0",
+    "physical_cores": 4,
+    "python": "3.12.10",
+    "ram_mb": 16124,
+    "timestamp": "2026-11-29T17:47:07Z"
+  },
+  "results": {
+    "avg_tokens_doc": 87.30208333333333,
+    "avg_tokens_query": 12.471938775510203,
+    "avg_words_doc": 69.97135416666667,
+    "avg_words_query": 9.0,
+    "cells": [
+      {
+        "B": 1,
+        "C": 1,
+        "max": 23.77079997677356,
+        "p50": 6.06709998100996,
+        "p95": 9.281850053230302,
+        "p99": 11.120370950084181,
+        "req_s": 150.91935058416547,
+        "requests": 1208,
+        "texts_s": 150.91935058416547
+      },
+      {
+        "B": 8,
+        "C": 1,
+        "max": 340.4144999803975,
+        "p50": 230.46459996839985,
+        "p95": 301.63667499436997,
+        "p99": 339.6438899508212,
+        "req_s": 4.2648376926903,
+        "requests": 86,
+        "texts_s": 34.1187015415224
+      }
+    ],
+    "clients": [
+      1
+    ],
+    "duration_s": 8.0,
+    "intra_maxdiff": 0.0,
+    "load_s": 0.39769929996691644,
+    "mode": "bare",
+    "model": "BAAI/bge-small-en-v1.5",
+    "native_version": "1.17.4",
+    "peak_rss_mb": 246.43359375,
+    "sessions": 1,
+    "threads": 4,
+    "token_source": "models--Xenova-bge-small-en-v1.5"
+  },
+  "run": {
+    "batch": [
+      1,
+      8
+    ],
+    "dataset": "benchmarks/corpus.txt (T32 queries and documents)",
+    "format": "onnx",
+    "iterations": 1,
+    "quantization": "fp32",
+    "threads": 4,
+    "warmup": 1500
+  },
+  "schema_version": 1,
+  "title": "T32 concurrency"
+}

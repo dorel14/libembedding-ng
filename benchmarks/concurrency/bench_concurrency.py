@@ -74,6 +74,9 @@ def token_stats(tokenizer: str | None, queries: list[str], docs: list[str]) -> d
             from tokenizers import Tokenizer
 
             tok = Tokenizer.from_file(tokenizer)
+            # Some exports pad to a fixed length (Qdrant's MiniLM: Fixed 128),
+            # which libembedding ignores: it pads a batch to its longest text.
+            tok.no_padding()
             out["avg_tokens_query"] = float(
                 np.mean([len(e.ids) for e in tok.encode_batch(queries)])
             )

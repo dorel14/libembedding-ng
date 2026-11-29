@@ -138,7 +138,12 @@ bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revéri
 - **LE-11 E10** clos (#142) : cellules perturbées, ligne FP16 et lignes GGUF
   remesurées le 2026-11-29 ; le bruit restant (8 threads, petits lots) est structurel.
 
+- **T32** : harnais `benchmarks/concurrency/` et A/B file vs routeur vs asyncio
+  (2026-11-29, `results.md`). Le routeur est équitable (p99 ≤ 1,3 × p95, contre 8 à 24 s
+  pour une `queue.Queue`) ; C5 passe ; C1 et C4 échouent (coût de passage de 0,4 à
+  1,1 ms par requête quand toutes les sessions sont occupées).
+
 Ouvert :
-- Suites du routeur : harnais T32 dans `benchmarks/concurrency/`, A/B file vs routeur
-  vs asyncio.
+- Routeur : trancher C1/C4 dans la RFC (accepter le coût de passage, ou le mesurer et le
+  réduire) ; documenter que `indexing` n'aide pas les lots de documents.
 - LE-11 E10 : ColBERT sans expansion de requête, non mesuré.
