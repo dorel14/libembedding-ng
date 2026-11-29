@@ -13,7 +13,7 @@
  * docs/c_api/multivector_embedding.md.
  *
  * Auteur: David Orel
- * Version: 1.17.3
+ * Version: 1.17.4
  *
  * SPDX-License-Identifier: MIT
  */

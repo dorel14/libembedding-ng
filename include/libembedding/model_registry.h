@@ -3,7 +3,7 @@
  * model_registry.h - Model registry query API
  *
  * Auteur: David Orel
- * Version: 1.17.3
+ * Version: 1.17.4
  *
  * SPDX-License-Identifier: MIT
  */

@@ -3,7 +3,7 @@
  * Auto model selection based on hardware and use case
  *
  * Auteur: David Orel
- * Version: 1.17.3
+ * Version: 1.17.4
  *
  * SPDX-License-Identifier: MIT
  */
