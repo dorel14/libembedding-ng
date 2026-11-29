@@ -66,7 +66,7 @@ La CI wheel exige une couverture Python ≥ 40 % (`--cov-fail-under=40`).
   (`STATUS_DLL_NOT_FOUND`). Lancer l'exe directement et lire `$LASTEXITCODE`.
 - **DLL libcurl Windows** : jamais commitée. `pwsh -File scripts/fetch_windows_libcurl.ps1`
   la place dans `third_party/curl/bin/`. Sans elle, la configure échoue (voulu).
-- **llama.cpp vendorisé = snapshot élagué v0.6.0 (ggml 0.26.0)**. Après tout remplacement :
+- **llama.cpp vendorisé = snapshot élagué v1.0.0 (ggml 1.0.0)**. Après tout remplacement :
   `pwsh -File scripts/prune_llama_cpp.ps1`. Les options forcées à `OFF` dans le
   `CMakeLists.txt` racine ne doivent jamais passer à `ON` (dossiers supprimés).
 - **MSVC Debug** : `/O2` et `/RTC1` sont incompatibles ; les flags d'optimisation
@@ -103,7 +103,7 @@ La CI wheel exige une couverture Python ≥ 40 % (`--cov-fail-under=40`).
 - GPU (CUDA, DirectML, CoreML, TensorRT, Vulkan, Metal) : hors périmètre jusqu'après 1.x.
 - Ne jamais présumer qu'une quantification est plus rapide : mesurer.
 
-## 6. État de la roadmap (au 2026-11-26)
+## 6. État de la roadmap (au 2026-11-29)
 
 Le détail vit dans `.kilo/plans/roadmap.md` et `.kilo/plans/le11-corrections.md` ;
 cette section n'en est qu'un résumé.
@@ -112,7 +112,7 @@ Fait : API C/C++/Python stable, autotune (texte, reranker, sparse, quantization 
 cache LRU, backend llama.cpp dense + reranker, sparse ONNX (`top_k`/`min_weight`) et
 sparse GGUF (LE-9.4), ONNX Runtime 1.31.0, tokenizers HF-exacts (WordPiece, Unigram,
 BPE byte-level, `Whitespace`), tests Linux en CI, smoke-test de perf en CI (non
-bloquant), audit llama.cpp v0.6.0.
+bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revérifié).
 - **P2.6 — CPU dispatch runtime** : phases 0 à 2 closes (Windows, puis Linux x64 et
   aarch64, PR #102). Les wheels embarquent toutes les variantes ggml. Suite : phase
   macOS/ARM selon `.kilo/plans/rfc-cpu-dispatch.md`, validée par la CI (pas de matériel
@@ -120,19 +120,25 @@ bloquant), audit llama.cpp v0.6.0.
 - **Wheels** : 7 wheels publiées à chaque release (manylinux x86_64, aarch64 et armv7l,
   macOS arm64, Windows amd64, Android arm64-v8a et x86_64).
 - **LE-11** : benchmarks concurrentiels faits ; leurs écarts sont traités dans
-  `.kilo/plans/le11-corrections.md`.
+  `.kilo/plans/le11-corrections.md`. E7 clos : le binding Python passait un texte par
+  run ORT (corrigé en 1.16.7). Remesure du 2026-11-28 dans
+  `benchmarks/competitive/results.md` : en FP32 ONNX à batch 32, libembedding est
+  +55 % devant SentenceTransformers et FastEmbed.
 - **Train 1.16.x** (correctifs depuis `main`) : 1.16.4 (validation des enums de l'API C),
   1.16.5 (texte coréen en GGUF WordPiece, T45), 1.16.6 (lots de séquences en GGUF dense,
-  +50 % de débit dès 8 textes).
-
-Sur `dev`, pour la 1.17 (release sur feu vert explicite de David) : ColBERT
-(`lembed_multivector_*`, `lembed_maxsim`, binding Python, entrée registry
-answerai-colbert-small-v1) et le routeur de sessions Python (`TextEmbeddingRouter`,
-asyncio).
+  +50 % de débit dès 8 textes), 1.16.7 (lots ONNX dense depuis Python).
+- **1.17.0 publiée le 2026-11-28** : ColBERT (`lembed_multivector_*`, `lembed_maxsim`,
+  binding Python, entrée registry answerai-colbert-small-v1), routeur de sessions Python
+  (`TextEmbeddingRouter`, asyncio). T46 : un modèle int8 dynamique (`DynamicQuantizeLinear`)
+  passe un texte par run ONNX, pour des vecteurs reproductibles.
+- **Train 1.17.x** : 1.17.1 (reranker jina INT8 dynamique, une paire par run),
+  1.17.2 (les fichiers FP16 refont des lots depuis Python), 1.17.3 (étiquette
+  `DYNAMIC` du reranker jina INT8). 1.17.4 : llama.cpp v1.0.0 (T44) et chemin AVX2 de
+  `lembed_maxsim` (T14b, ×2,8 à ×3,1 sur documents longs).
+- **LE-11 E10** clos (#142) : cellules perturbées, ligne FP16 et lignes GGUF
+  remesurées le 2026-11-29 ; le bruit restant (8 threads, petits lots) est structurel.
 
 Ouvert :
-- LE-11 corrections restantes : E7 (profil de l'écart ONNX dense), E10 (cellules de
-  bench perturbées, machine calme).
 - Suites du routeur : harnais T32 dans `benchmarks/concurrency/`, A/B file vs routeur
   vs asyncio.
-- T44 (llama.cpp v1.0.0, revérifier T45), T14b (SIMD de `lembed_maxsim`).
+- LE-11 E10 : ColBERT sans expansion de requête, non mesuré.
