@@ -331,7 +331,7 @@ lembed_status_t lembed_cache_detect_software(lembed_cache_software_info_t* sw) {
     memset(sw, 0, sizeof(*sw));
     strncpy(sw->libembedding, LIBEMBEDDING_VERSION_STRING, sizeof(sw->libembedding) - 1);
     /* The bundled snapshot is identified by its ggml version (llama.cpp
-     * v0.6.0 ships ggml 0.26.0): a bump changes the kernels, so it must
+     * v1.0.0 ships ggml 1.0.0): a bump changes the kernels, so it must
      * invalidate tuning results. The previous constant ("b5434") never moved. */
     const char* ggml = ggml_version();
     lembed::detail::copy_field(sw->llama_cpp, sizeof(sw->llama_cpp),

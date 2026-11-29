@@ -107,7 +107,7 @@ lembed_status_t lembed_sparse_text_embedding_create_from_path(
  * The GGUF runtime is this library's own ggml graph, not llama.cpp: llama.cpp's
  * loader cannot load these files (it looks for `blk.N.attn_q.weight` and
  * friends, which the SPLADE exports do not use; still true of the vendored
- * v0.6.0). The functions are named for the
+ * v1.0.0). The functions are named for the
  * format rather than the runtime on purpose.
  *
  * The file must carry an MLM/SPLADE head over a declared vocabulary; a dense
