@@ -275,8 +275,10 @@ The full platform matrix, the Android and iOS build details and the numerical
 parity check are in the documentation:
 [docs/en/platforms.md](docs/en/platforms.md) (French: [docs/platforms.md](docs/platforms.md)).
 
-The macOS wheel is arm64 (Apple Silicon, macOS 14 or later), built natively. For
-a local build that will never leave the machine,
+The macOS wheel is arm64 (Apple Silicon, macOS 14 or later). ggml ships three
+CPU libraries there (`apple_m1`, `apple_m2_m3` with i8mm, `apple_m4` with SME)
+and loads the best one at run time, along with its Accelerate BLAS backend.
+For a local build that will never leave the machine,
 `-DLIBEMBEDDING_ARCH_AVX2=ON` compiles libembedding's own code for AVX2; the
 hot paths are in ONNX Runtime and ggml, and on an i7-1065G7 the difference was
 within noise (dense, sparse ONNX and sparse GGUF, 0.98–1.01×).

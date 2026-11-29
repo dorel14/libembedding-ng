@@ -42,7 +42,11 @@ n'a qu'une bibliothèque CPU, compilée pour ARMv7-A avec NEON (pas de sélectio
 les téléchargements HTTPS utilisent le bundle CA du système ; `SSL_CERT_FILE` ou `CURL_CA_BUNDLE`
 le remplacent.
 
-La wheel macOS est arm64 (Apple Silicon, macOS 14 ou plus), compilée nativement. Pour un build local
+La wheel macOS est arm64 (Apple Silicon, macOS 14 ou plus). ggml y est livré avec trois
+bibliothèques CPU : `ggml-cpu-apple_m1` (dotprod), `ggml-cpu-apple_m2_m3` (+ i8mm) et
+`ggml-cpu-apple_m4` (+ SME). La meilleure est chargée à l'exécution, avec le backend BLAS
+d'Accelerate (`ggml-blas`). Sur le runner M1 de la CI, la sélection à l'exécution est au niveau du
+build natif : 0,98× en dense GGUF, 1,04× en reranker GGUF (médianes sur 4 tours entrelacés). Pour un build local
 qui ne quittera pas la machine, `-DLIBEMBEDDING_ARCH_AVX2=ON` compile le code de libembedding en
 AVX2. Les chemins chauds étant dans ONNX Runtime et ggml, l'écart mesuré sur un i7-1065G7 est resté
 dans le bruit (dense, sparse ONNX, sparse GGUF : 0,98 à 1,01×).
