@@ -55,6 +55,10 @@ MAXSIM_IMPLS = ["lib_batch", "lib_single", "numpy"]
 BATCHES = [1, 32]
 # corpus name -> mode. "queries" are SciFact queries embedded in query mode.
 CORPORA = {"short": "document", "long": "document", "queries": "query"}
+# Query expansion (queries padded to QUERY_LEN with [MASK] tokens that each
+# yield a vector). On for both libraries unless --query-expansion off, which
+# is answerai-colbert-small-v1's own default. Set once by main().
+QUERY_EXPANSION = True
 
 
 def read_corpus(name: str, n: int) -> list[str]:
@@ -84,8 +88,9 @@ def read_corpus(name: str, n: int) -> list[str]:
 def token_count(texts: list[str], mode: str) -> int:
     """Tokens fed to the model (same tokenizer.json for both libraries).
 
-    Document: truncated at DOC_LEN. Query with expansion: always QUERY_LEN.
-    The prefix token is counted. Same figure for both libraries by construction.
+    Document: truncated at DOC_LEN. Query with expansion: always QUERY_LEN;
+    without it, truncated at QUERY_LEN. The prefix token is counted. Same
+    figure for both libraries by construction.
     """
     from tokenizers import Tokenizer
 
@@ -94,7 +99,7 @@ def token_count(texts: list[str], mode: str) -> int:
     total = 0
     for t in texts:
         n = len(tok.encode(t).ids) + 1  # +1: query/document marker
-        total += QUERY_LEN if mode == "query" else min(n, limit)
+        total += QUERY_LEN if mode == "query" and QUERY_EXPANSION else min(n, limit)
     return total
 
 
@@ -109,7 +114,7 @@ def load_embedder(lib: str, mode: str, batch: int):
 
         m = MultiVectorEmbedding(
             str(ONNX_DIR), batch_size=batch, query_maxlen=QUERY_LEN, doc_maxlen=DOC_LEN,
-            query_expansion=True,
+            query_expansion=QUERY_EXPANSION,
         )
         return lambda xs: m.embed(xs, mode=mode)
     if lib == "pylate":
@@ -117,7 +122,7 @@ def load_embedder(lib: str, mode: str, batch: int):
 
         m = models.ColBERT(
             PYLATE_MODEL, device="cpu", query_length=QUERY_LEN, document_length=DOC_LEN,
-            do_query_expansion=True, local_files_only=True,
+            do_query_expansion=QUERY_EXPANSION, local_files_only=True,
         )
         return lambda xs: m.encode(
             xs, batch_size=batch, is_query=(mode == "query"), show_progress_bar=False
@@ -180,7 +185,7 @@ def worker_maxsim(args) -> int:
     texts = read_corpus(args.corpus, args.n_texts)
     query_text = read_corpus("queries", 1)[0]
     with MultiVectorEmbedding(
-        str(ONNX_DIR), query_maxlen=QUERY_LEN, doc_maxlen=DOC_LEN, query_expansion=True
+        str(ONNX_DIR), query_maxlen=QUERY_LEN, doc_maxlen=DOC_LEN, query_expansion=QUERY_EXPANSION
     ) as mv:
         docs = mv.embed(texts, mode="document")
         query = mv.embed([query_text], mode="query")[0]
@@ -237,6 +242,8 @@ def cmd_fidelity(args) -> int:
         "max_abs_score_diff": float(np.max(np.abs(s_le - s_py))),
         "mean_rel_score_diff": float(np.mean(np.abs(s_le - s_py) / np.maximum(np.abs(s_py), 1e-9))),
         "vectors_per_doc_equal": float(np.mean([a.shape[0] == b.shape[0] for a, b in zip(le_d, py_d)])),
+        "vectors_per_query_equal": float(np.mean([a.shape[0] == b.shape[0] for a, b in zip(le_q, py_q)])),
+        "query_expansion": QUERY_EXPANSION,
     }
     print(json.dumps(out, indent=1))
     path = Path(args.out)
@@ -276,11 +283,13 @@ def run_worker(argv: list[str], timeout: int) -> dict:
 def plan(args) -> list[dict]:
     cells = []
     for rnd in range(args.rounds):
-        for corpus in CORPORA:
+        for corpus in args.corpora:
             for batch in args.batches:
                 libs = LIBS[rnd % len(LIBS):] + LIBS[: rnd % len(LIBS)]
                 for lib in libs:
                     cells.append({"kind": "embed", "corpus": corpus, "batch": batch, "lib": lib, "round": rnd})
+        if args.no_maxsim:
+            continue
         for corpus in ("short", "long"):
             impls = MAXSIM_IMPLS[rnd % 3:] + MAXSIM_IMPLS[: rnd % 3]
             for impl in impls:
@@ -300,7 +309,8 @@ def cmd_full(args) -> int:
     data.setdefault("cells", {})
     data["machine"] = bm.collect_machine_metadata()
     data["protocol"] = {"warmup_texts": args.warmup, "runs": args.runs, "rounds": args.rounds,
-                        "n_texts": args.n_texts, "query_len": QUERY_LEN, "doc_len": DOC_LEN}
+                        "n_texts": args.n_texts, "query_len": QUERY_LEN, "doc_len": DOC_LEN,
+                        "query_expansion": QUERY_EXPANSION}
     versions = {}
     for name in ("libembedding", "pylate", "torch", "onnxruntime", "numpy"):
         with contextlib.suppress(Exception):
@@ -316,7 +326,8 @@ def cmd_full(args) -> int:
             argv = ["--kind", "embed", "--lib", c["lib"], "--corpus", c["corpus"], "--batch", str(c["batch"])]
         else:
             argv = ["--kind", "maxsim", "--impl", c["impl"], "--corpus", c["corpus"]]
-        argv += ["--n-texts", str(args.n_texts), "--warmup", str(args.warmup), "--runs", str(args.runs)]
+        argv += ["--n-texts", str(args.n_texts), "--warmup", str(args.warmup), "--runs", str(args.runs),
+                 "--query-expansion", args.query_expansion]
         res = run_worker(argv, args.timeout)
         data["cells"][cid(c)] = {**c, **res}
         _save(data, out)
@@ -337,6 +348,8 @@ def cmd_report(args) -> int:
     w_lines: list[str] = []
     w = w_lines.append
     w("<!-- generated by `bench_multivector.py report`; do not edit this block by hand -->\n")
+    expansion = data.get("protocol", {}).get("query_expansion", True)
+    w(f"Query expansion: {'on' if expansion else 'off'}.\n")
     w("### Embedding throughput (median of rounds; min-max of texts/s in brackets)\n")
     w("| Corpus | Batch | Library | texts/s | tokens/s | vectors/s | KB / text | Load (ms) | Peak RSS (MB) | Rounds |")
     w("|---|---|---|---|---|---|---|---|---|---|")
@@ -365,9 +378,10 @@ def cmd_report(args) -> int:
     lines_ratio = ratios or ["| - | - | - | - |"]
     w_lines.extend(lines_ratio)
     w("")
-    w("### MaxSim, one query against 1000 documents (pairs/s)\n")
-    w("| Corpus | Implementation | pairs/s (min-max) | max abs diff vs numpy | mean doc vectors | Rounds |")
-    w("|---|---|---|---|---|---|")
+    if any(c["kind"] == "maxsim" for c in ok):
+        w("### MaxSim, one query against 1000 documents (pairs/s)\n")
+        w("| Corpus | Implementation | pairs/s (min-max) | max abs diff vs numpy | mean doc vectors | Rounds |")
+        w("|---|---|---|---|---|---|")
     names = {"lib_batch": "libembedding maxsim_batch", "lib_single": "libembedding maxsim (loop)",
              "numpy": "numpy (loop)"}
     for corpus in ("short", "long"):
@@ -411,6 +425,9 @@ def main() -> int:
     full.add_argument("--pause", type=float, default=3.0)
     full.add_argument("--timeout", type=int, default=3600)
     full.add_argument("--retry-errors", action="store_true")
+    full.add_argument("--corpora", type=lambda s: s.split(","), default=list(CORPORA),
+                      help="comma-separated subset of " + ",".join(CORPORA))
+    full.add_argument("--no-maxsim", action="store_true", help="embedding cells only")
 
     rep = sub.add_parser("report", help="render results.json as markdown tables")
     rep.add_argument("--json", default=str(HERE / "results.json"))
@@ -431,8 +448,16 @@ def main() -> int:
     wk.add_argument("--warmup", type=int, default=WARMUP_TEXTS)
     wk.add_argument("--runs", type=int, default=3)
 
+    for p in (full, fid, wk):
+        p.add_argument("--query-expansion", choices=["on", "off"], default="on")
+
     args = ap.parse_args()
+    global QUERY_EXPANSION  # one setting for the whole process
+    QUERY_EXPANSION = getattr(args, "query_expansion", "on") == "on"
     if args.cmd == "full":
+        unknown = set(args.corpora) - set(CORPORA)
+        if unknown:
+            raise SystemExit(f"unknown corpora: {sorted(unknown)}")
         return cmd_full(args)
     if args.cmd == "report":
         return cmd_report(args)

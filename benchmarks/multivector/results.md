@@ -4,6 +4,45 @@
 implementation) on the same model, plus the MaxSim kernel against numpy. Script:
 `bench_multivector.py`. Raw data: `results.json`.
 
+## Update 2026-11-29: queries without query expansion (LE-11 E10)
+
+The 2026-11-22 campaign forced query expansion on for both libraries. The model's own default
+is off. This update measures the `queries` corpus both ways on the same day, under the same
+protocol: 1000 SciFact queries, batch 1 and 32, 3 rounds, with the library order rotated.
+
+| Field | Value |
+|---|---|
+| Code | dev at commit d53d35e, libembedding 1.17.4 (Release build, `LIBEMBEDDING_LIBRARY`); the only edit to the tree is the `--query-expansion` option of the script |
+| Libraries | pylate 1.6.0, torch 2.11.0+cpu, numpy 2.5.5 (same versions as 2026-11-22, in a fresh venv) |
+| Command | `bench_multivector.py full --corpora queries --no-maxsim --query-expansion off` (then `on`) |
+| Raw data | `results_noexp_2026-11-29.json` (with the fidelity check), `results_exp_2026-11-29.json` |
+
+| Batch | Library | Expansion on (texts/s) | Expansion off (texts/s) | Gain |
+|---|---|---|---|---|
+| 1 | libembedding | 77.3 (73.7-77.4) | 99.2 (96.1-102.4) | +28 % |
+| 1 | pylate | 36.8 (27.1-37.2) | 42.3 (41.9-42.6) | +15 % |
+| 32 | libembedding | 106.2 (88.8-107.4) | 154.9 (150.4-158.1) | +46 % |
+| 32 | pylate | 90.5 (67.9-91.1) | 100.3 (100.3-101.7) | +11 % |
+
+| Batch | libembedding / pylate, on | libembedding / pylate, off |
+|---|---|---|
+| 1 | 2.10x | 2.34x |
+| 32 | 1.17x | 1.54x |
+
+- Without expansion, a query costs 22.3 tokens on average instead of 32, and so 22.3 vectors.
+  Storage drops from 12.0 to 8.4 KB per query.
+- libembedding gains more than pylate (+28 % and +46 % against +15 % and +11 %). This was not
+  profiled. A likely cause is that pylate's per-call Python overhead does not shrink with
+  shorter queries, so it hides part of the gain.
+- Fidelity without expansion, on 50 queries x 100 SciFact documents:
+  - mean per-query Spearman of the MaxSim scores: 1.0000;
+  - max absolute score difference: 7.6e-6;
+  - query and document vector counts: identical in 100 % of cases.
+- The expansion-on cells reproduce the 2026-11-22 figures: 77.3 against 75.8 at batch 1, and
+  106.2 against 110.1 at batch 32.
+- Disturbed round: one round of the expansion-on run was disturbed (minimum of 27.1 against a
+  median of 36.8 for pylate at batch 1). The median of three rounds is reported with its range.
+
 ## Conditions
 
 | Field | Value |
@@ -110,8 +149,9 @@ max absolute score difference 5.7e-06, documents with the same vector count 100 
   only milliseconds). The median of three rounds is reported with its range; the embedding
   conclusions do not depend on these cells, and the MaxSim ranking (numpy ahead on long
   documents) holds in every round.
-- Query expansion was forced on for both libraries; the model's default (off) was not
-  measured.
+- Query expansion was forced on for both libraries. The model's default (off) was measured on
+  2026-11-29 for the `queries` corpus (see the update at the top). Documents do not depend on
+  it.
 - Threads are the library defaults (not swept). MaxSim is measured single-query,
   single-thread.
 - No GPU, no index or search (out of scope for the library).
