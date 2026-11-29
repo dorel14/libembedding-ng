@@ -10,13 +10,15 @@
 #   <platform>  linux-x64 | linux-aarch64 | osx-arm64 | osx-x86_64 | win-x64
 #   <dest>      parent directory, default: current directory
 #
-# Primary source: the GitHub release asset of microsoft/onnxruntime.
-# Fallback: the NuGet package Microsoft.ML.OnnxRuntime, used when GitHub does
-# not serve the asset (the repository answered 404 on 2026-11-18 and every CI
-# job stopped at this download). The NuGet package carries the same headers and
-# shared libraries for linux-x64, linux-arm64, osx-arm64 and win-x64, but only
-# the unversioned library name, so the fallback recreates the versioned names
-# and SONAME links the release archives ship. osx-x86_64 has no NuGet build.
+# Primary source: the NuGet package Microsoft.ML.OnnxRuntime. It carries the
+# same headers and shared libraries as the release archives for linux-x64,
+# linux-arm64, osx-arm64 and win-x64, but only the unversioned library name, so
+# the script recreates the versioned names and SONAME links the archives ship.
+# Fallback, and the only source for osx-x86_64 (no NuGet build): the GitHub
+# release asset of microsoft/onnxruntime. That repository has answered 404
+# since 2026-11-18 (still on 2026-11-29; the onnxruntime GitHub organisation
+# only hosts execution providers and demos), and trying it first cost every
+# CI job a minute of retries before the NuGet download.
 #
 # The root path is printed on the last line of stdout.
 #
@@ -66,7 +68,7 @@ download() {
             curl -fsSL --retry 5 --retry-delay 5 --http1.1 -o "$out" "$url" && return 0
         fi
         echo "WARNING: download attempt $attempt failed: $url" >&2
-        sleep $((attempt * 10))
+        [ "$attempt" = 3 ] || sleep $((attempt * 10))
     done
     return 1
 }
@@ -92,10 +94,10 @@ fetch_nuget() {
         linux-aarch64) rid=linux-arm64 ;;
         osx-arm64)     rid=osx-arm64 ;;
         win-x64)       rid=win-x64 ;;
-        *) echo "ERROR: NuGet has no ONNX Runtime build for $plat" >&2; return 1 ;;
+        *) echo "NuGet has no ONNX Runtime build for $plat" >&2; return 1 ;;
     esac
     local url="https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/$ver/microsoft.ml.onnxruntime.$ver.nupkg"
-    echo "ONNX Runtime $ver ($plat): NuGet fallback $url" >&2
+    echo "ONNX Runtime $ver ($plat): NuGet $url" >&2
     download "$tmp/ort.nupkg" "$url" || return 1
     mkdir -p "$tmp/nupkg"
     unzip_to "$tmp/ort.nupkg" "$tmp/nupkg"
@@ -123,10 +125,10 @@ fetch_nuget() {
     esac
 }
 
-if ! fetch_github; then
-    echo "WARNING: GitHub release asset unavailable, trying NuGet" >&2
+if ! fetch_nuget; then
+    echo "WARNING: NuGet package unavailable, trying the GitHub release asset" >&2
     rm -rf "$root"
-    fetch_nuget
+    fetch_github
 fi
 
 ls -la "$root/lib" >&2

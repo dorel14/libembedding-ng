@@ -81,7 +81,7 @@ if [ -n "$missing" ]; then
 fi
 
 echo "== ONNX Runtime ${ONNXRUNTIME_VERSION} (${ort_arch})"
-# GitHub release asset, NuGet fallback (see fetch_onnxruntime.sh).
+# NuGet package, GitHub release asset fallback (see fetch_onnxruntime.sh).
 bash scripts/fetch_onnxruntime.sh "linux-${ort_arch}" "${ONNXRUNTIME_VERSION}" > /dev/null
 ort_root="$PWD/onnxruntime-linux-${ort_arch}-${ONNXRUNTIME_VERSION}"
 
