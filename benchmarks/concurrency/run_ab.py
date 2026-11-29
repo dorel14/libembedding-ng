@@ -55,8 +55,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", required=True, help="directory for the per-configuration JSON and NPY files")
     ap.add_argument("--rounds", type=int, default=3)
-    ap.add_argument("--duration", default="8")
-    ap.add_argument("--warmup", default="1.5")
+    ap.add_argument("--duration", type=float, default=8.0)
+    ap.add_argument("--warmup", type=float, default=1.5)
     ap.add_argument("--clients", default="1,4,8,16")
     ap.add_argument("--batches", default="1,8")
     ap.add_argument("--models", default=",".join(MODELS))
@@ -90,7 +90,7 @@ def main() -> int:
                     sys.executable, str(HERE / "bench_concurrency.py"),
                     "--model", model, "--mode", mode, "--sessions", str(n), "--threads", str(t),
                     "--clients", a.clients, "--batches", a.batches,
-                    "--duration", a.duration, "--warmup", a.warmup,
+                    "--duration", str(a.duration), "--warmup", str(a.warmup),
                     "--corpus", str(REPO / "benchmarks" / "corpus.txt"),
                     "--tokenizer", str(tokenizer_path(MODELS.get(model, model))),
                     "--out", str(out_json), "--emb", str(out_npy),
