@@ -5,7 +5,7 @@
  * in, which model_registry.h (an includer of enum_check.hpp) must not.
  *
  * Auteur: David Orel
- * Version: 1.17.3
+ * Version: 1.17.4
  *
  * SPDX-License-Identifier: MIT
  */

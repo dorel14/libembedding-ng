@@ -1,6 +1,45 @@
 # CHANGELOG
 
 
+## v1.17.4 (2026-11-29)
+
+### Bug Fixes
+
+- **similarity**: Build the AVX2 MaxSim kernel when FMA is in the baseline
+  ([`cc9ae87`](https://github.com/dorel14/libembedding-ng/commit/cc9ae87bd5519d4269453b1ec160bd1a9959c2bf))
+
+### Build System
+
+- **deps**: Bump vendored llama.cpp to v1.0.0
+  ([`18ee335`](https://github.com/dorel14/libembedding-ng/commit/18ee335271547f3dcf71535ff2f4c2601a2efb19))
+
+### Chores
+
+- **release**: Sync version stamps to 1.17.4 [skip ci]
+  ([`4ceab77`](https://github.com/dorel14/libembedding-ng/commit/4ceab7712c98afdb4c43b897b32072a3a6e09893))
+
+### Continuous Integration
+
+- **tsan**: Run the concurrency checks when vendored llama.cpp changes
+  ([`825a1a6`](https://github.com/dorel14/libembedding-ng/commit/825a1a612c0f05b9d4c2f9b540cc7fb010663aaf))
+
+### Documentation
+
+- Refresh llama.cpp version comments and roadmap after T44
+  ([`544b4cb`](https://github.com/dorel14/libembedding-ng/commit/544b4cb12ff1fff1e8c5ac9356e2d4cf1497e2f5))
+
+- Regenerate llm.txt / llm_full.txt [skip ci]
+  ([`48f2f5a`](https://github.com/dorel14/libembedding-ng/commit/48f2f5aa5761ab1971a1869d451bffa637a2ca8f))
+
+- **bench**: Remeasure disturbed LE-11 cells, FP16 and GGUF rows (E10)
+  ([`87b9252`](https://github.com/dorel14/libembedding-ng/commit/87b925253602ff6cfdbca184184b0785f7783eb6))
+
+### Testing
+
+- **bench**: Add a one-process GGUF throughput probe for A/B runs
+  ([`ed19650`](https://github.com/dorel14/libembedding-ng/commit/ed196500560ff78ac56e4322eed43136deae407c))
+
+
 ## v1.17.3 (2026-11-28)
 
 ### Bug Fixes
@@ -21,6 +60,9 @@
 - **python**: Let FP16 registry models batch again
   ([`87f6148`](https://github.com/dorel14/libembedding-ng/commit/87f614895e011f074d4f4efb7a05c7316035b42c))
 
+- **similarity**: Race-free AVX2 detection cache, exact env match
+  ([`9beef7d`](https://github.com/dorel14/libembedding-ng/commit/9beef7d83a0efad72cfa6aff56f32bcbd90e5e1a))
+
 ### Chores
 
 - **release**: Sync version stamps to 1.17.2 [skip ci]
@@ -30,6 +72,11 @@
 
 - **release**: Regenerate CHANGELOG.md from the git tags on every release
   ([`7fe4a5a`](https://github.com/dorel14/libembedding-ng/commit/7fe4a5a66fc5d2513a3251f1f3ab3fe6967ea9ae))
+
+### Performance Improvements
+
+- **similarity**: AVX2 path for lembed_maxsim with runtime dispatch
+  ([`1789c1a`](https://github.com/dorel14/libembedding-ng/commit/1789c1a6a325453b66722af2e20a0fd293c77110))
 
 ### Testing
 
@@ -53,6 +100,9 @@
 
 - Regenerate llm.txt / llm_full.txt [skip ci]
   ([`63dda8e`](https://github.com/dorel14/libembedding-ng/commit/63dda8e7f8845af5202afea687392c63c4d67c10))
+
+- **bench**: Remeasure LE-11 ONNX dense with 1.17
+  ([`7c3f66e`](https://github.com/dorel14/libembedding-ng/commit/7c3f66eb1707001649e1083a0cb772692b1d45fb))
 
 
 ## v1.17.0 (2026-11-28)

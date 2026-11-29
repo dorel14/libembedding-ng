@@ -3,7 +3,7 @@
  * config.h - Version and feature configuration
  *
  * Auteur: David Orel
- * Version: 1.17.3
+ * Version: 1.17.4
  *
  * SPDX-License-Identifier: MIT
  */
@@ -13,8 +13,8 @@
 
 #define LIBEMBEDDING_VERSION_MAJOR 1
 #define LIBEMBEDDING_VERSION_MINOR 17
-#define LIBEMBEDDING_VERSION_PATCH 3
-#define LIBEMBEDDING_VERSION_STRING "1.17.3"
+#define LIBEMBEDDING_VERSION_PATCH 4
+#define LIBEMBEDDING_VERSION_STRING "1.17.4"
 
 /* Feature toggles (can be defined before including headers) */
 
