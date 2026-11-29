@@ -7,8 +7,8 @@
 #
 #   collect_wheel_licenses.sh <onnxruntime-version> [<source> <name>]...
 #
-# ONNX Runtime's LICENSE and ThirdPartyNotices.txt are fetched at the release
-# tag of the bundled version: the binary archives do not all carry them (the
+# ONNX Runtime's LICENSE and ThirdPartyNotices.txt come from the bundled
+# version (see below): the binary archives do not all carry them (the
 # Android AAR does not). Each <source> <name> pair copies a file that the build
 # produced, e.g. curl's and mbedTLS's licences from build_curl_mbedtls.sh's
 # prefix, or vcpkg's copyright files on Windows.
@@ -33,32 +33,34 @@ shift
 dest="$(cd "$(dirname "$0")/.." && pwd)/python/licenses"
 mkdir -p "$dest"
 
-# Fallbacks when GitHub does not serve the files (microsoft/onnxruntime answered
-# 404 on 2026-11-18): the copy fetch_onnxruntime.sh left in $ONNXRUNTIME_ROOT,
-# then the NuGet package of the same version, which carries both texts.
+# Sources, in order: the copy fetch_onnxruntime.sh left in $ONNXRUNTIME_ROOT,
+# then the NuGet package of the same version, which carries both texts, then
+# the release tag on GitHub. microsoft/onnxruntime has answered 404 since
+# 2026-11-18, so GitHub is only a last resort.
 nupkg_dir=""
 for file in LICENSE ThirdPartyNotices.txt; do
     out="$dest/onnxruntime.$file"
-    if curl -fsSL --retry 5 --retry-delay 5 -o "$out" \
-        "https://raw.githubusercontent.com/microsoft/onnxruntime/v$ort_version/$file"; then
-        continue
-    fi
     if [ -n "${ONNXRUNTIME_ROOT:-}" ] && [ -s "$ONNXRUNTIME_ROOT/$file" ]; then
-        echo "WARNING: $file from GitHub unavailable, using $ONNXRUNTIME_ROOT/$file" >&2
         cp "$ONNXRUNTIME_ROOT/$file" "$out"
         continue
     fi
-    echo "WARNING: $file from GitHub unavailable, using the NuGet package" >&2
     if [ -z "$nupkg_dir" ]; then
         nupkg_dir="$(mktemp -d)"
         curl -fsSL --retry 5 --retry-delay 5 -o "$nupkg_dir/ort.nupkg" \
-            "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/$ort_version/microsoft.ml.onnxruntime.$ort_version.nupkg"
+            "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/$ort_version/microsoft.ml.onnxruntime.$ort_version.nupkg" ||
+            echo "WARNING: ONNX Runtime $ort_version NuGet package unavailable" >&2
     fi
-    # Each candidate must run: on Windows "python3" can be the Store stub.
-    py=python3
-    "$py" -c 'import zipfile' > /dev/null 2>&1 || py=python
-    "$py" -c 'import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]))' \
-        "$nupkg_dir/ort.nupkg" "$file" > "$out"
+    if [ -s "$nupkg_dir/ort.nupkg" ]; then
+        # Each candidate must run: on Windows "python3" can be the Store stub.
+        py=python3
+        "$py" -c 'import zipfile' > /dev/null 2>&1 || py=python
+        "$py" -c 'import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]))' \
+            "$nupkg_dir/ort.nupkg" "$file" > "$out"
+        continue
+    fi
+    echo "WARNING: $file not found locally or on NuGet, trying GitHub" >&2
+    curl -fsSL --retry 5 --retry-delay 5 -o "$out" \
+        "https://raw.githubusercontent.com/microsoft/onnxruntime/v$ort_version/$file"
 done
 if [ -n "$nupkg_dir" ]; then rm -rf "$nupkg_dir"; fi
 
