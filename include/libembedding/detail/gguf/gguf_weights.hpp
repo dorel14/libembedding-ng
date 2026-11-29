@@ -5,7 +5,7 @@
  * Why this exists instead of llama.cpp's model loader
  * ----------------------------------------------------
  * llama.cpp cannot read this family of files at all (checked at v0.3.0, still
- * true of the vendored v0.6.0). It looks for
+ * true of the vendored v1.0.0). It looks for
  * `blk.N.attn_q.weight`, `blk.N.ffn_up.weight`, `blk.N.layer_output_norm.weight`,
  * `token_embd_norm.weight` and `token_types.weight`
  * (src/llama-arch.cpp, LLM_TENSOR_NAMES), plus `%s.attention.head_count`,

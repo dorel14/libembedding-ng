@@ -103,7 +103,7 @@ La CI wheel exige une couverture Python ≥ 40 % (`--cov-fail-under=40`).
 - GPU (CUDA, DirectML, CoreML, TensorRT, Vulkan, Metal) : hors périmètre jusqu'après 1.x.
 - Ne jamais présumer qu'une quantification est plus rapide : mesurer.
 
-## 6. État de la roadmap (au 2026-11-28)
+## 6. État de la roadmap (au 2026-11-29)
 
 Le détail vit dans `.kilo/plans/roadmap.md` et `.kilo/plans/le11-corrections.md` ;
 cette section n'en est qu'un résumé.
@@ -112,7 +112,7 @@ Fait : API C/C++/Python stable, autotune (texte, reranker, sparse, quantization 
 cache LRU, backend llama.cpp dense + reranker, sparse ONNX (`top_k`/`min_weight`) et
 sparse GGUF (LE-9.4), ONNX Runtime 1.31.0, tokenizers HF-exacts (WordPiece, Unigram,
 BPE byte-level, `Whitespace`), tests Linux en CI, smoke-test de perf en CI (non
-bloquant), audit llama.cpp v0.6.0.
+bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revérifié).
 - **P2.6 — CPU dispatch runtime** : phases 0 à 2 closes (Windows, puis Linux x64 et
   aarch64, PR #102). Les wheels embarquent toutes les variantes ggml. Suite : phase
   macOS/ARM selon `.kilo/plans/rfc-cpu-dispatch.md`, validée par la CI (pas de matériel
@@ -131,10 +131,14 @@ bloquant), audit llama.cpp v0.6.0.
   binding Python, entrée registry answerai-colbert-small-v1), routeur de sessions Python
   (`TextEmbeddingRouter`, asyncio). T46 : un modèle int8 dynamique (`DynamicQuantizeLinear`)
   passe un texte par run ONNX, pour des vecteurs reproductibles.
+- **Train 1.17.x** : 1.17.1 (reranker jina INT8 dynamique, une paire par run),
+  1.17.2 (les fichiers FP16 refont des lots depuis Python), 1.17.3 (étiquette
+  `DYNAMIC` du reranker jina INT8). 1.17.4 : llama.cpp v1.0.0 (T44) et chemin AVX2 de
+  `lembed_maxsim` (T14b, ×2,8 à ×3,1 sur documents longs).
+- **LE-11 E10** clos (#142) : cellules perturbées, ligne FP16 et lignes GGUF
+  remesurées le 2026-11-29 ; le bruit restant (8 threads, petits lots) est structurel.
 
 Ouvert :
-- LE-11 : E10 (cellules de bench perturbées, machine calme) ; le reranker jina INT8
-  fait aussi des lots avec `DynamicQuantizeLinear`, à décider.
 - Suites du routeur : harnais T32 dans `benchmarks/concurrency/`, A/B file vs routeur
   vs asyncio.
-- T44 (llama.cpp v1.0.0, revérifier T45), T14b (SIMD de `lembed_maxsim`).
+- LE-11 E10 : ColBERT sans expansion de requête, non mesuré.
