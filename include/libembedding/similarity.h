@@ -197,13 +197,30 @@ static float* lembed__maxsim_pack(const float* q, int nq, int dim) {
  * final sum over lanes and over queries, which makes the score depend on the
  * code generator. The kernels below keep strict IEEE evaluation order so that
  * the portable and AVX2 kernels, and a plain scalar loop, agree to the bit.
- * Popped after lembed__maxsim_core_plain. */
+ * Popped after lembed__maxsim_core_plain.
+ *
+ * GCC and Clang may also contract `acc += q * d` into an FMA when FMA is part
+ * of the baseline (-mfma, -march=native, or a distribution default such as
+ * x86-64-v3), which changes the last bit. GCC gets fp-contract=off for this
+ * block (push/pop, so the consumer's own code is untouched); Clang gets
+ * `#pragma clang fp contract(off)` at the top of each kernel
+ * (LEMBED__MAXSIM_NO_CONTRACT). */
 #if defined(_MSC_VER)
 #pragma float_control(precise, on, push)
+#endif
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC push_options
+#pragma GCC optimize("fp-contract=off")
+#endif
+#if defined(__clang__)
+#define LEMBED__MAXSIM_NO_CONTRACT _Pragma("clang fp contract(off)")
+#else
+#define LEMBED__MAXSIM_NO_CONTRACT
 #endif
 
 /* Dot products of one document row against every lane of a packed tile. */
 static void lembed__maxsim_tile_dots(const float* tile, const float* dj, int dim, float* acc) {
+    LEMBED__MAXSIM_NO_CONTRACT
     for (int l = 0; l < LEMBED__MAXSIM_TILE; l++) acc[l] = 0.0f;
     for (int k = 0; k < dim; k++) {
         const float dv = dj[k];
@@ -220,7 +237,8 @@ static void lembed__maxsim_tile_dots(const float* tile, const float* dj, int dim
  * state (CPUID.1:ECX OSXSAVE bit 27 and AVX bit 28, XCR0 bits 1 and 2).
  *
  * Same arithmetic as the portable kernel, lane for lane: separate 8-wide
- * multiply then add (no FMA, hence "no-fma" below and never _mm256_fmadd_ps),
+ * multiply then add (never _mm256_fmadd_ps, and no contraction, see
+ * LEMBED__MAXSIM_NO_CONTRACT above),
  * k ascending, and `_mm256_max_ps(acc, best)` which is exactly
  * `acc > best ? acc : best`. Results are therefore bit-identical to the
  * portable kernel. The only difference is speed: two document rows are
@@ -288,8 +306,12 @@ static int lembed__maxsim_use_avx2(void) {
     return s;
 }
 
+/* "avx2" only. Adding "no-fma" breaks the build when FMA is in the baseline
+ * (GCC 15 on ubuntu-26.04, -march=native): the intrinsics then carry FMA and
+ * GCC refuses to inline them into a no-fma function ("target specific option
+ * mismatch"). Contraction is disabled by LEMBED__MAXSIM_NO_CONTRACT instead. */
 #if defined(__GNUC__) || defined(__clang__)
-#define LEMBED__MAXSIM_AVX2_FN __attribute__((target("avx2,no-fma")))
+#define LEMBED__MAXSIM_AVX2_FN __attribute__((target("avx2")))
 #else
 #define LEMBED__MAXSIM_AVX2_FN
 #endif
@@ -297,6 +319,7 @@ static int lembed__maxsim_use_avx2(void) {
 /* Dot products of one document row against the 32 lanes of a tile. */
 static LEMBED__MAXSIM_AVX2_FN void lembed__maxsim_tile_dots_avx2(const float* tile, const float* dj,
                                                                 int dim, float* acc) {
+    LEMBED__MAXSIM_NO_CONTRACT
     __m256 a0 = _mm256_setzero_ps(), a1 = a0, a2 = a0, a3 = a0;
     for (int k = 0; k < dim; k++) {
         const __m256 dv = _mm256_set1_ps(dj[k]);
@@ -314,6 +337,7 @@ static LEMBED__MAXSIM_AVX2_FN void lembed__maxsim_tile_dots_avx2(const float* ti
 
 static LEMBED__MAXSIM_AVX2_FN float lembed__maxsim_core_avx2(const float* packed, int nq, const float* d,
                                                             int nd, int dim) {
+    LEMBED__MAXSIM_NO_CONTRACT
     float total = 0.0f;
     for (int i0 = 0; i0 < nq; i0 += LEMBED__MAXSIM_TILE) {
         int m = nq - i0 < LEMBED__MAXSIM_TILE ? nq - i0 : LEMBED__MAXSIM_TILE;
@@ -391,6 +415,7 @@ static float lembed__maxsim_core(const float* packed, int nq, const float* d, in
 /* Allocation-free fallback with the same results, used when the packed copy
  * cannot be allocated. */
 static float lembed__maxsim_core_plain(const float* q, int nq, const float* d, int nd, int dim) {
+    LEMBED__MAXSIM_NO_CONTRACT
     float total = 0.0f;
     for (int i = 0; i < nq; i++) {
         const float* qi = q + (size_t)i * (size_t)dim;
@@ -409,6 +434,10 @@ static float lembed__maxsim_core_plain(const float* q, int nq, const float* d, i
 #if defined(_MSC_VER)
 #pragma float_control(pop)
 #endif
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC pop_options
+#endif
+#undef LEMBED__MAXSIM_NO_CONTRACT
 
 lembed_status_t lembed_maxsim(const float* q, int nq, const float* d, int nd,
                               int dim, float* out_score) {
