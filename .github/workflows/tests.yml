@@ -29,6 +29,15 @@ jobs:
             name: linux-aarch64
           - os: windows-2022
             name: windows-x86_64
+          # FMA in the compiler baseline, as for consumers building with
+          # -march=native and for release.yml (ubuntu-latest = 26.04, GCC 15).
+          # The 1.17.4 release failed there while every 22.04 PR check passed:
+          # target("avx2,no-fma") does not build with an FMA baseline (#146).
+          # -march=x86-64-v3 is explicit so the check holds whatever the
+          # runner's default. Not run under SDE (pre-AVX2 CPUs).
+          - os: ubuntu-26.04
+            name: linux-x86_64-fma
+            cflags: -march=x86-64-v3
 
     steps:
       - uses: actions/checkout@v7
@@ -97,6 +106,8 @@ jobs:
             -DLIBEMBEDDING_BUILD_BENCHMARKS=OFF \
             -DLIBEMBEDDING_BUILD_SHARED=OFF \
             -DLIBEMBEDDING_INTEGRATION_TESTS=OFF \
+            -DCMAKE_C_FLAGS="${{ matrix.cflags }}" \
+            -DCMAKE_CXX_FLAGS="${{ matrix.cflags }}" \
             -DONNXRUNTIME_ROOT="$ONNXRUNTIME_ROOT"
 
       - name: Configure CMake (Windows)
@@ -182,8 +193,9 @@ jobs:
       # skx = Skylake-X (AVX-512), icl = Ice Lake (AVX-512 VNNI).
       # By using Intel SDE you accept its license (shipped in the archive).
       - name: Run unit tests on emulated CPUs (Intel SDE, Linux)
-        # SDE emulates x86 CPUs only.
-        if: runner.os == 'Linux' && runner.arch == 'X64'
+        # SDE emulates x86 CPUs only. Skipped for the x86-64-v3 build, whose
+        # binaries need AVX2/FMA and would fault on the nhm and snb CPUs.
+        if: runner.os == 'Linux' && runner.arch == 'X64' && !matrix.cflags
         shell: bash
         run: |
           curl -fsSL -o sde.tar.xz https://downloadmirror.intel.com/859732/sde-external-9.58.0-2025-06-16-lin.tar.xz
