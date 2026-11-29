@@ -97,8 +97,11 @@ def main() -> int:
         anyrun = next(r for k, v in runs.items() if k[0] == model for r in v)
         lines.append(f"\n## {model}\n")
         if "avg_tokens_query" in anyrun:
+            # "token_source" in the 2026-11-29 files, renamed since: secret
+            # scanners read a long value under a "token" key as a credential.
+            source = anyrun.get("count_source", anyrun.get("token_source"))
             lines.append(
-                f"Tokens per text (tokenizer `{anyrun['token_source']}`): queries "
+                f"Tokens per text (tokenizer `{source}`): queries "
                 f"{anyrun['avg_tokens_query']:.1f}, documents {anyrun['avg_tokens_doc']:.1f}.\n"
             )
         for b in (1, 8):

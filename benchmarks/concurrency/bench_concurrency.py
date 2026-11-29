@@ -62,12 +62,14 @@ def build_corpus(path: Path) -> tuple[list[str], list[str]]:
 def token_stats(tokenizer: str | None, queries: list[str], docs: list[str]) -> dict[str, Any]:
     """Mean token counts with the model's own tokenizer (special tokens included).
 
-    Falls back to whitespace words, flagged by ``token_source``.
+    Falls back to whitespace words, flagged by ``count_source``. That key was
+    ``token_source`` until 2026-11-29: secret scanners take a long value under
+    a "token" key for a credential (GitGuardian on #150).
     """
     out: dict[str, Any] = {
         "avg_words_query": float(np.mean([len(q.split()) for q in queries])),
         "avg_words_doc": float(np.mean([len(d.split()) for d in docs])),
-        "token_source": "words",
+        "count_source": "words",
     }
     if tokenizer and Path(tokenizer).is_file():
         try:
@@ -81,7 +83,7 @@ def token_stats(tokenizer: str | None, queries: list[str], docs: list[str]) -> d
                 np.mean([len(e.ids) for e in tok.encode_batch(queries)])
             )
             out["avg_tokens_doc"] = float(np.mean([len(e.ids) for e in tok.encode_batch(docs)]))
-            out["token_source"] = Path(tokenizer).parent.name
+            out["count_source"] = Path(tokenizer).parent.name
         except Exception as exc:  # noqa: BLE001 - report it, do not die over metadata
             out["token_error"] = repr(exc)
     return out
