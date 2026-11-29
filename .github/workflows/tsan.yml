@@ -11,6 +11,9 @@ on:
     branches: [main, dev]
     paths:
       - "include/**"
+      # The GGUF sessions run llama.cpp/ggml threads: a vendored bump must
+      # trigger TSan too (asan.yml already watches this path).
+      - "third_party/llama.cpp/**"
       - "tests/**"
       - "CMakeLists.txt"
       - ".github/workflows/tsan.yml"

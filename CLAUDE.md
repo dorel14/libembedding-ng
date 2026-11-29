@@ -66,7 +66,7 @@ La CI wheel exige une couverture Python ≥ 40 % (`--cov-fail-under=40`).
   (`STATUS_DLL_NOT_FOUND`). Lancer l'exe directement et lire `$LASTEXITCODE`.
 - **DLL libcurl Windows** : jamais commitée. `pwsh -File scripts/fetch_windows_libcurl.ps1`
   la place dans `third_party/curl/bin/`. Sans elle, la configure échoue (voulu).
-- **llama.cpp vendorisé = snapshot élagué v0.6.0 (ggml 0.26.0)**. Après tout remplacement :
+- **llama.cpp vendorisé = snapshot élagué v1.0.0 (ggml 1.0.0)**. Après tout remplacement :
   `pwsh -File scripts/prune_llama_cpp.ps1`. Les options forcées à `OFF` dans le
   `CMakeLists.txt` racine ne doivent jamais passer à `ON` (dossiers supprimés).
 - **MSVC Debug** : `/O2` et `/RTC1` sont incompatibles ; les flags d'optimisation
