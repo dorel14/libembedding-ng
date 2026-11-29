@@ -79,7 +79,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake build-essential libcurl4-openssl-dev
-          # GitHub release asset, NuGet fallback (scripts/fetch_onnxruntime.sh).
+          # NuGet package, GitHub release asset fallback (scripts/fetch_onnxruntime.sh).
           ort_root="$(bash scripts/fetch_onnxruntime.sh linux-x64 "${{ env.ONNXRUNTIME_VERSION }}")"; ort_root="${ort_root##*$'\n'}"
           echo "ONNXRUNTIME_ROOT=$(cd "$ort_root" && pwd)" >> "$GITHUB_ENV"
 
