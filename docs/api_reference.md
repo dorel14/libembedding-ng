@@ -28,7 +28,9 @@ TextEmbedding(
     auto_workers=False,
     cache_size=0,
     quantization=None,
+    preferred_quantization=None,
     truncate_dim=None,
+    backend="auto",
     num_threads=None,  # déprécié
 )
 ```
@@ -52,6 +54,7 @@ TextEmbedding(
 | `quantization` | `str \| None` | `None` | Mode de quantification : `"none"`, `"static"`, `"dynamic"`, `"fp16"` (None = défaut du modèle). **Sélectionne l'entrée de registre qui fournit ce mode**, donc un autre fichier de poids — ce n'est pas une simple option de session. Un mode absent du registre pour ce modèle lève `ModelNotFoundError` en indiquant les modes disponibles. ⚠️ `"auto"` est accepté par ce paramètre mais **ne sélectionne aucun poids** : il charge l'entrée par défaut (FP32) et la propriété `.quantization` rapporte `"auto"`. Pour une auto-sélection mesurée, utiliser `preferred_quantization="auto"`. ⚠️ `"fp16"` n'est pas de l'INT8 : ce sont des poids `FLOAT16` servis par un graphe optimisé ORT. Sur un CPU sans arithmétique FP16 native, ils sont plus lents que FP32 tout en occupant moins de disque — utile pour la taille, pas pour le débit. Les quatre entrées `Qdrant/*-onnx-Q` (dont `bge-small-en-v1.5`) sont dans ce cas ; leur suffixe `_Q` et leur description historique « Quantized » ne Changeaient pas. |
 | `preferred_quantization` | `str \| None` | `None` | `"auto"` = **sélection mesurée** : les variantes réellement livrées par le registre pour ce modèle sont benchmarkées une fois par (modèle, machine, version de la lib), le gagnant est mis en cache, et les chargements suivants lisent le cache. Règle : sans baseline FP32 mesurable → FP32 ; une variante doit battre FP32 de **plus de 5 %** ; et **l'INT8 dynamique est préféré** — une autre variante doit le battre de **plus de 15 %**. Coût : ~3,5 s au tout premier chargement d'un modèle, puis gratuit. Voir [Quantification](#quantification--fp32-vs-int8) pour les mesures. |
 | `truncate_dim` | `int \| None` | `None` | Troncature [Matryoshka](matryoshka.md) : garde les `truncate_dim` premières composantes de chaque vecteur puis les renormalise en L2. Entre `1` et la dimension native (sinon `ValueError`). Réservé aux modèles entraînés en Matryoshka (`nomic-embed-text-v1.5`, `mxbai-embed-large-v1`, `embeddinggemma-300m`). |
+| `backend` | `str` | `"auto"` | `"auto"`, `"onnx"` ou `"llama"`. `"auto"` garde le routage par modèle (registre ou répertoire : ONNX Runtime ; `.gguf` : llama.cpp) et ne bascule vers l'équivalent GGUF du registre que si les fichiers ONNX manquent et ne peuvent pas être téléchargés. `"llama"` sert un modèle du registre par son équivalent GGUF (erreur s'il n'y en a pas) ; `"onnx"` refuse un modèle `.gguf`. Voir [Routage des modèles](model_routing.md). |
 | `num_threads` | `int \| None` | `None` | **Déprécié** — utiliser `threads` à la place |
 
 #### Méthodes et propriétés
@@ -130,9 +133,8 @@ SparseTextEmbedding(
     show_download_progress=True,
     top_terms=0,
     min_weight=0.0,
-    quantization=None,
-    backend="auto",
-    cache_size=0,
+    storage_format="dict",  # "dict" ou "index_order"
+    workers=0,              # GGUF seulement : graphes indépendants partageant `threads`
     num_threads=None,  # déprécié
 )
 ```
@@ -407,6 +409,7 @@ class TextEmbeddingPool:
     autotune_max_samples: int = 100   # taille d'échantillon max
     cache_size: int = 0               # LRU cache par worker (0 = désactivé)
     quantization: str | None = None   # mode de quantification
+    truncate_dim: int | None = None   # troncature Matryoshka
 ```
 
 **Méthodes :**

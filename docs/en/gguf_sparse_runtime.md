@@ -64,10 +64,10 @@ llama.cpp is not involved (see section 2).
 This is the non-negotiable point of the implementation, and it is verifiable in
 the vendored snapshot.
 
-llama.cpp v0.3.0 **cannot load** this family of files. It looks for
+llama.cpp (checked at v0.3.0, still true of the vendored v1.0.0) **cannot load** this family of files. It looks for
 `blk.N.attn_q.weight`, `blk.N.ffn_up.weight`, `blk.N.layer_output_norm.weight`,
 `blk.N.attn_output_norm.weight`, `token_embd_norm.weight` and
-`token_types.weight` (`third_party/llama.cpp/src/llama-arch.cpp:407-453`), and
+`token_types.weight` (`LLM_TENSOR_NAMES` in `third_party/llama.cpp/src/llama-arch.cpp`), and
 reads `%s.attention.head_count`, `%s.feed_forward_length`,
 `%s.embedding_length`, `%s.attention.layer_norm_epsilon`. The SPLADE exports
 carry:
