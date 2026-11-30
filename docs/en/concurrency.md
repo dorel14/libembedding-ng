@@ -65,7 +65,7 @@ P is the number of **physical cores** (`detect_hardware().physical_cores`; falli
 |---|---|---|
 | `latency` (default) | 1 x P | Lightly loaded server, lowest latency |
 | `balanced` | 2 x floor(P/2) | Loaded server |
-| `indexing` | min(P, 8) x 1 | Batch indexing, maximum throughput |
+| `indexing` | min(P, 8) x 1 | Many small concurrent requests (batch 1) |
 
 For **GGUF** models each session uses 1 thread, and the session count is 1, ceil(P/2) or min(P, 8) depending on the preset.
 
@@ -77,8 +77,9 @@ T32 benchmark: i7-1065G7 (4 physical cores), ONNX Runtime 1.31.0, bge-small and 
 |---|---|---|---|
 | 1x4 (`latency`) | reference | 9 ms | 243 MB |
 | 2x2 (`balanced`) | +25 to 27 % (batch 1) | 13 to 15 ms | 382 MB |
-| 4x1 (`indexing`) | +50 to 70 % (batch 1), +21 to 34 % (batch 8) | 24 ms | 658 MB |
+| 4x1 (`indexing`) | +50 to 70 % (batch 1), no gain (batch 8) | 24 ms | 658 MB |
 
+- **Document batches (batch 8): `indexing` brings nothing.** From 4 concurrent callers on, throughput is the same in every configuration (bge-small 33 to 35 texts/s, MiniLM 63 to 69). With one caller, `latency` is twice as fast as `indexing`. Extra sessions cost memory (723 MB for 4x1 against 247 MB for 1x4) and add no throughput: the intra-op threads already fill the 4 cores. Details: `benchmarks/concurrency/results.md` (measured on 2026-11-29).
 - 1x8 (more threads than physical cores) **loses 25 to 30 %**: this is why presets never exceed P.
 - Sessions produce identical vectors (difference 0).
 - Memory grows roughly linearly with the session count (ORT does not share weights).
@@ -185,7 +186,7 @@ async def shutdown():
     await router.aclose()
 ```
 
-For offline indexing, create a second instance with `policy="indexing"` for the duration of the job: memory doubles.
+For offline indexing with batches of documents, keep `policy="latency"`: `indexing` gives no extra throughput and costs much more memory (723 MB against 247 MB, see `benchmarks/concurrency/results.md`). Use `indexing` only for many small concurrent requests.
 
 ## Caveats
 
