@@ -13,7 +13,7 @@ libembedding est une bibliothèque C/C++ et Python pour générer des embeddings
 
 | Fonctionnalité | Description |
 |----------------|-------------|
-| **Embeddings texte** | 44 modèles texte denses (quantifiés et FP32) |
+| **Embeddings texte** | 45 modèles texte denses (quantifiés et FP32) |
 | **Embeddings sparse** | SPLADE++ et BGE-M3 sparse |
 | **Embeddings image** | CLIP, ResNet, Unicom, Nomic Vision |
 | **Reranking** | BGE, Jina rerankers |
