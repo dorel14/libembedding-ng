@@ -44,5 +44,5 @@ lembed_text_model_t model = lembed_recommended_model_for_mode(LEMBED_MODE_QUALIT
 
 ## Voir aussi
 
-- [API Python](api_reference.html) — Vue d'ensemble Python
-- [Démarrage](getting_started.html) — Utilisation des modes en Python
+- [API Python](../api_reference.html) — Vue d'ensemble Python
+- [Démarrage](../getting_started.html) — Utilisation des modes en Python

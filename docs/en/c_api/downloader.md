@@ -85,5 +85,5 @@ Details: [Platforms](../platforms.html).
 
 ## See also
 
-- [Models](models.html) — Available models list
+- [Models](../models.html) — Available models list
 - [GGUF Registry C API](gguf_registry.html) — C GGUF registry

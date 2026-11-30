@@ -89,5 +89,5 @@ lembed_status_t status = lembed_benchmark_run(
 
 ## See also
 
-- [Benchmark Python](python/benchmark.html) — Python version
+- [Benchmark Python](../python/benchmark.html) — Python version
 - [Model Selection C API](model_selector.html) — Model selection

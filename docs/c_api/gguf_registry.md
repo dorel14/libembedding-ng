@@ -70,5 +70,5 @@ if (status == LEMBED_OK) {
 
 ## Voir aussi
 
-- [Modèles](models.html) — Liste des modèles (Python)
+- [Modèles](../models.html) — Liste des modèles (Python)
 - [Téléchargement C API](downloader.html) — Téléchargement de modèles

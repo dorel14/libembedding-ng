@@ -51,5 +51,5 @@ print(f"Misses: {stats.cache_misses}")  # 1
 
 ## Voir aussi
 
-- [Cache LRU](python/cache.html) — Classe `EmbeddingCache`
-- [API Python](api_reference.html) — Vue d'ensemble
+- [Cache LRU](cache.html) — Classe `EmbeddingCache`
+- [API Python](../api_reference.html) — Vue d'ensemble
