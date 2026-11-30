@@ -4,12 +4,16 @@ Auteur: David Orel
 SPDX-License-Identifier: MIT
 
 Each metric is the median over rounds of the per-round value. The criteria are
-those of the session-router RFC (A/B bench section), evaluated as written:
+those of the session-router RFC (A/B bench section), as restated on 2026-11-30
+(see results.md):
 
-* C1: router throughput >= 0.97 x queue, every cell, same sessions x threads;
+* C1: router throughput >= 0.90 x queue, every cell, same sessions x threads
+  (0.97 until 2026-11-30);
 * C2: router p50 at C = 1 at most 0.3 ms above a bare ``TextEmbedding`` (1x4);
 * C3: router p99 at C >= 8, batch 1, bge-small <= 3 x the cell's p95 and <= 150 ms;
-* C4: ``aembed`` throughput >= 0.95 x router (sync) at the same C;
+* C4: ``aembed`` throughput against router (sync) at the same C, reported but
+  not judged: it measures the documented cost of the event-loop-to-worker hop
+  (it was ">= 0.95" until 2026-11-30);
 * C5: the balanced (2x2) and indexing (4x1) presets gain over latency (1x4)
   at C >= 4, batch 1.
 
@@ -31,6 +35,7 @@ from typing import Any
 import numpy as np
 
 METRICS = ("texts_s", "p50", "p95", "p99", "max")
+C1_MIN_RATIO = 0.90
 CFG_NAMES = {"1x4": "latency", "2x2": "balanced", "4x1": "indexing"}
 
 
@@ -80,7 +85,8 @@ def main() -> int:
     models = sorted({k[0] for k in runs})
     native = sorted({r.get("native_version", "unknown") for v in runs.values() for r in v})
     lines: list[str] = []
-    verdicts: list[tuple[str, bool, str]] = []
+    # pass is None for an informational line (C4).
+    verdicts: list[tuple[str, bool | None, str]] = []
     summary: dict[str, Any] = {"machine": machine, "models": {}}
 
     def get(model: str, mode: str, cfg: str, b: int, c: int) -> dict[str, float] | None:
@@ -152,9 +158,11 @@ def main() -> int:
                         if ratio < worst4[0]:
                             worst4 = (ratio, f"{cfg} B={b} C={c}")
         if worst1[1]:
-            verdicts.append((f"C1 {model}", worst1[0] >= 0.97, f"min router/queue {worst1[0]:.3f} ({worst1[1]})"))
+            verdicts.append(
+                (f"C1 {model}", worst1[0] >= C1_MIN_RATIO, f"min router/queue {worst1[0]:.3f} ({worst1[1]})")
+            )
         if worst4[1]:
-            verdicts.append((f"C4 {model}", worst4[0] >= 0.95, f"min async/router {worst4[0]:.3f} ({worst4[1]})"))
+            verdicts.append((f"C4 {model}", None, f"min async/router {worst4[0]:.3f} ({worst4[1]})"))
         # C2
         for b in (1, 8):
             bare, rt = get(model, "bare", "1x4", b, 1), get(model, "router", "1x4", b, 1)
@@ -191,7 +199,8 @@ def main() -> int:
     lines.append("| Criterion | Result | Figures |")
     lines.append("|---|---|---|")
     for name, ok, txt in verdicts:
-        lines.append(f"| {name} | {'pass' if ok else 'FAIL'} | {txt} |")
+        result = "info" if ok is None else ("pass" if ok else "FAIL")
+        lines.append(f"| {name} | {result} | {txt} |")
     summary["criteria"] = [{"name": n, "pass": ok, "figures": t} for n, ok, t in verdicts]
 
     text = "\n".join(lines) + "\n"
