@@ -99,7 +99,7 @@ Fidelity: the maximum |diff| against `queue` 1x4 is 0 for both models, over ever
 
 ## Update 2026-11-30: hand-off measured, C1 and C4 restated
 
-The C1 and C4 failures above left one question open: where do the 0.4 to 1.1 ms come from? This run measured it on the same machine. The machine was noisier than on 2026-11-29: bge `bare` at C=1 ran at 137 texts/s against 154, and the ranges were 10 to 20 % per cell. The raw data was kept outside the repository; the figures below are medians.
+The C1 and C4 failures above left one question open: where do the 0.4 to 1.1 ms come from? This run measured it on the same machine. The machine was noisier than on 2026-11-29: bge `bare` at C=1 ran at 137 texts/s against 154, and the ranges were 10 to 20 % per cell. The raw data is not versioned; the figures below are medians.
 
 The run tested three things:
 
