@@ -91,5 +91,5 @@ lembed_cache_free(cache);
 
 ## Voir aussi
 
-- [Cache LRU Python](python/cache.html) — Version Python
-- [Statistiques runtime](python/stats.html) — Type `Stats`
+- [Cache LRU Python](../python/cache.html) — Version Python
+- [Statistiques runtime](../python/stats.html) — Type `Stats`

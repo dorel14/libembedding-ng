@@ -211,7 +211,7 @@ if (lembed_quantization_auto_select(LEMBED_TEXT_BGE_SMALL_EN_V15,
 
     /* Ou laisser create_v2 résoudre : LEMBED_QUANTIZATION_AUTO dans les options
      * v2 déclenche exactement la même sélection, et persiste la décision. */
-    lembed_text_options_v2_t opts = lembed_text_options_v2_default();
+    lembed_text_options_v2_t opts = lembed_text_options_default_v2();
     opts.base.model = LEMBED_TEXT_BGE_SMALL_EN_V15;
     opts.quantization = LEMBED_QUANTIZATION_AUTO;
     lembed_text_embedding_t* ctx = NULL;

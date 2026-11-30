@@ -105,5 +105,5 @@ clear_cache()
 
 ## Voir aussi
 
-- [API Python](api_reference.html) — Vue d'ensemble
-- [Statistiques runtime](python/stats.html) — Type `Stats`
+- [API Python](../api_reference.html) — Vue d'ensemble
+- [Statistiques runtime](stats.html) — Type `Stats`

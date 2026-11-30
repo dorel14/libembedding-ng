@@ -88,5 +88,5 @@ Détails : [Plateformes](../platforms.html).
 
 ## Voir aussi
 
-- [Modèles](models.html) — Liste des modèles disponibles
+- [Modèles](../models.html) — Liste des modèles disponibles
 - [Registry de modèles GGUF](gguf_registry.html) — Registre GGUF C

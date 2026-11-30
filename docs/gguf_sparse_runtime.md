@@ -15,7 +15,7 @@ de l'acceptation d'un fichier, cette page du calcul.
 
 ```c
 /* Un fichier local */
-lembed_sparse_text_embedding_ctx_t* ctx = NULL;
+lembed_sparse_embedding_ctx_t* ctx = NULL;
 lembed_sparse_options_t opts = lembed_sparse_options_default();
 opts.top_k = 256;
 
@@ -65,10 +65,10 @@ identifiants. llama.cpp n'intervient pas (voir §2).
 C'est le point non négociable de cette implémentation, et il est vérifiable dans
 le snapshot vendorisé.
 
-llama.cpp v0.3.0 **ne peut pas charger** cette famille de fichiers. Il cherche
+llama.cpp (vérifié en v0.3.0, toujours vrai du v1.0.0 vendorisé) **ne peut pas charger** cette famille de fichiers. Il cherche
 `blk.N.attn_q.weight`, `blk.N.ffn_up.weight`, `blk.N.layer_output_norm.weight`,
 `blk.N.attn_output_norm.weight`, `token_embd_norm.weight` et
-`token_types.weight` (`third_party/llama.cpp/src/llama-arch.cpp:407-453`), et
+`token_types.weight` (`LLM_TENSOR_NAMES` dans `third_party/llama.cpp/src/llama-arch.cpp`), et
 il lit les métadonnées `%s.attention.head_count`, `%s.feed_forward_length`,
 `%s.embedding_length`, `%s.attention.layer_norm_epsilon`. Or les exports SPLADE
 écrivent :

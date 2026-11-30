@@ -59,5 +59,5 @@ print(backend)  # "llama"
 
 ## See also
 
-- [Python API Reference](api_reference.html) — Python API overview
-- [Embedding Modes](c_api/embedding_mode.html) — C API model selection
+- [Python API Reference](../api_reference.html) — Python API overview
+- [Embedding Modes](../c_api/embedding_mode.html) — C API model selection

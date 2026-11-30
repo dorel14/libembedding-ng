@@ -12,7 +12,7 @@ libembedding is a C/C++ and Python library for generating dense, sparse, and ima
 
 | Feature | Description |
 |---------|-------------|
-| **Text embeddings** | 44 text models (quantized and FP32) |
+| **Text embeddings** | 45 text models (quantized and FP32) |
 | **Sparse embeddings** | SPLADE++ and BGE-M3 sparse |
 | **Image embeddings** | CLIP, ResNet, Unicom, Nomic Vision |
 | **Reranking** | BGE, Jina rerankers |

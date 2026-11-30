@@ -50,5 +50,5 @@ printf("Euclidean: %f\n", dist);
 
 ## See also
 
-- [Python API Reference](api_reference.html) — Python API overview
+- [Python API Reference](../api_reference.html) — Python API overview
 - [Similarity Functions](similarity.html) — Python version
