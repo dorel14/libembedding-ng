@@ -142,9 +142,11 @@ bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revéri
   libembedding, ratio contre pylate 2,34× et 1,54×, fidélité Spearman 1,0000.
 - **T32** : harnais `benchmarks/concurrency/` et A/B file vs routeur vs asyncio
   (2026-11-29, `results.md`). Le routeur est équitable (p99 ≤ 1,3 × p95, contre 8 à 24 s
-  pour une `queue.Queue`) ; C5 passe ; C1 et C4 échouent (coût de passage de 0,4 à
-  1,1 ms par requête quand toutes les sessions sont occupées).
+  pour une `queue.Queue`) ; C5 passe. Doc : `indexing` n'aide pas les lots de documents
+  (#153). Passage de main mesuré le 2026-11-30 : 0,10 ms (réveil du thread) ; couper le
+  spinning ORT coûte 12 à 20 % de débit (rejeté). Décision : aucun correctif, C1 reformulé
+  à router ≥ 0,90 × file, C4 devient informatif (coût du saut boucle → worker).
 
 Ouvert :
-- Routeur : trancher C1/C4 dans la RFC (accepter le coût de passage, ou le mesurer et le
-  réduire) ; documenter que `indexing` n'aide pas les lots de documents.
+- T32 : deux cellules C1 du 2026-11-29 sous 0,90 (bge 0,847, MiniLM 0,865), non
+  reproduites le 2026-11-30 ; à trancher par une campagne sur machine calme, 5 tours ou plus.

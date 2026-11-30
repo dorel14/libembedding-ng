@@ -76,15 +76,15 @@ Fidelity: the maximum |diff| against `queue` 1x4 is 0 for both models, over ever
 
 | Criterion | Verdict | Figures |
 |---|---|---|
-| C1: router >= 0.97 x queue | **Fails** | Lowest ratio 0.847 (bge, 1x4, B=1, C=4) and 0.865 (MiniLM, 1x4, B=1, C=8). 2x2: 0.91 to 0.95. 4x1 and B=8: 0.94 to 1.04 |
+| C1: router >= 0.97 x queue (restated to 0.90 on 2026-11-30, see below) | **Fails** | Lowest ratio 0.847 (bge, 1x4, B=1, C=4) and 0.865 (MiniLM, 1x4, B=1, C=8). 2x2: 0.91 to 0.95. 4x1 and B=8: 0.94 to 1.04 |
 | C2: router p50 at C=1 <= bare + 0.3 ms | Passes at B=1 | +0.17 ms (bge), +0.007 ms (MiniLM). At B=8, +6.9 ms (bge) and -4.2 ms (MiniLM) on a 120-240 ms request: noise, the bare spread is as wide |
 | C3: p99 at C>=8, B=1, bge <= 3 x p95 and <= 150 ms | Passes in 5 cells out of 6 | 1x4 at C=16: p99 162.7 ms. p99/p95 is 1.27 there, so the 3 x rule holds; the 150 ms bound fails |
-| C4: async >= 0.95 x router | Passes for bge (0.951), fails for MiniLM | MiniLM: 0.864 at 1x4 C=1, 0.906 at 4x1 C=4, 0.92 at 2x2 C=1 |
+| C4: async >= 0.95 x router (informational since 2026-11-30) | Passes for bge (0.951), fails for MiniLM | MiniLM: 0.864 at 1x4 C=1, 0.906 at 4x1 C=4, 0.92 at 2x2 C=1 |
 | C5: balanced and indexing beat latency at C>=4, B=1 | **Passes** | balanced +30 to +36 %, indexing +58 to +79 %, for both models |
 
 ### Reading the failures
 
-**C1.** The `queue` throughput is the throughput of an unfair schedule. With one session, the thread that returns it to `queue.Queue` usually takes it again, so the same client is served over and over. Its p50 stays at the single-request time (5.8 ms at C=16), while the others wait up to 8 s (B=1) or 24 s (B=8). No request ever changes thread. The router serves requests in FIFO order and hands each one to a session worker. When every session is busy, that hand-off costs 1.1 ms per request for bge (6.3 to 7.4 ms) and 0.4 to 0.5 ms for MiniLM (3.3 to 3.7 ms). The cost disappears at C=1 (C2) and with 4 sessions. The source of this cost is a hypothesis, not a measurement: the worker thread may wake up late while the intra-op threads of ONNX Runtime spin on the 4 cores.
+**C1.** The `queue` throughput is the throughput of an unfair schedule. With one session, the thread that returns it to `queue.Queue` usually takes it again, so the same client is served over and over. Its p50 stays at the single-request time (5.8 ms at C=16), while the others wait up to 8 s (B=1) or 24 s (B=8). No request ever changes thread. The router serves requests in FIFO order and hands each one to a session worker. When every session is busy, that hand-off costs 1.1 ms per request for bge (6.3 to 7.4 ms) and 0.4 to 0.5 ms for MiniLM (3.3 to 3.7 ms). The cost disappears at C=1 (C2) and with 4 sessions. The source of this cost was a hypothesis on 2026-11-29: the worker thread may wake up late while the intra-op threads of ONNX Runtime spin on the 4 cores. The 2026-11-30 measurement rejects it (see the update below).
 
 **C3, 1x4 at C=16.** With one session, a FIFO and 16 clients, a request waits for the 15 before it. The p50 alone is then 16 x 6.7 ms = 108 ms, so no fair scheduler can keep p99 under 150 ms there. The bound fits 2x2 and 4x1, which pass. The 1x4 preset is not meant for 16 concurrent clients (C5).
 
@@ -97,8 +97,28 @@ Fidelity: the maximum |diff| against `queue` 1x4 is 0 for both models, over ever
 3. **Presets for document batches.** At B=8, throughput is the same in every configuration from C=4 on: bge 33 to 35 texts/s, MiniLM 63 to 69. At C=1, `latency` is twice as fast as `indexing`. For batches of documents, extra sessions add memory (723 MB against 247 MB) and no throughput: intra-op threads already fill the 4 cores.
 4. **Fidelity.** The three paths give bit-identical vectors.
 
+## Update 2026-11-30: hand-off measured, C1 and C4 restated
+
+The C1 and C4 failures above left one question open: where do the 0.4 to 1.1 ms come from? This run measured it on the same machine. The machine was noisier than on 2026-11-29: bge `bare` at C=1 ran at 137 texts/s against 154, and the ranges were 10 to 20 % per cell. The raw data is not versioned; the figures below are medians.
+
+The run tested three things:
+
+- **The hand-off itself.** A timestamped trace of 1x4, B=1, C=4 splits the time between two embeds on one session. The router adds about 0.10 ms per request against `queue`. Almost all of it is the thread wake-up between `Future.set_result` and the return of `fut.result()` (0.10 to 0.11 ms). That is 1.3 % of a bge request and 2.7 % of a MiniLM one. With a fake session that does native work and no ONNX Runtime, the hand-off cannot be told apart from noise.
+- **The embed time.** It is the same through the router and through `queue`: 7.62 against 7.53 ms (bge), 3.80 against 3.68 ms (MiniLM). Running every embed on one pinned worker thread changes nothing.
+- **ONNX Runtime spinning** (`session.intra_op.allow_spinning=0`, in a build that was never committed). Throughput drops by 12 to 20 % at every C, and by 10 to 23 % at C=1. The router/queue ratio rises by 3 to 5 points only because `queue` loses more. The vectors stay bit-identical. Spinning stays on.
+
+In this run router/queue was 0.93 to 1.02 in the C1 cells (1x4, B=1, C=4 and 16), against 0.847 and 0.865 on 2026-11-29. The gap of 0.4 to 1.1 ms did not reproduce. Its source on 2026-11-29 is not known: the state of the machine that day is a hypothesis, not a measurement. `aembed`/router was still 0.89 to 0.93 at C=16, which is the hop from the event loop to a worker.
+
+Decision (David, 2026-11-30): no code change. The criteria are restated:
+
+| Criterion | Before | Now | Why |
+|---|---|---|---|
+| C1 | router >= 0.97 x queue | router >= 0.90 x queue | The measured hand-off costs 1 to 3 %. A per-cell spread of 10 to 20 % needs a margin. The rest is the price of FIFO fairness: `queue` has a p99 of 8 s |
+| C4 | async >= 0.95 x router | reported, not judged | The ratio measures the event-loop-to-worker hop (0.3 to 0.5 ms per call). That cost is inherent to `aembed` and is now documented |
+
+Under the new C1, the 2026-11-29 campaign still fails in two cells: bge 1x4 C=4 (0.847) and MiniLM 1x4 C=8 (0.865). The 2026-11-30 run did not reproduce them. A new campaign on a quiet machine, with 5 rounds or more, would settle it.
+
 ## Open points
 
-- C1 and C4 fail as written. Two options remain: accept the hand-off cost as the price of fairness and restate the criteria, or measure the hand-off (spinning of ONNX Runtime's intra-op threads, worker wake-up) and reduce it. That decision belongs to the RFC.
-- The `indexing` preset only helps many small concurrent requests. With document batches it brings no throughput. The preset documentation should say so.
+- C1 under the restated threshold: the two 2026-11-29 cells below 0.90 did not reproduce on 2026-11-30. A quiet-machine rerun with 5 rounds or more would settle them.
 - Only one machine was measured: 4 cores, Windows, x86-64.
