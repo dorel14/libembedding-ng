@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+#
+# GitGuardian / ggshield configuration (format version 2).
+#
+# Benchmark result files hold run metadata, not credentials. The 2026-11-29
+# concurrency results used a "token_source" key whose value is a model folder
+# name (models--Qdrant-all-MiniLM-L6-v2-onnx). The generic high-entropy
+# detector reads it as a secret. Newer runs use "count_source", but the old
+# files stay in history.
+#
+# This file is documented for the ggshield CLI. The GitHub App check may need
+# the same path excluded in the GitGuardian dashboard.
+version: 2
+secret:
+  ignored_paths:
+    - 'benchmarks/**/results/**'
+    - 'benchmarks/**/results_*.json'
