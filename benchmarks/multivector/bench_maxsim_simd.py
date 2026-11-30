@@ -1,17 +1,19 @@
-"""A/B benchmark of the MaxSim kernels (portable vs runtime-dispatched AVX2).
+"""A/B benchmark of the MaxSim kernels (portable, AVX2, AVX-512).
 
 Usage (PowerShell, repo-root .venv):
     $env:LIBEMBEDDING_LIBRARY = "<path>\\libembedding.dll"
     python bench_maxsim_simd.py [rounds]
 
-One process per (case, kernel) so nothing is shared between runs. The portable
-kernel is forced with LIBEMBEDDING_MAXSIM_SCALAR=1 (read by the library on its
-first call); the other child lets the library choose (AVX2 when the CPU and the
-OS support it). Rounds interleave the two kernels. Inside a child: separate
-warm-up, then 7 timed runs of lembed_maxsim_batch over 1000 documents (ragged
-zero-copy path), median docs/s; a numpy reference (max over q @ d.T per
-document) is timed in the same process. Prints medians over the rounds with the
-min and max, and checks that both kernels return bit-identical scores.
+One process per (case, kernel) so nothing is shared between runs. The kernel is
+capped with LIBEMBEDDING_MAXSIM_ISA=scalar|avx2|avx512 (read by the library on
+its first call; never above what the CPU supports, so on a CPU without AVX-512
+the "avx512" column repeats AVX2). Rounds interleave the three kernels. Inside a
+child: separate warm-up, then 15 timed runs of lembed_maxsim_batch over 1000
+documents (ragged zero-copy path), median docs/s; one numpy reference run (max
+over q @ d.T per document) is timed in the same process. Prints medians over
+the rounds with the min and max of the AVX-512/AVX2 ratio, and checks that the
+three kernels return bit-identical scores. Separate processes on a laptop are
+noisy (ratios swing by tens of percent between rounds): use many rounds.
 
 Workload: nq = 32 query vectors, dim in (96, 128), documents of 30 and 234
 rows, 1000 documents, random L2-normalised float32.
@@ -66,18 +68,21 @@ def child(dim: int, nd: int) -> None:
     scores = maxsim_batch(q, (data, offs))
     digest = hashlib.sha256(scores.tobytes()).hexdigest()[:16]
     res = {
-        "maxsim": timed(lambda: maxsim_batch(q, (data, offs)), 3, 7),
-        "numpy": timed(lambda: [(q @ d.T).max(1).sum() for d in docs], 1, 5),
+        "maxsim": timed(lambda: maxsim_batch(q, (data, offs)), 5, 15),
+        "numpy": timed(lambda: [(q @ d.T).max(1).sum() for d in docs], 0, 1),
         "digest": digest,
     }
     print(json.dumps(res))
 
 
-def run(dim: int, nd: int, scalar: bool) -> dict:
+KERNELS = ("scalar", "avx2", "avx512")
+
+
+def run(dim: int, nd: int, kernel: str) -> dict:
     env = dict(os.environ)
     env.pop("LIBEMBEDDING_MAXSIM_SCALAR", None)
-    if scalar:
-        env["LIBEMBEDDING_MAXSIM_SCALAR"] = "1"
+    # LIBEMBEDDING_MAXSIM_ISA caps the kernel; it never exceeds what the CPU has.
+    env["LIBEMBEDDING_MAXSIM_ISA"] = kernel
     out = subprocess.run(
         [sys.executable, __file__, CHILD, str(dim), str(nd)],
         env=env,
@@ -94,23 +99,23 @@ def main() -> None:
         return
     rounds = int(sys.argv[1]) if len(sys.argv) > 1 else 5
     print(f"nq={NQ}, {NDOCS} docs, {rounds} rounds, LIBEMBEDDING_LIBRARY={os.environ.get('LIBEMBEDDING_LIBRARY')}")
-    print(f"{'dim':>4}{'nd':>5}{'portable':>11}{'avx2':>11}{'speedup':>9}{'(min-max)':>14}{'numpy':>10}{'avx2/np':>9}  bit-identical")
+    print("docs/s, median over rounds [min-max]; ratios are per-round medians")
+    print(f"{'dim':>4}{'nd':>5}{'portable':>11}{'avx2':>11}{'avx512':>11}{'avx2/port':>10}{'avx512/avx2':>12}{'(min-max)':>14}  bit-identical")
     for dim, nd in CASES:
-        port, avx, ratios, nump = [], [], [], []
-        same = True
+        res = {k: [] for k in KERNELS}
+        digests = {k: set() for k in KERNELS}
         for _ in range(rounds):
-            a = run(dim, nd, True)
-            b = run(dim, nd, False)
-            port.append(a["maxsim"])
-            avx.append(b["maxsim"])
-            nump.append(b["numpy"])
-            ratios.append(b["maxsim"] / a["maxsim"])
-            same = same and a["digest"] == b["digest"]
-        np_med = statistics.median(nump)
-        mp, ma = statistics.median(port), statistics.median(avx)
+            for k in KERNELS:  # interleaved: every round runs the three kernels back to back
+                r = run(dim, nd, k)
+                res[k].append(r["maxsim"])
+                digests[k].add(r["digest"])
+        r_avx2 = [a / p for a, p in zip(res["avx2"], res["scalar"])]
+        r_512 = [z / a for z, a in zip(res["avx512"], res["avx2"])]
+        same = len({d for s in digests.values() for d in s}) == 1
         print(
-            f"{dim:>4}{nd:>5}{mp:>11.0f}{ma:>11.0f}{statistics.median(ratios):>9.2f}"
-            f"  {min(ratios):.2f}-{max(ratios):.2f}{np_med:>10.0f}{ma / np_med:>9.2f}  {same}"
+            f"{dim:>4}{nd:>5}{statistics.median(res['scalar']):>11.0f}{statistics.median(res['avx2']):>11.0f}"
+            f"{statistics.median(res['avx512']):>11.0f}{statistics.median(r_avx2):>10.2f}"
+            f"{statistics.median(r_512):>12.3f}  {min(r_512):.3f}-{max(r_512):.3f}  {same}"
         )
 
 
