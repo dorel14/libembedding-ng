@@ -185,7 +185,8 @@ int main(void) {
      * kernel's own summation order: k ascending, multiply then add (no FMA),
      * rows j ascending with `dot > best`, maxima summed in query order. This
      * must hold for the portable kernel and for the runtime-dispatched AVX2
-     * kernel alike (the AVX2 kernel never uses FMA). volatile keeps the
+     * and AVX-512 kernels alike (neither uses FMA); CTest runs this file once
+     * per kernel through LIBEMBEDDING_MAXSIM_ISA. volatile keeps the
      * reference from being contracted into an FMA. The `==` check is x86-64
      * only: elsewhere the compiler may contract the library's multiply-add
      * into an FMA (aarch64 GCC default), which differs in the last bit, so a
@@ -193,7 +194,9 @@ int main(void) {
     {
         const int nqs[] = {1, 7, 31, 32, 33, 70};
         const int dims[] = {1, 3, 8, 96, 127, 128};
-        const int nds[] = {1, 5, 234};
+        /* 2..9 rows exercise every remainder of the 2-row (AVX2) and 4-row
+         * (AVX-512) unrolled loops, including documents shorter than one block. */
+        const int nds[] = {1, 2, 3, 4, 5, 6, 7, 9, 234};
         unsigned long long seed = 0xD1B54A32D192ED03ULL;
         int cases = 0, mismatches = 0;
         for (int nq : nqs) {
