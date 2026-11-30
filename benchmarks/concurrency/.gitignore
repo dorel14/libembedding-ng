@@ -1,0 +1,2 @@
+# Fidelity embeddings: only agg.py reads them, the JSON files are the record.
+results/**/*.npy
