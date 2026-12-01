@@ -4,7 +4,7 @@
  * Include-only header (included from reranker.h when LIBEMBEDDING_IMPLEMENTATION is defined)
  *
  * Auteur: David Orel
- * Version: 1.17.4
+ * Version: 1.18.0
  *
  * SPDX-License-Identifier: MIT
  */

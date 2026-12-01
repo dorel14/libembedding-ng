@@ -3,7 +3,7 @@
  * Model selection: constraints -> Pareto -> scoring -> selection
  *
  * Auteur: David Orel
- * Version: 1.17.4
+ * Version: 1.18.0
  *
  * SPDX-License-Identifier: MIT
  */
