@@ -51,6 +51,14 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|amd64" AND NOT LIBEMBEDDING_ARCH
     add_test(NAME test_maxsim_scalar COMMAND test_maxsim)
     set_tests_properties(test_maxsim_scalar PROPERTIES
         ENVIRONMENT "LIBEMBEDDING_MAXSIM_SCALAR=1")
+    # One run per kernel level. LIBEMBEDDING_MAXSIM_ISA only caps the kernel, so
+    # on a CPU without AVX-512 the avx512 run falls back to AVX2 and still passes.
+    add_test(NAME test_maxsim_avx2 COMMAND test_maxsim)
+    set_tests_properties(test_maxsim_avx2 PROPERTIES
+        ENVIRONMENT "LIBEMBEDDING_MAXSIM_ISA=avx2")
+    add_test(NAME test_maxsim_avx512 COMMAND test_maxsim)
+    set_tests_properties(test_maxsim_avx512 PROPERTIES
+        ENVIRONMENT "LIBEMBEDDING_MAXSIM_ISA=avx512")
 endif()
 
 # Multi-vector (ColBERT) handle: argument / layout / error-path tests, plus a
