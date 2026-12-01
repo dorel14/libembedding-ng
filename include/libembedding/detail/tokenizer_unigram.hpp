@@ -7,7 +7,7 @@
  *   - Unigram model (Viterbi over a byte trie, unk fusion, byte fallback).
  *
  * Auteur: David Orel
- * Version: 1.17.4
+ * Version: 1.18.0
  *
  * SPDX-License-Identifier: MIT
  */

@@ -9,7 +9,7 @@
  * lines are kept, as they report a failure the caller is about to see.
  *
  * Auteur: David Orel
- * Version: 1.17.4
+ * Version: 1.18.0
  *
  * SPDX-License-Identifier: MIT
  */

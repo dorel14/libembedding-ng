@@ -1,6 +1,93 @@
 # CHANGELOG
 
 
+## v1.18.0 (2026-12-01)
+
+### Bug Fixes
+
+- **bench**: Parse --duration and --warmup of run_ab.py as numbers
+  ([`35e9011`](https://github.com/dorel14/libembedding-ng/commit/35e901147b8f84766abba00f2df193eca119664b))
+
+- **bench**: Rename the token_source key of the concurrency harness
+  ([`0d95633`](https://github.com/dorel14/libembedding-ng/commit/0d9563341e0d25dac4e6225feaf0b95b3f2a50dc))
+
+### Chores
+
+- **release**: Sync version stamps to 1.18.0 [skip ci]
+  ([`c3d0b90`](https://github.com/dorel14/libembedding-ng/commit/c3d0b900b0b1d2c6098b0e4c72ea1e22162a13a1))
+
+### Continuous Integration
+
+- Bump github/codeql-action from 3 to 4 in the github-actions group
+  ([`420224b`](https://github.com/dorel14/libembedding-ng/commit/420224b30b5570099bf449912af74fd73580006e))
+
+- **licenses**: Take ONNX Runtime's licence texts from local copies first
+  ([`74505b6`](https://github.com/dorel14/libembedding-ng/commit/74505b618efa13acb0a6e318749c03cd91a9e089))
+
+- **ort**: Fetch ONNX Runtime from NuGet first
+  ([`371a8bd`](https://github.com/dorel14/libembedding-ng/commit/371a8bdf147933c97bee115e9a60efaefcc6a234))
+
+- **security**: Exclude benchmark result files from GitGuardian scans
+  ([`ce9d15e`](https://github.com/dorel14/libembedding-ng/commit/ce9d15e764f5706e40fc6fb93ea8573400a50de9))
+
+- **tests**: Build and run the C++ unit tests with an FMA baseline
+  ([`0913493`](https://github.com/dorel14/libembedding-ng/commit/0913493c22ecb0cb1abe63242af34bd51981c7e4))
+
+- **tests**: Run the Python suite on the FMA-baseline build
+  ([`ce27fa2`](https://github.com/dorel14/libembedding-ng/commit/ce27fa2bc2790536ac6d0d8e428c7618e9948f49))
+
+### Documentation
+
+- Add ARCHITECTURE.md and a public ROADMAP.md
+  ([`d028963`](https://github.com/dorel14/libembedding-ng/commit/d028963f1629fcb4bc1f4e0247a879340b85a887))
+
+- Regenerate llm.txt / llm_full.txt [skip ci]
+  ([`5cf1960`](https://github.com/dorel14/libembedding-ng/commit/5cf196049705ef530d7eadfdc6c78749554d0085))
+
+- **adr**: ADR-002 default no longer excludes Apple
+  ([`ac2698b`](https://github.com/dorel14/libembedding-ng/commit/ac2698bed649ba055966f892f2533d939adab0e8))
+
+- **api**: Align Python signatures, C names and llama.cpp version with the code
+  ([`e0e786d`](https://github.com/dorel14/libembedding-ng/commit/e0e786df965e44f235e5ef7b7b2613fb7b7bd4c7))
+
+- **bench**: Restate the router criteria C1 and C4 after measuring the hand-off
+  ([`2663868`](https://github.com/dorel14/libembedding-ng/commit/2663868cc82a6e8a154f6267c7e3c0f8e2d734dd))
+
+- **bench**: Say the 2026-11-30 raw data is not versioned
+  ([`ea6b1e4`](https://github.com/dorel14/libembedding-ng/commit/ea6b1e4941d4ddf14212215aa955574711b02677))
+
+- **claude**: Roadmap state after #149, #150 and #151
+  ([`701a53b`](https://github.com/dorel14/libembedding-ng/commit/701a53b0dc420d570ac525a678af87cadf9e7005))
+
+- **links**: Fix relative links in c_api and python subpages
+  ([`909ea7e`](https://github.com/dorel14/libembedding-ng/commit/909ea7e0a29aeae17626979d4257122987daa96c))
+
+- **models**: The registry has 45 text models, add the missing INT8 BGE row
+  ([`193c37d`](https://github.com/dorel14/libembedding-ng/commit/193c37df616199143b0c3a1fc8f7d94a8b72de00))
+
+- **readme**: Fix the sparse C example, model count, CMake options, llama.cpp version
+  ([`1930102`](https://github.com/dorel14/libembedding-ng/commit/193010251b947a5e9938a85d00105baf3c6b9e54))
+
+- **router**: The indexing preset does not help document batches
+  ([`9419734`](https://github.com/dorel14/libembedding-ng/commit/9419734b494b0a13d1a9386307b520b3a41cdd5d))
+
+### Features
+
+- **macos**: Select the ggml CPU variant at run time (P2.6 phase 5)
+  ([`6e1c53e`](https://github.com/dorel14/libembedding-ng/commit/6e1c53e7d9e4fb80b4836197acc6df4ba44b3d5e))
+
+### Testing
+
+- **bench**: ColBERT queries without query expansion (LE-11 E10)
+  ([`856a9ba`](https://github.com/dorel14/libembedding-ng/commit/856a9ba4028858c9f781af7bd5ffc97d4eea327c))
+
+- **bench**: Concurrency harness for the session router (T32)
+  ([`4df8835`](https://github.com/dorel14/libembedding-ng/commit/4df883564ceebf9999e29ecb09fea7cd4d0725d4))
+
+- **bench**: T32 A/B campaign, queue vs router vs asyncio
+  ([`c103f98`](https://github.com/dorel14/libembedding-ng/commit/c103f9884d195fcbe47c0fcbc564cc2d783259af))
+
+
 ## v1.17.4 (2026-11-29)
 
 ### Bug Fixes

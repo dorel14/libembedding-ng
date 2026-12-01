@@ -1,6 +1,6 @@
 # libembedding-ng — Full Technical Documentation
 
-Version: 1.17.4
+Version: 1.18.0
 Source: https://github.com/dorel14/libembedding
 Site: https://dorel14.github.io/libembedding-ng/
 
@@ -163,7 +163,7 @@ with minimal overhead (~13%).
 
 ## Features
 
-- **44 text embedding models** (BGE, MiniLM, Nomic, E5, CLIP, Jina, GTE, Snowflake, ModernBERT, EmbeddingGemma, etc.) with quantized variants
+- **45 text embedding models** (BGE, MiniLM, Nomic, E5, CLIP, Jina, GTE, Snowflake, ModernBERT, EmbeddingGemma, etc.) with quantized variants
 - **2 sparse embedding models** (SPLADE++, BGE-M3)
 - **6 image embedding models** (CLIP ViT-B-32, ResNet-50, Unicom, Nomic Vision, CLIP ViT-B-32 INT8 quantized)
 - **5 reranker models** (BGE Reranker, Jina Reranker, Jina V1 Turbo INT8 quantized)
@@ -286,8 +286,10 @@ The full platform matrix, the Android and iOS build details and the numerical
 parity check are in the documentation:
 [docs/en/platforms.md](docs/en/platforms.md) (French: [docs/platforms.md](docs/platforms.md)).
 
-The macOS wheel is arm64 (Apple Silicon, macOS 14 or later), built natively. For
-a local build that will never leave the machine,
+The macOS wheel is arm64 (Apple Silicon, macOS 14 or later). ggml ships three
+CPU libraries there (`apple_m1`, `apple_m2_m3` with i8mm, `apple_m4` with SME)
+and loads the best one at run time, along with its Accelerate BLAS backend.
+For a local build that will never leave the machine,
 `-DLIBEMBEDDING_ARCH_AVX2=ON` compiles libembedding's own code for AVX2; the
 hot paths are in ONNX Runtime and ggml, and on an i7-1065G7 the difference was
 within noise (dense, sparse ONNX and sparse GGUF, 0.98–1.01×).
@@ -554,7 +556,7 @@ lembed_embeddings_free(&result);
 lembed_text_embedding_free(embedder);
 ```
 
-**Available text models** (44 total):
+**Available text models** (45 total):
 
 | Enum | Model | Dim | Pooling |
 |---|---|---|---|
@@ -589,7 +591,7 @@ lembed_sparse_text_embedding_create(&opts, &embedder);
 
 const char* texts[] = { "machine learning algorithms" };
 lembed_sparse_embeddings_t result = {0};
-lembed_sparse_text_embedding_embed(embedder, texts, 1, 0, &result);
+lembed_sparse_text_embedding_embed(embedder, texts, 1, 0, NULL, &result);
 
 // Each result has (indices, values, length)
 for (int i = 0; i < result.items[0].length; i++) {
@@ -845,6 +847,10 @@ Use `lembed_text_options_default_v2()` / `lembed_reranker_options_default_v2()` 
 | `LIBEMBEDDING_BUILD_EXAMPLES` | ON | Build examples |
 | `LIBEMBEDDING_BUILD_BENCHMARKS` | OFF | Build benchmarks |
 | `LIBEMBEDDING_BUILD_SHARED` | OFF | Build shared library for bindings (Windows: always SHARED) |
+| `LIBEMBEDDING_CURL_STATIC` | OFF | libcurl is linked statically or its runtime is managed by the caller |
+| `LIBEMBEDDING_CPU_DISPATCH` | ON (OFF on 32-bit ARM) | Build every ggml CPU variant and select one at run time |
+| `LIBEMBEDDING_ARCH_AVX2` | OFF | Compile libembedding's own code for AVX2 (not portable; never for wheels or release binaries) |
+| `LIBEMBEDDING_BUILD_FUZZERS` | OFF | Build libFuzzer harnesses (clang, ASan + UBSan) |
 | `LIBEMBEDDING_CA_BUNDLE_EMBED` | empty | PEM file compiled into the library and used when no system CA file or directory is found (iOS) |
 
 ---
@@ -930,7 +936,8 @@ for (int i = 0; i < count; i++) {
 
 #### Sparse models: a separate runtime
 
-**Sparse** GGUF models do not go through llama.cpp. llama.cpp v0.3.0 cannot load
+**Sparse** GGUF models do not go through llama.cpp. llama.cpp (checked at v0.3.0,
+still true of the vendored v1.0.0) cannot load
 this family of files at all — their tensor names (`enc.N.attn.q.weight`,
 `embd_ln.weight`) and metadata keys (`bert.hidden_size`,
 `bert.num_attention_heads`) are not the ones it looks for
@@ -1855,7 +1862,9 @@ TextEmbedding(
     auto_workers=False,
     cache_size=0,
     quantization=None,
+    preferred_quantization=None,
     truncate_dim=None,
+    backend="auto",
     num_threads=None,  # deprecated
 )
 ```
@@ -1879,6 +1888,7 @@ TextEmbedding(
 | `quantization` | `str \| None` | `None` | Quantization mode: `"none"`, `"static"`, `"dynamic"`, `"fp16"` (None = model default). **Selects the registry entry providing that mode**, i.e. a different set of weights — it is not a session option. A mode the registry does not offer for this model raises `ModelNotFoundError` naming the modes that are available. ⚠️ `"auto"` is accepted by this parameter but **selects no weights**: it loads the default entry (FP32) and the `.quantization` property reports `"auto"`. For a measured auto-selection, use `preferred_quantization="auto"`. ⚠️ `"fp16"` is not INT8: those are `FLOAT16` weights served by an ORT-optimized graph. On a CPU without native FP16 arithmetic they are slower than FP32 while occupying less disk — useful for size, not for throughput. The four `Qdrant/*-onnx-Q` entries (including `bge-small-en-v1.5`) fall into that case; their `_Q` suffix and their historical "Quantized" description did not change that. |
 | `preferred_quantization` | `str \| None` | `None` | `"auto"` = **measured selection**: the variants the registry actually ships for this model are benchmarked once per (model, machine, library version), the winner is cached, and later loads read the cache. Rule: no measurable FP32 baseline → FP32; a variant must beat FP32 by **more than 5 %**; and **dynamic INT8 is preferred** — another variant must beat it by **more than 15 %**. Cost: ~3.5 s on the very first load of a model, then free. See [Quantization](#quantization--fp32-vs-int8) for the measurements. |
 | `truncate_dim` | `int \| None` | `None` | [Matryoshka](matryoshka.md) truncation: keeps the first `truncate_dim` components of every vector, then L2-renormalises them. Between `1` and the native dimension (otherwise `ValueError`). Meant for Matryoshka-trained models (`nomic-embed-text-v1.5`, `mxbai-embed-large-v1`, `embeddinggemma-300m`). |
+| `backend` | `str` | `"auto"` | `"auto"`, `"onnx"` or `"llama"`. `"auto"` keeps the routing by model (registry or directory: ONNX Runtime; `.gguf`: llama.cpp) and only falls back to the registry's GGUF equivalent when the ONNX files are missing and cannot be downloaded. `"llama"` serves a registry model by its GGUF equivalent (error if none); `"onnx"` refuses a `.gguf` model. See [Model routing](model_routing.md). |
 | `num_threads` | `int \| None` | `None` | **Deprecated** — use `threads` instead |
 
 #### Methods and properties
@@ -1957,9 +1967,8 @@ SparseTextEmbedding(
     show_download_progress=True,
     top_terms=0,
     min_weight=0.0,
-    quantization=None,
-    backend="auto",
-    cache_size=0,
+    storage_format="dict",  # "dict" or "index_order"
+    workers=0,              # GGUF only: independent graphs sharing `threads`
     num_threads=None,  # deprecated
 )
 ```
@@ -2232,6 +2241,7 @@ class TextEmbeddingPool:
     autotune_max_samples: int = 100   # max sample size
     cache_size: int = 0               # LRU cache per worker (0 = disabled)
     quantization: str | None = None   # quantization mode
+    truncate_dim: int | None = None   # Matryoshka truncation
 ```
 
 **Methods:**
@@ -2788,7 +2798,7 @@ for m in libembedding.list_text_models():
     print(f"{m.model_name:45} dim={m.dim:<5} {m.pooling} quant={m.quantization}")
 ```
 
-## Text models (44 models)
+## Text models (45 models)
 
 > **Truncation length.** Without an explicit `max_length`, an ONNX text model truncates
 > at the `max_seq_length` of its `sentence_bert_config.json`, like SentenceTransformers
@@ -2807,6 +2817,7 @@ for m in libembedding.list_text_models():
 |------------------|-----|---------|--------------|---------|
 | `BAAI/bge-small-en-v1.5` | 384 | CLS | none | MIT (BAAI/bge-small-en-v1.5) |
 | `BAAI/bge-small-en-v1.5` | 384 | CLS | static | MIT |
+| `BAAI/bge-small-en-v1.5` | 384 | CLS | dynamic | MIT (BAAI/bge-small-en-v1.5) |
 | `BAAI/bge-base-en-v1.5` | 768 | CLS | none | MIT |
 | `BAAI/bge-base-en-v1.5` | 768 | CLS | static | MIT |
 | `BAAI/bge-large-en-v1.5` | 1024 | CLS | none | MIT (BAAI/bge-large-en-v1.5) |
@@ -3165,7 +3176,11 @@ yet. On 32-bit Raspberry Pi OS (armv7l, `manylinux_2_35_armv7l` wheel), ggml has
 library, built for ARMv7-A with NEON (no run-time selection). On Linux, HTTPS downloads use the system
 CA bundle; `SSL_CERT_FILE` or `CURL_CA_BUNDLE` override it.
 
-The macOS wheel is arm64 (Apple Silicon, macOS 14 or later), built natively. For a local build that
+The macOS wheel is arm64 (Apple Silicon, macOS 14 or later). ggml ships three CPU libraries there:
+`ggml-cpu-apple_m1` (dotprod), `ggml-cpu-apple_m2_m3` (+ i8mm) and `ggml-cpu-apple_m4` (+ SME). The
+best one is loaded at run time, with the Accelerate BLAS backend (`ggml-blas`). On CI's M1 runner,
+run-time selection matches the native build: 0.98× for dense GGUF, 1.04× for the GGUF reranker
+(medians over 4 interleaved rounds). For a local build that
 will never leave the machine, `-DLIBEMBEDDING_ARCH_AVX2=ON` compiles libembedding's own code for
 AVX2. The hot paths are in ONNX Runtime and ggml, and on an i7-1065G7 the difference stayed within
 noise (dense, sparse ONNX, sparse GGUF: 0.98–1.01×).
@@ -4507,7 +4522,7 @@ cache-owned pointer is exposed, so a concurrent eviction, overwrite or
 valid after its entry is evicted, and two reads of the same key return two
 independent copies.
 
-See [Embedding Cache C API](c_api/embedding_cache.html) for the C equivalent.
+See [Embedding Cache C API](../c_api/embedding_cache.html) for the C equivalent.
 
 ## Context manager
 
@@ -4539,8 +4554,8 @@ model = TextEmbedding(
 
 ## See also
 
-- [Python API Reference](api_reference.html) — Python API overview
-- [Runtime Statistics](python/stats.html) — `Stats` type
+- [Python API Reference](../api_reference.html) — Python API overview
+- [Runtime Statistics](stats.html) — `Stats` type
 
 ---
 
@@ -4649,8 +4664,8 @@ clear_cache()
 
 ## See also
 
-- [Python API Reference](api_reference.html) — Python API overview
-- [Runtime Statistics](python/stats.html) — `Stats` type
+- [Python API Reference](../api_reference.html) — Python API overview
+- [Runtime Statistics](stats.html) — `Stats` type
 
 ---
 
@@ -4715,8 +4730,8 @@ print(backend)  # "llama"
 
 ## See also
 
-- [Python API Reference](api_reference.html) — Python API overview
-- [Embedding Modes](c_api/embedding_mode.html) — C API model selection
+- [Python API Reference](../api_reference.html) — Python API overview
+- [Embedding Modes](../c_api/embedding_mode.html) — C API model selection
 
 ---
 
@@ -4772,8 +4787,8 @@ print(f"Misses: {stats.cache_misses}")  # 1
 
 ## See also
 
-- [Embedding Cache](python/cache.html) — `EmbeddingCache` class
-- [Python API Reference](api_reference.html) — Python API overview
+- [Embedding Cache](cache.html) — `EmbeddingCache` class
+- [Python API Reference](../api_reference.html) — Python API overview
 
 ---
 
@@ -4829,7 +4844,7 @@ printf("Euclidean: %f\n", dist);
 
 ## See also
 
-- [Python API Reference](api_reference.html) — Python API overview
+- [Python API Reference](../api_reference.html) — Python API overview
 - [Similarity Functions](similarity.html) — Python version
 
 ---
@@ -4879,8 +4894,8 @@ lembed_text_model_t model = lembed_recommended_model_for_mode(LEMBED_MODE_QUALIT
 
 ## See also
 
-- [Python API Reference](api_reference.html) — Python API overview
-- [Getting Started](getting_started.html) — Python mode usage
+- [Python API Reference](../api_reference.html) — Python API overview
+- [Getting Started](../getting_started.html) — Python mode usage
 
 ---
 
@@ -4970,8 +4985,8 @@ lembed_cache_free(cache);
 
 ## See also
 
-- [Embedding Cache Python](python/cache.html) — Python version
-- [Runtime Statistics](python/stats.html) — `Stats` type
+- [Embedding Cache Python](../python/cache.html) — Python version
+- [Runtime Statistics](../python/stats.html) — `Stats` type
 
 ---
 
@@ -5126,7 +5141,7 @@ Details: [Platforms](../platforms.html).
 
 ## See also
 
-- [Models](models.html) — Available models list
+- [Models](../models.html) — Available models list
 - [GGUF Registry C API](gguf_registry.html) — C GGUF registry
 
 ---
@@ -5404,7 +5419,7 @@ if (lembed_model_select(8, 16384, LEMBED_USE_CASE_SPEED, &chosen) > 0) {
 
 ## See also
 
-- [Benchmark C API](c_api/embedding_benchmark.html) — Benchmark with scoring
+- [Benchmark C API](embedding_benchmark.html) — Benchmark with scoring
 
 ---
 
@@ -5618,7 +5633,7 @@ if (lembed_quantization_auto_select(LEMBED_TEXT_BGE_SMALL_EN_V15,
 
 /* Or let create_v2 resolve it: LEMBED_QUANTIZATION_AUTO in the v2 options runs
  * the exact same selection and persists the decision. */
-lembed_text_options_v2_t opts = lembed_text_options_v2_default();
+lembed_text_options_v2_t opts = lembed_text_options_default_v2();
 opts.base.model = LEMBED_TEXT_BGE_SMALL_EN_V15;
 opts.quantization = LEMBED_QUANTIZATION_AUTO;
 lembed_text_embedding_t* ctx = NULL;
@@ -5921,7 +5936,7 @@ lembed_status_t status = lembed_benchmark_run(
 
 ## See also
 
-- [Benchmark Python](python/benchmark.html) — Python version
+- [Benchmark Python](../python/benchmark.html) — Python version
 - [Model Selection C API](model_selector.html) — Model selection
 
 ---
@@ -5996,7 +6011,7 @@ if (status == LEMBED_OK) {
 
 ## See also
 
-- [Models](models.html) — Models list (Python)
+- [Models](../models.html) — Models list (Python)
 - [Model Downloading C API](downloader.html) — Model downloading
 
 ---
@@ -6214,7 +6229,9 @@ TextEmbedding(
     auto_workers=False,
     cache_size=0,
     quantization=None,
+    preferred_quantization=None,
     truncate_dim=None,
+    backend="auto",
     num_threads=None,  # déprécié
 )
 ```
@@ -6238,6 +6255,7 @@ TextEmbedding(
 | `quantization` | `str \| None` | `None` | Mode de quantification : `"none"`, `"static"`, `"dynamic"`, `"fp16"` (None = défaut du modèle). **Sélectionne l'entrée de registre qui fournit ce mode**, donc un autre fichier de poids — ce n'est pas une simple option de session. Un mode absent du registre pour ce modèle lève `ModelNotFoundError` en indiquant les modes disponibles. ⚠️ `"auto"` est accepté par ce paramètre mais **ne sélectionne aucun poids** : il charge l'entrée par défaut (FP32) et la propriété `.quantization` rapporte `"auto"`. Pour une auto-sélection mesurée, utiliser `preferred_quantization="auto"`. ⚠️ `"fp16"` n'est pas de l'INT8 : ce sont des poids `FLOAT16` servis par un graphe optimisé ORT. Sur un CPU sans arithmétique FP16 native, ils sont plus lents que FP32 tout en occupant moins de disque — utile pour la taille, pas pour le débit. Les quatre entrées `Qdrant/*-onnx-Q` (dont `bge-small-en-v1.5`) sont dans ce cas ; leur suffixe `_Q` et leur description historique « Quantized » ne Changeaient pas. |
 | `preferred_quantization` | `str \| None` | `None` | `"auto"` = **sélection mesurée** : les variantes réellement livrées par le registre pour ce modèle sont benchmarkées une fois par (modèle, machine, version de la lib), le gagnant est mis en cache, et les chargements suivants lisent le cache. Règle : sans baseline FP32 mesurable → FP32 ; une variante doit battre FP32 de **plus de 5 %** ; et **l'INT8 dynamique est préféré** — une autre variante doit le battre de **plus de 15 %**. Coût : ~3,5 s au tout premier chargement d'un modèle, puis gratuit. Voir [Quantification](#quantification--fp32-vs-int8) pour les mesures. |
 | `truncate_dim` | `int \| None` | `None` | Troncature [Matryoshka](matryoshka.md) : garde les `truncate_dim` premières composantes de chaque vecteur puis les renormalise en L2. Entre `1` et la dimension native (sinon `ValueError`). Réservé aux modèles entraînés en Matryoshka (`nomic-embed-text-v1.5`, `mxbai-embed-large-v1`, `embeddinggemma-300m`). |
+| `backend` | `str` | `"auto"` | `"auto"`, `"onnx"` ou `"llama"`. `"auto"` garde le routage par modèle (registre ou répertoire : ONNX Runtime ; `.gguf` : llama.cpp) et ne bascule vers l'équivalent GGUF du registre que si les fichiers ONNX manquent et ne peuvent pas être téléchargés. `"llama"` sert un modèle du registre par son équivalent GGUF (erreur s'il n'y en a pas) ; `"onnx"` refuse un modèle `.gguf`. Voir [Routage des modèles](model_routing.md). |
 | `num_threads` | `int \| None` | `None` | **Déprécié** — utiliser `threads` à la place |
 
 #### Méthodes et propriétés
@@ -6316,9 +6334,8 @@ SparseTextEmbedding(
     show_download_progress=True,
     top_terms=0,
     min_weight=0.0,
-    quantization=None,
-    backend="auto",
-    cache_size=0,
+    storage_format="dict",  # "dict" ou "index_order"
+    workers=0,              # GGUF seulement : graphes indépendants partageant `threads`
     num_threads=None,  # déprécié
 )
 ```
@@ -6593,6 +6610,7 @@ class TextEmbeddingPool:
     autotune_max_samples: int = 100   # taille d'échantillon max
     cache_size: int = 0               # LRU cache par worker (0 = désactivé)
     quantization: str | None = None   # mode de quantification
+    truncate_dim: int | None = None   # troncature Matryoshka
 ```
 
 **Méthodes :**
@@ -7154,7 +7172,7 @@ for m in libembedding.list_text_models():
     print(f"{m.model_name:45} dim={m.dim:<5} {m.pooling} quant={m.quantization}")
 ```
 
-## Modèles de texte (44 modèles)
+## Modèles de texte (45 modèles)
 
 > **Longueur de troncature.** Sans `max_length` explicite, un modèle texte ONNX tronque à
 > la valeur `max_seq_length` de son `sentence_bert_config.json`, comme SentenceTransformers
@@ -7173,6 +7191,7 @@ for m in libembedding.list_text_models():
 |-----------------|-----|---------|----------------|---------|
 | `BAAI/bge-small-en-v1.5` | 384 | CLS | none | MIT (BAAI/bge-small-en-v1.5) |
 | `BAAI/bge-small-en-v1.5` | 384 | CLS | static | MIT |
+| `BAAI/bge-small-en-v1.5` | 384 | CLS | dynamic | MIT (BAAI/bge-small-en-v1.5) |
 | `BAAI/bge-base-en-v1.5` | 768 | CLS | none | MIT |
 | `BAAI/bge-base-en-v1.5` | 768 | CLS | static | MIT |
 | `BAAI/bge-large-en-v1.5` | 1024 | CLS | none | MIT (BAAI/bge-large-en-v1.5) |
@@ -7515,7 +7534,11 @@ n'a qu'une bibliothèque CPU, compilée pour ARMv7-A avec NEON (pas de sélectio
 les téléchargements HTTPS utilisent le bundle CA du système ; `SSL_CERT_FILE` ou `CURL_CA_BUNDLE`
 le remplacent.
 
-La wheel macOS est arm64 (Apple Silicon, macOS 14 ou plus), compilée nativement. Pour un build local
+La wheel macOS est arm64 (Apple Silicon, macOS 14 ou plus). ggml y est livré avec trois
+bibliothèques CPU : `ggml-cpu-apple_m1` (dotprod), `ggml-cpu-apple_m2_m3` (+ i8mm) et
+`ggml-cpu-apple_m4` (+ SME). La meilleure est chargée à l'exécution, avec le backend BLAS
+d'Accelerate (`ggml-blas`). Sur le runner M1 de la CI, la sélection à l'exécution est au niveau du
+build natif : 0,98× en dense GGUF, 1,04× en reranker GGUF (médianes sur 4 tours entrelacés). Pour un build local
 qui ne quittera pas la machine, `-DLIBEMBEDDING_ARCH_AVX2=ON` compile le code de libembedding en
 AVX2. Les chemins chauds étant dans ONNX Runtime et ggml, l'écart mesuré sur un i7-1065G7 est resté
 dans le bruit (dense, sparse ONNX, sparse GGUF : 0,98 à 1,01×).
@@ -8877,7 +8900,7 @@ Aucun pointeur détenu par le cache n'est exposé, donc une éviction, un
 copie. Le tableau renvoyé reste valide après l'éviction de son entrée, et deux
 lectures successives de la même clé renvoient deux copies indépendantes.
 
-Voir [Cache LRU C API](c_api/embedding_cache.html) pour l'équivalent C.
+Voir [Cache LRU C API](../c_api/embedding_cache.html) pour l'équivalent C.
 
 ## Contexte manager
 
@@ -8909,8 +8932,8 @@ model = TextEmbedding(
 
 ## Voir aussi
 
-- [API Python](api_reference.html) — Vue d'ensemble
-- [Statistiques runtime](python/stats.html) — Type `Stats`
+- [API Python](../api_reference.html) — Vue d'ensemble
+- [Statistiques runtime](stats.html) — Type `Stats`
 
 ---
 
@@ -9020,8 +9043,8 @@ clear_cache()
 
 ## Voir aussi
 
-- [API Python](api_reference.html) — Vue d'ensemble
-- [Statistiques runtime](python/stats.html) — Type `Stats`
+- [API Python](../api_reference.html) — Vue d'ensemble
+- [Statistiques runtime](stats.html) — Type `Stats`
 
 ---
 
@@ -9086,8 +9109,8 @@ print(backend)  # "llama"
 
 ## Voir aussi
 
-- [API Python](api_reference.html) — Vue d'ensemble
-- [Modes d'embedding](c_api/embedding_mode.html) — Sélection de modèle côté C
+- [API Python](../api_reference.html) — Vue d'ensemble
+- [Modes d'embedding](../c_api/embedding_mode.html) — Sélection de modèle côté C
 
 ---
 
@@ -9143,8 +9166,8 @@ print(f"Misses: {stats.cache_misses}")  # 1
 
 ## Voir aussi
 
-- [Cache LRU](python/cache.html) — Classe `EmbeddingCache`
-- [API Python](api_reference.html) — Vue d'ensemble
+- [Cache LRU](cache.html) — Classe `EmbeddingCache`
+- [API Python](../api_reference.html) — Vue d'ensemble
 
 ---
 
@@ -9200,7 +9223,7 @@ printf("Euclidean: %f\n", dist);
 
 ## Voir aussi
 
-- [API Python](api_reference.html) — Vue d'ensemble de l'API Python
+- [API Python](../api_reference.html) — Vue d'ensemble de l'API Python
 - [Fonctions de similarité](similarity.html) — Version Python
 
 ---
@@ -9250,8 +9273,8 @@ lembed_text_model_t model = lembed_recommended_model_for_mode(LEMBED_MODE_QUALIT
 
 ## Voir aussi
 
-- [API Python](api_reference.html) — Vue d'ensemble Python
-- [Démarrage](getting_started.html) — Utilisation des modes en Python
+- [API Python](../api_reference.html) — Vue d'ensemble Python
+- [Démarrage](../getting_started.html) — Utilisation des modes en Python
 
 ---
 
@@ -9347,8 +9370,8 @@ lembed_cache_free(cache);
 
 ## Voir aussi
 
-- [Cache LRU Python](python/cache.html) — Version Python
-- [Statistiques runtime](python/stats.html) — Type `Stats`
+- [Cache LRU Python](../python/cache.html) — Version Python
+- [Statistiques runtime](../python/stats.html) — Type `Stats`
 
 ---
 
@@ -9509,7 +9532,7 @@ Détails : [Plateformes](../platforms.html).
 
 ## Voir aussi
 
-- [Modèles](models.html) — Liste des modèles disponibles
+- [Modèles](../models.html) — Liste des modèles disponibles
 - [Registry de modèles GGUF](gguf_registry.html) — Registre GGUF C
 
 ---
@@ -9790,8 +9813,8 @@ if (lembed_model_select(8, 16384, LEMBED_USE_CASE_SPEED, &chosen) > 0) {
 
 ## Voir aussi
 
-- [Sélection C API](c_api/model_selector.html) — Page dédiée
-- [Benchmark C API](c_api/embedding_benchmark.html) — Benchmark avec scoring
+- [Sélection C API](model_selector.html) — Page dédiée
+- [Benchmark C API](embedding_benchmark.html) — Benchmark avec scoring
 
 ---
 
@@ -10007,7 +10030,7 @@ if (lembed_quantization_auto_select(LEMBED_TEXT_BGE_SMALL_EN_V15,
 
     /* Ou laisser create_v2 résoudre : LEMBED_QUANTIZATION_AUTO dans les options
      * v2 déclenche exactement la même sélection, et persiste la décision. */
-    lembed_text_options_v2_t opts = lembed_text_options_v2_default();
+    lembed_text_options_v2_t opts = lembed_text_options_default_v2();
     opts.base.model = LEMBED_TEXT_BGE_SMALL_EN_V15;
     opts.quantization = LEMBED_QUANTIZATION_AUTO;
     lembed_text_embedding_t* ctx = NULL;
@@ -10316,7 +10339,7 @@ lembed_status_t status = lembed_benchmark_run(
 
 ## Voir aussi
 
-- [Benchmark Python](python/benchmark.html) — Version Python
+- [Benchmark Python](../python/benchmark.html) — Version Python
 - [Sélection C API](model_selector.html) — Sélection de modèle
 
 ---
@@ -10392,7 +10415,7 @@ if (status == LEMBED_OK) {
 
 ## Voir aussi
 
-- [Modèles](models.html) — Liste des modèles (Python)
+- [Modèles](../models.html) — Liste des modèles (Python)
 - [Téléchargement C API](downloader.html) — Téléchargement de modèles
 
 ---
@@ -10479,9 +10502,11 @@ and ONNX Runtime, not in our code.
 - Use ggml's own mechanism: `GGML_BACKEND_DL` plus `GGML_CPU_ALL_VARIANTS`, which
   builds one ggml CPU library per instruction-set level and selects the best at run
   time. Controlled by the CMake option `LIBEMBEDDING_CPU_DISPATCH`.
-- Default ON, except on Apple and on 32-bit Arm (`CMakeLists.txt`: ggml has no variant
-  set for armv7; Apple keeps the native build until the Apple Silicon variants are
-  validated). OFF builds a single `ggml-cpu` for the build machine.
+- Default ON, except on 32-bit Arm (`CMakeLists.txt`: ggml has no variant set for
+  armv7). OFF builds a single `ggml-cpu` for the build machine. Apple was first
+  excluded and kept the native build until the Apple Silicon variants were validated;
+  they are now (apple_m1, apple_m2_m3, apple_m4, validated by CI), so macOS uses the
+  default. The iOS build passes `-DLIBEMBEDDING_CPU_DISPATCH=OFF` explicitly.
 - Our own code is no longer compiled with AVX2 flags. One generic wheel per platform,
   no "optimised" wheel.
 - ONNX Runtime keeps its own dispatch; we do not touch it.
@@ -11019,7 +11044,7 @@ P est le nombre de **cœurs physiques** (`detect_hardware().physical_cores` ; à
 |---|---|---|
 | `latency` (défaut) | 1 × P | Serveur peu chargé, latence minimale |
 | `balanced` | 2 × ⌊P/2⌋ | Serveur chargé |
-| `indexing` | min(P, 8) × 1 | Indexation par lots, débit maximal |
+| `indexing` | min(P, 8) × 1 | Nombreuses petites requêtes concurrentes (batch 1) |
 
 Pour les modèles **GGUF**, chaque session utilise 1 thread et le nombre de sessions vaut 1, ⌈P/2⌉ ou min(P, 8) selon le préréglage.
 
@@ -11031,8 +11056,9 @@ Banc T32 : i7-1065G7 (4 cœurs physiques), ONNX Runtime 1.31.0, bge-small et Min
 |---|---|---|---|
 | 1×4 (`latency`) | référence | 9 ms | 243 Mo |
 | 2×2 (`balanced`) | +25 à 27 % (batch 1) | 13 à 15 ms | 382 Mo |
-| 4×1 (`indexing`) | +50 à 70 % (batch 1), +21 à 34 % (batch 8) | 24 ms | 658 Mo |
+| 4×1 (`indexing`) | +50 à 70 % (batch 1), aucun gain (batch 8) | 24 ms | 658 Mo |
 
+- **Lots de documents (batch 8) : `indexing` n'apporte rien.** Dès 4 appelants concurrents, le débit est le même dans toutes les configurations (bge-small 33 à 35 textes/s, MiniLM 63 à 69). À 1 appelant, `latency` va deux fois plus vite que `indexing`. Des sessions en plus coûtent de la mémoire (723 Mo en 4×1 contre 247 Mo en 1×4) sans gain de débit : les threads intra-op remplissent déjà les 4 cœurs. Détails : `benchmarks/concurrency/results.md` (mesure du 2026-11-29).
 - 1×8 (plus de threads que de cœurs physiques) **perd 25 à 30 %** : c'est pourquoi les préréglages ne dépassent jamais P.
 - Les sessions donnent des vecteurs identiques (écart 0).
 - La mémoire croît à peu près linéairement avec le nombre de sessions (ORT ne partage pas les poids).
@@ -11139,7 +11165,7 @@ async def shutdown():
     await router.aclose()
 ```
 
-Pour une indexation hors ligne, créez une seconde instance en `policy="indexing"` le temps du traitement : la mémoire double.
+Pour une indexation hors ligne par lots de documents, gardez `policy="latency"` : `indexing` ne donne pas plus de débit et coûte bien plus de mémoire (723 Mo contre 247 Mo, voir `benchmarks/concurrency/results.md`). Le préréglage `indexing` ne sert que pour de nombreuses petites requêtes concurrentes.
 
 ## Points d'attention
 
@@ -11434,7 +11460,7 @@ de l'acceptation d'un fichier, cette page du calcul.
 
 ```c
 /* Un fichier local */
-lembed_sparse_text_embedding_ctx_t* ctx = NULL;
+lembed_sparse_embedding_ctx_t* ctx = NULL;
 lembed_sparse_options_t opts = lembed_sparse_options_default();
 opts.top_k = 256;
 
@@ -11484,10 +11510,10 @@ identifiants. llama.cpp n'intervient pas (voir §2).
 C'est le point non négociable de cette implémentation, et il est vérifiable dans
 le snapshot vendorisé.
 
-llama.cpp v0.3.0 **ne peut pas charger** cette famille de fichiers. Il cherche
+llama.cpp (vérifié en v0.3.0, toujours vrai du v1.0.0 vendorisé) **ne peut pas charger** cette famille de fichiers. Il cherche
 `blk.N.attn_q.weight`, `blk.N.ffn_up.weight`, `blk.N.layer_output_norm.weight`,
 `blk.N.attn_output_norm.weight`, `token_embd_norm.weight` et
-`token_types.weight` (`third_party/llama.cpp/src/llama-arch.cpp:407-453`), et
+`token_types.weight` (`LLM_TENSOR_NAMES` dans `third_party/llama.cpp/src/llama-arch.cpp`), et
 il lit les métadonnées `%s.attention.head_count`, `%s.feed_forward_length`,
 `%s.embedding_length`, `%s.attention.layer_norm_epsilon`. Or les exports SPLADE
 écrivent :
@@ -12146,7 +12172,10 @@ Sources : `.github/workflows/ci.yml` (matrice `python-tests`),
 
 Sur macOS et iOS, ggml est compilé sans Metal (`-DGGML_METAL=OFF` dans
 `.github/workflows/build-wheel.yml` et `scripts/build_ios.sh`) : le GPU est
-hors périmètre avant la 1.x.
+hors périmètre avant la 1.x. La wheel macOS sélectionne à l'exécution sa
+bibliothèque CPU ggml (`apple_m1`, `apple_m2_m3`, `apple_m4`) et charge le
+backend BLAS d'Accelerate comme module ; iOS garde un build unique
+(`-DLIBEMBEDDING_CPU_DISPATCH=OFF`).
 
 ## Linux x86_64 : plancher glibc
 
