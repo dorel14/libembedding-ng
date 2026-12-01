@@ -9,9 +9,7 @@ capped with LIBEMBEDDING_MAXSIM_ISA=scalar|avx2|avx512 (read by the library on
 its first call; never above what the CPU supports, so on a CPU without AVX-512
 the "avx512" column repeats AVX2). Rounds interleave the three kernels. Inside a
 child: separate warm-up, then 15 timed runs of lembed_maxsim_batch over 1000
-documents (ragged zero-copy path), median docs/s; one numpy reference run (max
-over q @ d.T per document) is timed in the same process. Prints medians over
-the rounds with the min and max of the AVX-512/AVX2 ratio, and checks that the
+documents (ragged zero-copy path), median docs/s. Prints medians over the rounds with the min and max of the AVX-512/AVX2 ratio, and checks that the
 three kernels return bit-identical scores. Separate processes on a laptop are
 noisy (ratios swing by tens of percent between rounds): use many rounds.
 
@@ -53,7 +51,6 @@ def child(dim: int, nd: int) -> None:
     q = unit((NQ, dim))
     data = unit((NDOCS * nd, dim))
     offs = (np.arange(NDOCS + 1, dtype=np.int64)) * nd
-    docs = [data[i * nd : (i + 1) * nd] for i in range(NDOCS)]
 
     def timed(fn, warm: int, runs: int) -> float:
         for _ in range(warm):
@@ -69,7 +66,6 @@ def child(dim: int, nd: int) -> None:
     digest = hashlib.sha256(scores.tobytes()).hexdigest()[:16]
     res = {
         "maxsim": timed(lambda: maxsim_batch(q, (data, offs)), 5, 15),
-        "numpy": timed(lambda: [(q @ d.T).max(1).sum() for d in docs], 0, 1),
         "digest": digest,
     }
     print(json.dumps(res))

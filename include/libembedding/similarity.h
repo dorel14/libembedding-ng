@@ -92,7 +92,7 @@ lembed_status_t lembed_maxsim_batch(const float* q, int nq, const float* docs,
 #include <stdlib.h>
 #include <string.h>
 
-/* x86-64 only: runtime-dispatched AVX2 MaxSim kernel (see below). Other
+/* x86-64 only: runtime-dispatched AVX2 and AVX-512F MaxSim kernels (see below). Other
  * targets keep the portable kernel; on aarch64 NEON is baseline and is left to
  * the compiler's auto-vectoriser (no NEON intrinsics, no ARM hardware to
  * validate them on). */
@@ -198,7 +198,7 @@ static float* lembed__maxsim_pack(const float* q, int nq, int dim) {
 /* MSVC /fp:fast (used for the Release DLL) lets the compiler reassociate the
  * final sum over lanes and over queries, which makes the score depend on the
  * code generator. The kernels below keep strict IEEE evaluation order so that
- * the portable and AVX2 kernels, and a plain scalar loop, agree to the bit.
+ * the portable, AVX2 and AVX-512 kernels, and a plain scalar loop, agree to the bit.
  * Popped after lembed__maxsim_core_plain.
  *
  * GCC and Clang may also contract `acc += q * d` into an FMA when FMA is part
@@ -246,8 +246,7 @@ static void lembed__maxsim_tile_dots(const float* tile, const float* dj, int dim
  * portable kernel. The only difference is speed: two document rows are
  * processed together (8 independent accumulator chains) to hide the add latency.
  *
- * LIBEMBEDDING_MAXSIM_SCALAR=1 in the environment forces the portable kernel
- * (A/B measurements, tests); read once, on the first call.
+ * Kernel selection and its environment overrides: see lembed__maxsim_isa().
  */
 /* Highest kernel the CPU and the OS support: 0 portable, 1 AVX2, 2 AVX-512
  * (AVX512F only, see the AVX-512 section below). */

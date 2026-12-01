@@ -12,8 +12,37 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
+
+#if (defined(__x86_64__) || defined(_M_X64)) && defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+#endif
+
+/* Informational only: whether this CPU and OS can run the AVX-512F MaxSim
+ * kernel. LIBEMBEDDING_MAXSIM_ISA only caps the kernel, so the avx512 CTest run
+ * silently uses AVX2 on a CPU without AVX-512; this line in the log says which
+ * one was actually exercised. */
+static bool cpu_has_avx512f(void) {
+#if defined(__x86_64__) || defined(_M_X64)
+#if defined(_MSC_VER) && !defined(__clang__)
+    int r[4];
+    __cpuid(r, 0);
+    if (r[0] < 7) return false;
+    __cpuid(r, 1);
+    if (!(r[2] & (1 << 27))) return false; /* OSXSAVE */
+    if ((_xgetbv(0) & 0xE6u) != 0xE6u) return false;
+    __cpuidex(r, 7, 0);
+    return ((unsigned int)r[1] >> 16) & 1u;
+#else
+    __builtin_cpu_init();
+    return __builtin_cpu_supports("avx512f") != 0; /* checks OS ZMM state too */
+#endif
+#else
+    return false;
+#endif
+}
 
 #define ASSERT(cond, msg) do { \
     if (!(cond)) { \
@@ -35,6 +64,11 @@
 
 int main(void) {
     int passes = 0, failures = 0;
+    {
+        const char* isa = getenv("LIBEMBEDDING_MAXSIM_ISA");
+        printf("maxsim: LIBEMBEDDING_MAXSIM_ISA=%s, CPU+OS AVX-512F: %s\n", isa ? isa : "(unset)",
+               cpu_has_avx512f() ? "yes" : "no");
+    }
 
     /* 2 query vectors, 3 doc vectors, dim 2.
      * q0=(1,0): dots 0.5, 0.9, -1 -> 0.9
