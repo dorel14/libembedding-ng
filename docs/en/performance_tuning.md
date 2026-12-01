@@ -40,7 +40,11 @@ yet. On 32-bit Raspberry Pi OS (armv7l, `manylinux_2_35_armv7l` wheel), ggml has
 library, built for ARMv7-A with NEON (no run-time selection). On Linux, HTTPS downloads use the system
 CA bundle; `SSL_CERT_FILE` or `CURL_CA_BUNDLE` override it.
 
-The macOS wheel is arm64 (Apple Silicon, macOS 14 or later), built natively. For a local build that
+The macOS wheel is arm64 (Apple Silicon, macOS 14 or later). ggml ships three CPU libraries there:
+`ggml-cpu-apple_m1` (dotprod), `ggml-cpu-apple_m2_m3` (+ i8mm) and `ggml-cpu-apple_m4` (+ SME). The
+best one is loaded at run time, with the Accelerate BLAS backend (`ggml-blas`). On CI's M1 runner,
+run-time selection matches the native build: 0.98× for dense GGUF, 1.04× for the GGUF reranker
+(medians over 4 interleaved rounds). For a local build that
 will never leave the machine, `-DLIBEMBEDDING_ARCH_AVX2=ON` compiles libembedding's own code for
 AVX2. The hot paths are in ONNX Runtime and ggml, and on an i7-1065G7 the difference stayed within
 noise (dense, sparse ONNX, sparse GGUF: 0.98–1.01×).

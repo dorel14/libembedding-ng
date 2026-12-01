@@ -24,7 +24,7 @@ for m in libembedding.list_text_models():
     print(f"{m.model_name:45} dim={m.dim:<5} {m.pooling} quant={m.quantization}")
 ```
 
-## Modèles de texte (44 modèles)
+## Modèles de texte (45 modèles)
 
 > **Longueur de troncature.** Sans `max_length` explicite, un modèle texte ONNX tronque à
 > la valeur `max_seq_length` de son `sentence_bert_config.json`, comme SentenceTransformers
@@ -43,6 +43,7 @@ for m in libembedding.list_text_models():
 |-----------------|-----|---------|----------------|---------|
 | `BAAI/bge-small-en-v1.5` | 384 | CLS | none | MIT (BAAI/bge-small-en-v1.5) |
 | `BAAI/bge-small-en-v1.5` | 384 | CLS | static | MIT |
+| `BAAI/bge-small-en-v1.5` | 384 | CLS | dynamic | MIT (BAAI/bge-small-en-v1.5) |
 | `BAAI/bge-base-en-v1.5` | 768 | CLS | none | MIT |
 | `BAAI/bge-base-en-v1.5` | 768 | CLS | static | MIT |
 | `BAAI/bge-large-en-v1.5` | 1024 | CLS | none | MIT (BAAI/bge-large-en-v1.5) |

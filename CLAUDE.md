@@ -103,7 +103,7 @@ La CI wheel exige une couverture Python ≥ 40 % (`--cov-fail-under=40`).
 - GPU (CUDA, DirectML, CoreML, TensorRT, Vulkan, Metal) : hors périmètre jusqu'après 1.x.
 - Ne jamais présumer qu'une quantification est plus rapide : mesurer.
 
-## 6. État de la roadmap (au 2026-11-29)
+## 6. État de la roadmap (au 2026-11-30)
 
 Le détail vit dans `.kilo/plans/roadmap.md` et `.kilo/plans/le11-corrections.md` ;
 cette section n'en est qu'un résumé.
@@ -114,9 +114,9 @@ sparse GGUF (LE-9.4), ONNX Runtime 1.31.0, tokenizers HF-exacts (WordPiece, Unig
 BPE byte-level, `Whitespace`), tests Linux en CI, smoke-test de perf en CI (non
 bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revérifié).
 - **P2.6 — CPU dispatch runtime** : phases 0 à 2 closes (Windows, puis Linux x64 et
-  aarch64, PR #102). Les wheels embarquent toutes les variantes ggml. Suite : phase
-  macOS/ARM selon `.kilo/plans/rfc-cpu-dispatch.md`, validée par la CI (pas de matériel
-  Apple Silicon / AMD).
+  aarch64, PR #102), phase 5 macOS close (#149 : variantes apple_m1, apple_m2_m3,
+  apple_m4 et BLAS Accelerate chargés à l'exécution, validé par la CI faute de matériel
+  Apple Silicon). Les wheels embarquent toutes les variantes ggml. iOS reste sans dispatch.
 - **Wheels** : 7 wheels publiées à chaque release (manylinux x86_64, aarch64 et armv7l,
   macOS arm64, Windows amd64, Android arm64-v8a et x86_64).
 - **LE-11** : benchmarks concurrentiels faits ; leurs écarts sont traités dans
@@ -137,8 +137,16 @@ bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revéri
   `lembed_maxsim` (T14b, ×2,8 à ×3,1 sur documents longs).
 - **LE-11 E10** clos (#142) : cellules perturbées, ligne FP16 et lignes GGUF
   remesurées le 2026-11-29 ; le bruit restant (8 threads, petits lots) est structurel.
+  ColBERT sans expansion de requête (défaut du modèle) mesuré le 2026-11-29 (#151,
+  `benchmarks/multivector/results.md`) : +28 % (batch 1) et +46 % (batch 32) pour
+  libembedding, ratio contre pylate 2,34× et 1,54×, fidélité Spearman 1,0000.
+- **T32** : harnais `benchmarks/concurrency/` et A/B file vs routeur vs asyncio
+  (2026-11-29, `results.md`). Le routeur est équitable (p99 ≤ 1,3 × p95, contre 8 à 24 s
+  pour une `queue.Queue`) ; C5 passe. Doc : `indexing` n'aide pas les lots de documents
+  (#153). Passage de main mesuré le 2026-11-30 : 0,10 ms (réveil du thread) ; couper le
+  spinning ORT coûte 12 à 20 % de débit (rejeté). Décision : aucun correctif, C1 reformulé
+  à router ≥ 0,90 × file, C4 devient informatif (coût du saut boucle → worker).
 
 Ouvert :
-- Suites du routeur : harnais T32 dans `benchmarks/concurrency/`, A/B file vs routeur
-  vs asyncio.
-- LE-11 E10 : ColBERT sans expansion de requête, non mesuré.
+- T32 : deux cellules C1 du 2026-11-29 sous 0,90 (bge 0,847, MiniLM 0,865), non
+  reproduites le 2026-11-30 ; à trancher par une campagne sur machine calme, 5 tours ou plus.

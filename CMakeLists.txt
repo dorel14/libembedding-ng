@@ -31,17 +31,19 @@ option(LIBEMBEDDING_BUILD_SHARED    "Build shared library for bindings"       OF
 option(LIBEMBEDDING_CURL_STATIC    "libcurl is linked statically or its runtime is managed by the caller" OFF)
 # One ggml CPU library per instruction-set level, the best one picked at run
 # time (GGML_BACKEND_DL + GGML_CPU_ALL_VARIANTS). OFF builds a single ggml-cpu
-# for the build machine (GGML_NATIVE), which must not be shipped. macOS keeps
-# the native build until the Apple Silicon variants are validated (P2.6).
-# 32-bit ARM (armv7l, Raspberry Pi OS 32-bit) too: ggml has no variant set for
-# it (GGML_CPU_ALL_VARIANTS stops with FATAL_ERROR), so a single ggml-cpu is
-# built for the toolchain's flags (-march=armv7-a -mfpu=neon-vfpv4).
+# for the build machine (GGML_NATIVE), which must not be shipped. On Apple
+# Silicon the variants are apple_m1 (dotprod), apple_m2_m3 (+i8mm) and apple_m4
+# (+SME), and ggml's BLAS backend (Accelerate) becomes a loadable module too.
+# 32-bit ARM (armv7l, Raspberry Pi OS 32-bit) keeps the native build: ggml has
+# no variant set for it (GGML_CPU_ALL_VARIANTS stops with FATAL_ERROR), so a
+# single ggml-cpu is built for the toolchain's flags (-march=armv7-a
+# -mfpu=neon-vfpv4).
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "^arm" AND CMAKE_SIZEOF_VOID_P EQUAL 4)
     set(LIBEMBEDDING_ARM32 ON)
 else()
     set(LIBEMBEDDING_ARM32 OFF)
 endif()
-if(APPLE OR LIBEMBEDDING_ARM32)
+if(LIBEMBEDDING_ARM32)
     set(_lembed_cpu_dispatch_default OFF)
 else()
     set(_lembed_cpu_dispatch_default ON)
@@ -317,6 +319,18 @@ if(NOT LIBEMBEDDING_GGML_CPU_TARGETS)
     message(FATAL_ERROR "no ggml CPU backend target was found under ${LLAMA_CPP_DIR}/ggml/src")
 endif()
 message(STATUS "libembedding: CPU dispatch=${LIBEMBEDDING_CPU_DISPATCH}, ggml CPU targets: ${LIBEMBEDDING_GGML_CPU_TARGETS}")
+# Every ggml module libembedding loads at run time, i.e. what must sit next to
+# it: the CPU variants and, on Apple, the BLAS backend (Accelerate), which
+# GGML_BACKEND_DL turns into a loadable module as well. Metal is left out: GPU
+# backends are out of scope and the wheels are built with GGML_METAL=OFF.
+set(LIBEMBEDDING_GGML_DL_MODULES "")
+if(LIBEMBEDDING_CPU_DISPATCH)
+    set(LIBEMBEDDING_GGML_DL_MODULES ${LIBEMBEDDING_GGML_CPU_TARGETS})
+    if(TARGET ggml-blas)
+        list(APPEND LIBEMBEDDING_GGML_DL_MODULES ggml-blas)
+    endif()
+    message(STATUS "libembedding: ggml modules loaded at run time: ${LIBEMBEDDING_GGML_DL_MODULES}")
+endif()
 
 set_target_properties(ggml ggml-base ${LIBEMBEDDING_GGML_CPU_TARGETS} PROPERTIES
     INTERFACE_INCLUDE_DIRECTORIES
@@ -657,13 +671,11 @@ if(NOT WIN32)
         endif()
 
         # CPU dispatch: the header-only build runs inside the executable, so
-        # ggml looks for its ggml-cpu-* modules next to it.
-        if(LIBEMBEDDING_CPU_DISPATCH)
-            foreach(_cpu IN LISTS LIBEMBEDDING_GGML_CPU_TARGETS)
-                list(APPEND _to_copy "$<TARGET_FILE:${_cpu}>")
-                add_dependencies(${target_name} ${_cpu})
-            endforeach()
-        endif()
+        # ggml looks for its modules (ggml-cpu-*, ggml-blas) next to it.
+        foreach(_module IN LISTS LIBEMBEDDING_GGML_DL_MODULES)
+            list(APPEND _to_copy "$<TARGET_FILE:${_module}>")
+            add_dependencies(${target_name} ${_module})
+        endforeach()
 
         list(REMOVE_DUPLICATES _to_copy)
 
@@ -797,7 +809,7 @@ if(LIBEMBEDDING_CPU_DISPATCH)
     else()
         set(_lembed_cpu_module_dir ${CMAKE_INSTALL_LIBDIR})
     endif()
-    install(TARGETS ${LIBEMBEDDING_GGML_CPU_TARGETS}
+    install(TARGETS ${LIBEMBEDDING_GGML_DL_MODULES}
         LIBRARY DESTINATION ${_lembed_cpu_module_dir}
         RUNTIME DESTINATION ${_lembed_cpu_module_dir}
     )

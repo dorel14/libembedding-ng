@@ -66,7 +66,7 @@ P est le nombre de **cœurs physiques** (`detect_hardware().physical_cores` ; à
 |---|---|---|
 | `latency` (défaut) | 1 × P | Serveur peu chargé, latence minimale |
 | `balanced` | 2 × ⌊P/2⌋ | Serveur chargé |
-| `indexing` | min(P, 8) × 1 | Indexation par lots, débit maximal |
+| `indexing` | min(P, 8) × 1 | Nombreuses petites requêtes concurrentes (batch 1) |
 
 Pour les modèles **GGUF**, chaque session utilise 1 thread et le nombre de sessions vaut 1, ⌈P/2⌉ ou min(P, 8) selon le préréglage.
 
@@ -78,8 +78,9 @@ Banc T32 : i7-1065G7 (4 cœurs physiques), ONNX Runtime 1.31.0, bge-small et Min
 |---|---|---|---|
 | 1×4 (`latency`) | référence | 9 ms | 243 Mo |
 | 2×2 (`balanced`) | +25 à 27 % (batch 1) | 13 à 15 ms | 382 Mo |
-| 4×1 (`indexing`) | +50 à 70 % (batch 1), +21 à 34 % (batch 8) | 24 ms | 658 Mo |
+| 4×1 (`indexing`) | +50 à 70 % (batch 1), aucun gain (batch 8) | 24 ms | 658 Mo |
 
+- **Lots de documents (batch 8) : `indexing` n'apporte rien.** Dès 4 appelants concurrents, le débit est le même dans toutes les configurations (bge-small 33 à 35 textes/s, MiniLM 63 à 69). À 1 appelant, `latency` va deux fois plus vite que `indexing`. Des sessions en plus coûtent de la mémoire (723 Mo en 4×1 contre 247 Mo en 1×4) sans gain de débit : les threads intra-op remplissent déjà les 4 cœurs. Détails : `benchmarks/concurrency/results.md` (mesure du 2026-11-29).
 - 1×8 (plus de threads que de cœurs physiques) **perd 25 à 30 %** : c'est pourquoi les préréglages ne dépassent jamais P.
 - Les sessions donnent des vecteurs identiques (écart 0).
 - La mémoire croît à peu près linéairement avec le nombre de sessions (ORT ne partage pas les poids).
@@ -186,7 +187,7 @@ async def shutdown():
     await router.aclose()
 ```
 
-Pour une indexation hors ligne, créez une seconde instance en `policy="indexing"` le temps du traitement : la mémoire double.
+Pour une indexation hors ligne par lots de documents, gardez `policy="latency"` : `indexing` ne donne pas plus de débit et coûte bien plus de mémoire (723 Mo contre 247 Mo, voir `benchmarks/concurrency/results.md`). Le préréglage `indexing` ne sert que pour de nombreuses petites requêtes concurrentes.
 
 ## Points d'attention
 

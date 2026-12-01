@@ -152,7 +152,7 @@ with minimal overhead (~13%).
 
 ## Features
 
-- **44 text embedding models** (BGE, MiniLM, Nomic, E5, CLIP, Jina, GTE, Snowflake, ModernBERT, EmbeddingGemma, etc.) with quantized variants
+- **45 text embedding models** (BGE, MiniLM, Nomic, E5, CLIP, Jina, GTE, Snowflake, ModernBERT, EmbeddingGemma, etc.) with quantized variants
 - **2 sparse embedding models** (SPLADE++, BGE-M3)
 - **6 image embedding models** (CLIP ViT-B-32, ResNet-50, Unicom, Nomic Vision, CLIP ViT-B-32 INT8 quantized)
 - **5 reranker models** (BGE Reranker, Jina Reranker, Jina V1 Turbo INT8 quantized)
@@ -275,8 +275,10 @@ The full platform matrix, the Android and iOS build details and the numerical
 parity check are in the documentation:
 [docs/en/platforms.md](docs/en/platforms.md) (French: [docs/platforms.md](docs/platforms.md)).
 
-The macOS wheel is arm64 (Apple Silicon, macOS 14 or later), built natively. For
-a local build that will never leave the machine,
+The macOS wheel is arm64 (Apple Silicon, macOS 14 or later). ggml ships three
+CPU libraries there (`apple_m1`, `apple_m2_m3` with i8mm, `apple_m4` with SME)
+and loads the best one at run time, along with its Accelerate BLAS backend.
+For a local build that will never leave the machine,
 `-DLIBEMBEDDING_ARCH_AVX2=ON` compiles libembedding's own code for AVX2; the
 hot paths are in ONNX Runtime and ggml, and on an i7-1065G7 the difference was
 within noise (dense, sparse ONNX and sparse GGUF, 0.98–1.01×).
@@ -543,7 +545,7 @@ lembed_embeddings_free(&result);
 lembed_text_embedding_free(embedder);
 ```
 
-**Available text models** (44 total):
+**Available text models** (45 total):
 
 | Enum | Model | Dim | Pooling |
 |---|---|---|---|
@@ -578,7 +580,7 @@ lembed_sparse_text_embedding_create(&opts, &embedder);
 
 const char* texts[] = { "machine learning algorithms" };
 lembed_sparse_embeddings_t result = {0};
-lembed_sparse_text_embedding_embed(embedder, texts, 1, 0, &result);
+lembed_sparse_text_embedding_embed(embedder, texts, 1, 0, NULL, &result);
 
 // Each result has (indices, values, length)
 for (int i = 0; i < result.items[0].length; i++) {
@@ -834,6 +836,10 @@ Use `lembed_text_options_default_v2()` / `lembed_reranker_options_default_v2()` 
 | `LIBEMBEDDING_BUILD_EXAMPLES` | ON | Build examples |
 | `LIBEMBEDDING_BUILD_BENCHMARKS` | OFF | Build benchmarks |
 | `LIBEMBEDDING_BUILD_SHARED` | OFF | Build shared library for bindings (Windows: always SHARED) |
+| `LIBEMBEDDING_CURL_STATIC` | OFF | libcurl is linked statically or its runtime is managed by the caller |
+| `LIBEMBEDDING_CPU_DISPATCH` | ON (OFF on 32-bit ARM) | Build every ggml CPU variant and select one at run time |
+| `LIBEMBEDDING_ARCH_AVX2` | OFF | Compile libembedding's own code for AVX2 (not portable; never for wheels or release binaries) |
+| `LIBEMBEDDING_BUILD_FUZZERS` | OFF | Build libFuzzer harnesses (clang, ASan + UBSan) |
 | `LIBEMBEDDING_CA_BUNDLE_EMBED` | empty | PEM file compiled into the library and used when no system CA file or directory is found (iOS) |
 
 ---
@@ -919,7 +925,8 @@ for (int i = 0; i < count; i++) {
 
 #### Sparse models: a separate runtime
 
-**Sparse** GGUF models do not go through llama.cpp. llama.cpp v0.3.0 cannot load
+**Sparse** GGUF models do not go through llama.cpp. llama.cpp (checked at v0.3.0,
+still true of the vendored v1.0.0) cannot load
 this family of files at all — their tensor names (`enc.N.attn.q.weight`,
 `embd_ln.weight`) and metadata keys (`bert.hidden_size`,
 `bert.num_attention_heads`) are not the ones it looks for

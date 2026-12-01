@@ -60,5 +60,5 @@ print(backend)  # "llama"
 
 ## Voir aussi
 
-- [API Python](api_reference.html) — Vue d'ensemble
-- [Modes d'embedding](c_api/embedding_mode.html) — Sélection de modèle côté C
+- [API Python](../api_reference.html) — Vue d'ensemble
+- [Modes d'embedding](../c_api/embedding_mode.html) — Sélection de modèle côté C

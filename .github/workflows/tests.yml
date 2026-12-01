@@ -29,6 +29,17 @@ jobs:
             name: linux-aarch64
           - os: windows-2022
             name: windows-x86_64
+          # FMA in the compiler baseline, as for consumers building with
+          # -march=native and for release.yml (ubuntu-latest = 26.04, GCC 15).
+          # The 1.17.4 release failed there while every 22.04 PR check passed:
+          # target("avx2,no-fma") does not build with an FMA baseline (#146).
+          # -march=x86-64-v3 is explicit so the check holds whatever the
+          # runner's default. Not run under SDE (pre-AVX2 CPUs). Also runs the
+          # Python suite on that build, as release.yml's Tests job does.
+          - os: ubuntu-26.04
+            name: linux-x86_64-fma
+            cflags: -march=x86-64-v3
+            shared: "ON"
 
     steps:
       - uses: actions/checkout@v7
@@ -60,7 +71,7 @@ jobs:
             echo "CC=gcc-14" >> "$GITHUB_ENV"
             echo "CXX=g++-14" >> "$GITHUB_ENV"
           fi
-          # GitHub release asset, NuGet fallback (scripts/fetch_onnxruntime.sh).
+          # NuGet package, GitHub release asset fallback (scripts/fetch_onnxruntime.sh).
           ort_root="$(bash scripts/fetch_onnxruntime.sh "linux-${ort_arch}" "${{ env.ONNXRUNTIME_VERSION }}")"; ort_root="${ort_root##*$'\n'}"
           echo "ONNXRUNTIME_ROOT=$(cd "$ort_root" && pwd)" >> "$GITHUB_ENV"
 
@@ -78,7 +89,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          # GitHub release asset, NuGet fallback (scripts/fetch_onnxruntime.sh).
+          # NuGet package, GitHub release asset fallback (scripts/fetch_onnxruntime.sh).
           ort_root="$(bash scripts/fetch_onnxruntime.sh win-x64 "${{ env.ONNXRUNTIME_VERSION }}")"; ort_root="${ort_root##*$'\n'}"
           echo "ONNXRUNTIME_ROOT=$(cygpath -w "$(cd "$ort_root" && pwd)")" >> "$GITHUB_ENV"
 
@@ -95,8 +106,10 @@ jobs:
             -DLIBEMBEDDING_BUILD_TESTS=ON \
             -DLIBEMBEDDING_BUILD_EXAMPLES=OFF \
             -DLIBEMBEDDING_BUILD_BENCHMARKS=OFF \
-            -DLIBEMBEDDING_BUILD_SHARED=OFF \
+            -DLIBEMBEDDING_BUILD_SHARED=${{ matrix.shared || 'OFF' }} \
             -DLIBEMBEDDING_INTEGRATION_TESTS=OFF \
+            -DCMAKE_C_FLAGS="${{ matrix.cflags }}" \
+            -DCMAKE_CXX_FLAGS="${{ matrix.cflags }}" \
             -DONNXRUNTIME_ROOT="$ONNXRUNTIME_ROOT"
 
       - name: Configure CMake (Windows)
@@ -154,6 +167,43 @@ jobs:
           Set-Location build
           ctest --output-on-failure -C Release
 
+      # Python suite on the FMA-baseline build, with the same steps as
+      # release.yml's Tests job, so a green PR also covers that job.
+      - name: Build shared library for Python tests (FMA baseline)
+        if: matrix.name == 'linux-x86_64-fma'
+        shell: bash
+        run: |
+          cd build
+          cmake --build . --parallel 2 --target embedding_shared --config Release
+          mkdir -p ../python/src/libembedding
+          cp libembedding.so ../python/src/libembedding/
+          cp "$ONNXRUNTIME_ROOT"/lib/libonnxruntime.so* ../python/src/libembedding/
+          cp /usr/lib/x86_64-linux-gnu/libcurl.so ../python/src/libembedding/ || true
+          ls -la ../python/src/libembedding/
+
+      # Same model cache as release.yml and build-wheel.yml; restore only.
+      - name: Restore downloaded models (FMA baseline)
+        if: matrix.name == 'linux-x86_64-fma'
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/libembedding-models
+          key: models-${{ runner.os }}-${{ runner.arch }}-v3
+
+      - name: Run Python tests (FMA baseline)
+        if: matrix.name == 'linux-x86_64-fma'
+        shell: bash
+        env:
+          LIBEMBEDDING_CACHE_DIR: ${{ runner.temp }}/libembedding-models
+          PIP_RETRIES: "5"
+          PIP_TIMEOUT: "60"
+        run: |
+          cd python
+          pip install -e .[dev]
+          pip install pytest-timeout
+          # Prefetch with retries (no-op on a cache hit), see build-wheel.yml.
+          python ../scripts/ci_prefetch_models.py
+          pytest tests/ -q --timeout=600 --cov=libembedding --cov-fail-under=40
+
       # On failure: which runtime DLLs sit next to the tests and which ones
       # Windows ships, so a crash in the first ORT call can be told apart
       # from a DLL version mismatch.
@@ -182,8 +232,9 @@ jobs:
       # skx = Skylake-X (AVX-512), icl = Ice Lake (AVX-512 VNNI).
       # By using Intel SDE you accept its license (shipped in the archive).
       - name: Run unit tests on emulated CPUs (Intel SDE, Linux)
-        # SDE emulates x86 CPUs only.
-        if: runner.os == 'Linux' && runner.arch == 'X64'
+        # SDE emulates x86 CPUs only. Skipped for the x86-64-v3 build, whose
+        # binaries need AVX2/FMA and would fault on the nhm and snb CPUs.
+        if: runner.os == 'Linux' && runner.arch == 'X64' && !matrix.cflags
         shell: bash
         run: |
           curl -fsSL -o sde.tar.xz https://downloadmirror.intel.com/859732/sde-external-9.58.0-2025-06-16-lin.tar.xz

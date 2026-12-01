@@ -84,5 +84,5 @@ lembed_cache_free(cache);
 
 ## See also
 
-- [Embedding Cache Python](python/cache.html) — Python version
-- [Runtime Statistics](python/stats.html) — `Stats` type
+- [Embedding Cache Python](../python/cache.html) — Python version
+- [Runtime Statistics](../python/stats.html) — `Stats` type

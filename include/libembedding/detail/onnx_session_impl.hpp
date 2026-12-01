@@ -666,7 +666,7 @@ private:
                 /* Generic, string-keyed entry point (CoreML since ORT 1.20):
                  * unlike OrtSessionOptionsAppendExecutionProvider_CoreML it
                  * needs no coreml_provider_factory.h, which only the GitHub
-                 * osx archive ships (the NuGet fallback package does not). */
+                 * osx archive ships (the NuGet package does not). */
                 append_or_throw(api,
                     api->SessionOptionsAppendExecutionProvider(
                         opts, "CoreML", nullptr, nullptr, 0),

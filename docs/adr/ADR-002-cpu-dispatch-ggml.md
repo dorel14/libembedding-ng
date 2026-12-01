@@ -23,9 +23,11 @@ and ONNX Runtime, not in our code.
 - Use ggml's own mechanism: `GGML_BACKEND_DL` plus `GGML_CPU_ALL_VARIANTS`, which
   builds one ggml CPU library per instruction-set level and selects the best at run
   time. Controlled by the CMake option `LIBEMBEDDING_CPU_DISPATCH`.
-- Default ON, except on Apple and on 32-bit Arm (`CMakeLists.txt`: ggml has no variant
-  set for armv7; Apple keeps the native build until the Apple Silicon variants are
-  validated). OFF builds a single `ggml-cpu` for the build machine.
+- Default ON, except on 32-bit Arm (`CMakeLists.txt`: ggml has no variant set for
+  armv7). OFF builds a single `ggml-cpu` for the build machine. Apple was first
+  excluded and kept the native build until the Apple Silicon variants were validated;
+  they are now (apple_m1, apple_m2_m3, apple_m4, validated by CI), so macOS uses the
+  default. The iOS build passes `-DLIBEMBEDDING_CPU_DISPATCH=OFF` explicitly.
 - Our own code is no longer compiled with AVX2 flags. One generic wheel per platform,
   no "optimised" wheel.
 - ONNX Runtime keeps its own dispatch; we do not touch it.

@@ -46,7 +46,7 @@ cache-owned pointer is exposed, so a concurrent eviction, overwrite or
 valid after its entry is evicted, and two reads of the same key return two
 independent copies.
 
-See [Embedding Cache C API](c_api/embedding_cache.html) for the C equivalent.
+See [Embedding Cache C API](../c_api/embedding_cache.html) for the C equivalent.
 
 ## Context manager
 
@@ -78,5 +78,5 @@ model = TextEmbedding(
 
 ## See also
 
-- [Python API Reference](api_reference.html) — Python API overview
-- [Runtime Statistics](python/stats.html) — `Stats` type
+- [Python API Reference](../api_reference.html) — Python API overview
+- [Runtime Statistics](stats.html) — `Stats` type

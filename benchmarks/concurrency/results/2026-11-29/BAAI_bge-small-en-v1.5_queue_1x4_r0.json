@@ -1,0 +1,145 @@
+{
+  "machine": {
+    "cpu_features": "AVX,FMA,AVX2,AVX512F",
+    "cpu_model": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz",
+    "ggml_cpu_features": "SSE3 SSSE3 AVX AVX2 F16C FMA BMI2 AVX512 AVX512_VNNI LLAMAFILE OPENMP REPACK",
+    "git_commit": "4df8835",
+    "git_dirty": false,
+    "libembedding_version": "1.13.0",
+    "llama_cpp_build": "llama.cpp enabled",
+    "logical_cores": 8,
+    "machine": "AMD64",
+    "onnxruntime_version": "1.31.0",
+    "os": "Windows-11-10.0.26300-SP0",
+    "physical_cores": 4,
+    "python": "3.12.10",
+    "ram_mb": 16124,
+    "timestamp": "2026-11-29T16:46:04Z"
+  },
+  "results": {
+    "avg_tokens_doc": 87.30208333333333,
+    "avg_tokens_query": 12.471938775510203,
+    "avg_words_doc": 69.97135416666667,
+    "avg_words_query": 9.0,
+    "cells": [
+      {
+        "B": 1,
+        "C": 1,
+        "max": 41.53360007330775,
+        "p50": 7.298200041987002,
+        "p95": 11.105150007642806,
+        "p99": 15.37007406470367,
+        "req_s": 127.17618058463128,
+        "requests": 1018,
+        "texts_s": 127.17618058463128
+      },
+      {
+        "B": 1,
+        "C": 4,
+        "max": 8071.39769999776,
+        "p50": 7.180150016210973,
+        "p95": 10.270749946357682,
+        "p99": 14.450019970536225,
+        "req_s": 132.06132591034938,
+        "requests": 1066,
+        "texts_s": 132.06132591034938
+      },
+      {
+        "B": 1,
+        "C": 8,
+        "max": 8061.540100025013,
+        "p50": 7.1847999934107065,
+        "p95": 9.76502498378977,
+        "p99": 16.53602996258999,
+        "req_s": 134.45721371721982,
+        "requests": 1084,
+        "texts_s": 134.45721371721982
+      },
+      {
+        "B": 1,
+        "C": 16,
+        "max": 8144.64059995953,
+        "p50": 7.347049948293716,
+        "p95": 16.152244975091893,
+        "p99": 8045.285656019114,
+        "req_s": 119.32947149470003,
+        "requests": 972,
+        "texts_s": 119.32947149470003
+      },
+      {
+        "B": 8,
+        "C": 1,
+        "max": 457.9477000515908,
+        "p50": 274.57090001553297,
+        "p95": 378.6890000337735,
+        "p99": 441.26207996159786,
+        "req_s": 3.5199066635754317,
+        "requests": 71,
+        "texts_s": 28.159253308603454
+      },
+      {
+        "B": 8,
+        "C": 4,
+        "max": 20924.017300014384,
+        "p50": 269.78049997705966,
+        "p95": 406.9333100225776,
+        "p99": 20697.284629952628,
+        "req_s": 3.584344141090277,
+        "requests": 75,
+        "texts_s": 28.674753128722216
+      },
+      {
+        "B": 8,
+        "C": 8,
+        "max": 22475.54840007797,
+        "p50": 277.4497999344021,
+        "p95": 21240.6494199764,
+        "p99": 22221.234820028767,
+        "req_s": 3.3368954915169846,
+        "requests": 75,
+        "texts_s": 26.695163932135877
+      },
+      {
+        "B": 8,
+        "C": 16,
+        "max": 24735.416899900883,
+        "p50": 344.5336000295356,
+        "p95": 23686.907599982806,
+        "p99": 24486.134728000034,
+        "req_s": 3.031942447527717,
+        "requests": 75,
+        "texts_s": 24.255539580221736
+      }
+    ],
+    "clients": [
+      1,
+      4,
+      8,
+      16
+    ],
+    "duration_s": 8.0,
+    "intra_maxdiff": 0.0,
+    "load_s": 0.4157338999211788,
+    "mode": "queue",
+    "model": "BAAI/bge-small-en-v1.5",
+    "native_version": "1.17.4",
+    "peak_rss_mb": 246.421875,
+    "sessions": 1,
+    "threads": 4,
+    "token_source": "models--Xenova-bge-small-en-v1.5"
+  },
+  "run": {
+    "batch": [
+      1,
+      8
+    ],
+    "dataset": "benchmarks/corpus.txt (T32 queries and documents)",
+    "format": "onnx",
+    "iterations": 1,
+    "quantization": "fp32",
+    "threads": 4,
+    "warmup": 1500
+  },
+  "schema_version": 1,
+  "title": "T32 concurrency"
+}

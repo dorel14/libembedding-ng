@@ -104,4 +104,4 @@ if (lembed_model_select(8, 16384, LEMBED_USE_CASE_SPEED, &chosen) > 0) {
 
 ## See also
 
-- [Benchmark C API](c_api/embedding_benchmark.html) — Benchmark with scoring
+- [Benchmark C API](embedding_benchmark.html) — Benchmark with scoring

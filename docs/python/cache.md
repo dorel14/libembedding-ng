@@ -47,7 +47,7 @@ Aucun pointeur détenu par le cache n'est exposé, donc une éviction, un
 copie. Le tableau renvoyé reste valide après l'éviction de son entrée, et deux
 lectures successives de la même clé renvoient deux copies indépendantes.
 
-Voir [Cache LRU C API](c_api/embedding_cache.html) pour l'équivalent C.
+Voir [Cache LRU C API](../c_api/embedding_cache.html) pour l'équivalent C.
 
 ## Contexte manager
 
@@ -79,5 +79,5 @@ model = TextEmbedding(
 
 ## Voir aussi
 
-- [API Python](api_reference.html) — Vue d'ensemble
-- [Statistiques runtime](python/stats.html) — Type `Stats`
+- [API Python](../api_reference.html) — Vue d'ensemble
+- [Statistiques runtime](stats.html) — Type `Stats`

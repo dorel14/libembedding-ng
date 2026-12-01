@@ -32,7 +32,10 @@ Sources : `.github/workflows/ci.yml` (matrice `python-tests`),
 
 Sur macOS et iOS, ggml est compilé sans Metal (`-DGGML_METAL=OFF` dans
 `.github/workflows/build-wheel.yml` et `scripts/build_ios.sh`) : le GPU est
-hors périmètre avant la 1.x.
+hors périmètre avant la 1.x. La wheel macOS sélectionne à l'exécution sa
+bibliothèque CPU ggml (`apple_m1`, `apple_m2_m3`, `apple_m4`) et charge le
+backend BLAS d'Accelerate comme module ; iOS garde un build unique
+(`-DLIBEMBEDDING_CPU_DISPATCH=OFF`).
 
 ## Linux x86_64 : plancher glibc
 

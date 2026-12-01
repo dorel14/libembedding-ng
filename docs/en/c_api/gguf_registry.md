@@ -68,5 +68,5 @@ if (status == LEMBED_OK) {
 
 ## See also
 
-- [Models](models.html) — Models list (Python)
+- [Models](../models.html) — Models list (Python)
 - [Model Downloading C API](downloader.html) — Model downloading

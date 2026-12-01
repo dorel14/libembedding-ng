@@ -77,7 +77,7 @@ jobs:
           # built for 14.0, so nothing lower can load it. Used by CMake
           # (MACOSX_DEPLOYMENT_TARGET) and for the wheel's platform tag.
           echo "MACOS_MIN_VERSION=14.0" >> "$GITHUB_ENV"
-          # GitHub release asset, NuGet fallback (scripts/fetch_onnxruntime.sh;
+          # NuGet package, GitHub release asset fallback (scripts/fetch_onnxruntime.sh;
           # NuGet has no osx-x86_64 build).
           if [ "$(uname -m)" = "arm64" ]; then ort_plat=osx-arm64; else ort_plat=osx-x86_64; fi
           ort_root="$(bash scripts/fetch_onnxruntime.sh "$ort_plat" "${{ env.ONNXRUNTIME_VERSION }}")"; ort_root="${ort_root##*$'\n'}"
@@ -106,7 +106,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: bash
         run: |
-          # GitHub release asset, NuGet fallback (scripts/fetch_onnxruntime.sh).
+          # NuGet package, GitHub release asset fallback (scripts/fetch_onnxruntime.sh).
           ort_root="$(bash scripts/fetch_onnxruntime.sh win-x64 "${{ env.ONNXRUNTIME_VERSION }}")"; ort_root="${ort_root##*$'\n'}"
           echo "ONNXRUNTIME_ROOT=$(cygpath -w "$(cd "$ort_root" && pwd)")" >> "$GITHUB_ENV"
 
@@ -169,14 +169,18 @@ jobs:
           # would be a second, unused ONNX Runtime. libcurl is the system one.
           # Linux does all of this inside its container script.
 
-          # ggml CPU variants: dlopen()ed, never linked, so delocate cannot
-          # find them by following libembedding's dependencies. macOS builds
-          # natively (dispatch OFF) and has none.
-          shopt -s nullglob
-          cpu_variants=(build/bin/libggml-cpu-*${ext})
-          for lib in "${cpu_variants[@]}"; do
+          # ggml modules (CPU variants apple_m1, apple_m2_m3, apple_m4, and the
+          # BLAS backend on Accelerate): dlopen()ed, never linked, so delocate
+          # cannot find them by following libembedding's dependencies. CMake
+          # builds them as MODULE libraries, which are named .so on macOS too.
+          if [ ! -f build/bin/libggml-cpu-apple_m1.so ] || [ ! -f build/bin/libggml-blas.so ]; then
+            echo "ERROR: libggml-cpu-apple_m1.so or libggml-blas.so was not built"
+            ls -la build/bin
+            exit 1
+          fi
+          for lib in build/bin/libggml-cpu-*.so build/bin/libggml-blas.so; do
             cp "$lib" python/src/libembedding/
-            echo "Vendored ggml CPU variant: $(basename "$lib")"
+            echo "Vendored ggml module: $(basename "$lib")"
           done
 
           ls -la python/src/libembedding/
@@ -311,11 +315,39 @@ jobs:
           # Nothing may still point into the runner (build tree, downloads).
           mkdir check
           unzip -q *.whl -d check
-          otool -l check/libembedding/*.dylib check/libembedding/.dylibs/*.dylib | grep -E "minos|path " || true
-          if otool -L -l check/libembedding/*.dylib check/libembedding/.dylibs/*.dylib | grep -n "/Users/runner"; then
+          bins=(check/libembedding/*.dylib check/libembedding/*.so check/libembedding/.dylibs/*.dylib)
+          otool -l "${bins[@]}" | grep -E "minos|path " || true
+          if otool -L -l "${bins[@]}" | grep -n "/Users/runner"; then
             echo "ERROR: the wheel still references the runner's file system"
             exit 1
           fi
+
+          # ggml modules: the three CPU variants and BLAS. Each must reach
+          # libggml-base through the wheel (delocate rewrites it to
+          # @loader_path/.dylibs), and the apple_m1 baseline, which every
+          # Apple Silicon Mac may load, must hold no i8mm or SME instruction.
+          for name in libggml-cpu-apple_m1.so libggml-cpu-apple_m2_m3.so libggml-cpu-apple_m4.so libggml-blas.so; do
+            lib="check/libembedding/$name"
+            if [ ! -f "$lib" ]; then
+              echo "ERROR: $name is missing from the wheel"
+              exit 1
+            fi
+            echo "== $name ($(stat -f%z "$lib") bytes)"
+            otool -L "$lib"
+            if ! otool -L "$lib" | grep -q "@loader_path/.dylibs/libggml-base"; then
+              echo "ERROR: $name does not load libggml-base from the wheel"
+              exit 1
+            fi
+          done
+          dis="$(otool -tV check/libembedding/libggml-cpu-apple_m1.so)"
+          i8mm=$(echo "$dis" | grep -cE '\s(smmla|ummla|usmmla|usdot|sudot)\s' || true)
+          sme=$(echo "$dis" | grep -cE '\s(smstart|smstop|fmopa|smopa)\s' || true)
+          echo "apple_m1: i8mm=$i8mm sme=$sme"
+          if [ "$i8mm" != 0 ] || [ "$sme" != 0 ]; then
+            echo "ERROR: libggml-cpu-apple_m1.so uses instructions an M1 lacks"
+            exit 1
+          fi
+          echo "Wheel size: $(stat -f%z *.whl) bytes"
           rm -rf check
 
       # Windows: onnxruntime DLLs already copied into the package above

@@ -50,5 +50,5 @@ print(f"Misses: {stats.cache_misses}")  # 1
 
 ## See also
 
-- [Embedding Cache](python/cache.html) — `EmbeddingCache` class
-- [Python API Reference](api_reference.html) — Python API overview
+- [Embedding Cache](cache.html) — `EmbeddingCache` class
+- [Python API Reference](../api_reference.html) — Python API overview

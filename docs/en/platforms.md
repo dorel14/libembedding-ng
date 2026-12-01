@@ -30,7 +30,9 @@ Sources: `.github/workflows/ci.yml` (`python-tests` matrix),
 
 On macOS and iOS, ggml is built without Metal (`-DGGML_METAL=OFF` in
 `.github/workflows/build-wheel.yml` and `scripts/build_ios.sh`): GPU is out of
-scope before 1.x.
+scope before 1.x. The macOS wheel selects its ggml CPU library at run time
+(`apple_m1`, `apple_m2_m3`, `apple_m4`) and loads Accelerate's BLAS backend
+as a module; iOS keeps a single build (`-DLIBEMBEDDING_CPU_DISPATCH=OFF`).
 
 ## Linux x86_64: glibc floor
 
