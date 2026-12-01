@@ -139,8 +139,8 @@ bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revéri
   (`benchmarks/concurrency/`), ColBERT sans expansion de requête (#151), docs #153 et #155
   (ARCHITECTURE.md, ROADMAP.md, audit README/docs), codeql-action v4 (#143), clé
   `token_source` du harnais renommée.
-- **T14b, noyau AVX-512F de `lembed_maxsim`** (#157, PR encore ouverte vers `dev`, pas
-  fusionnée) : +6 à +15 % face à AVX2 en processus sur i7-1065G7, bit-exact, plafonné par
+- **T14b, noyau AVX-512F de `lembed_maxsim`** (#157, fusionnée dans `dev` le
+  2026-12-01) : +6 à +15 % face à AVX2 en processus sur i7-1065G7, bit-exact, plafonné par
   `LIBEMBEDDING_MAXSIM_ISA` (`scalar`, `avx2`, `avx512`). NEON : le noyau portable
   s'auto-vectorise à `-O3` sur aarch64 (flag Release des wheels), pas de noyau explicite.
 - **LE-11 E10** clos (#142) : cellules perturbées, ligne FP16 et lignes GGUF
@@ -159,7 +159,11 @@ bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revéri
   minimum 0,912 (MiniLM 1x4 C=4) ; les deux cellules du 2026-11-29 (0,847 et 0,865)
   ne se reproduisent pas. Les marges sont minces : des tours isolés passent sous 0,90
   (plus bas 0,731). Point clos.
+- **T10** clos (#160) : sous Intel SDE (nhm, snb, hsw, skx, icl), la CI vérifie la
+  variante ggml chargée et le niveau AVX-512F de MaxSim, sous Linux et Windows.
+- **GGUF dense** : `llama_encode` prend 99,5 % du temps, l'écart est dans les noyaux
+  ggml. Seul réglage retenu : 16 séquences par encode au lieu de 8 (campagne calme du
+  2026-12-01, +5,0 % MiniLM et +6,8 % bge sur textes courts, textes longs inchangés).
 
 Ouvert :
-- T10, reste : temps de chargement de la DLL, taille des wheels, Linux sous SDE.
 - Qualité : T25, T28.
