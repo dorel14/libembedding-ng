@@ -103,7 +103,7 @@ La CI wheel exige une couverture Python ≥ 40 % (`--cov-fail-under=40`).
 - GPU (CUDA, DirectML, CoreML, TensorRT, Vulkan, Metal) : hors périmètre jusqu'après 1.x.
 - Ne jamais présumer qu'une quantification est plus rapide : mesurer.
 
-## 6. État de la roadmap (au 2026-11-30)
+## 6. État de la roadmap (au 2026-12-01)
 
 Le détail vit dans `.kilo/plans/roadmap.md` et `.kilo/plans/le11-corrections.md` ;
 cette section n'en est qu'un résumé.
@@ -135,6 +135,14 @@ bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revéri
   1.17.2 (les fichiers FP16 refont des lots depuis Python), 1.17.3 (étiquette
   `DYNAMIC` du reranker jina INT8). 1.17.4 : llama.cpp v1.0.0 (T44) et chemin AVX2 de
   `lembed_maxsim` (T14b, ×2,8 à ×3,1 sur documents longs).
+- **1.18.0 publiée le 2026-12-01** : dispatch CPU runtime sur macOS (#149), harnais T32
+  (`benchmarks/concurrency/`), ColBERT sans expansion de requête (#151), docs #153 et #155
+  (ARCHITECTURE.md, ROADMAP.md, audit README/docs), codeql-action v4 (#143), clé
+  `token_source` du harnais renommée.
+- **T14b, noyau AVX-512F de `lembed_maxsim`** (#157, PR encore ouverte vers `dev`, pas
+  fusionnée) : +6 à +15 % face à AVX2 en processus sur i7-1065G7, bit-exact, plafonné par
+  `LIBEMBEDDING_MAXSIM_ISA` (`scalar`, `avx2`, `avx512`). NEON : le noyau portable
+  s'auto-vectorise à `-O3` sur aarch64 (flag Release des wheels), pas de noyau explicite.
 - **LE-11 E10** clos (#142) : cellules perturbées, ligne FP16 et lignes GGUF
   remesurées le 2026-11-29 ; le bruit restant (8 threads, petits lots) est structurel.
   ColBERT sans expansion de requête (défaut du modèle) mesuré le 2026-11-29 (#151,
@@ -146,7 +154,12 @@ bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revéri
   (#153). Passage de main mesuré le 2026-11-30 : 0,10 ms (réveil du thread) ; couper le
   spinning ORT coûte 12 à 20 % de débit (rejeté). Décision : aucun correctif, C1 reformulé
   à router ≥ 0,90 × file, C4 devient informatif (coût du saut boucle → worker).
+  Campagne sur machine calme du 2026-11-30 au soir (5 tours, B=1, C=4/8/16, données
+  dans `benchmarks/concurrency/results/2026-11-30/`) : C1 passe pour les deux modèles,
+  minimum 0,912 (MiniLM 1x4 C=4) ; les deux cellules du 2026-11-29 (0,847 et 0,865)
+  ne se reproduisent pas. Les marges sont minces : des tours isolés passent sous 0,90
+  (plus bas 0,731). Point clos.
 
 Ouvert :
-- T32 : deux cellules C1 du 2026-11-29 sous 0,90 (bge 0,847, MiniLM 0,865), non
-  reproduites le 2026-11-30 ; à trancher par une campagne sur machine calme, 5 tours ou plus.
+- T10, reste : temps de chargement de la DLL, taille des wheels, Linux sous SDE.
+- Qualité : T25, T28.
