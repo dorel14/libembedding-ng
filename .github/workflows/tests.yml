@@ -230,6 +230,15 @@ jobs:
       # CPU lacks stops the test with SDE-ERROR and a non-zero exit code.
       # nhm = Nehalem (SSE4.2), snb = Sandy Bridge (AVX), hsw = Haswell (AVX2),
       # skx = Skylake-X (AVX-512), icl = Ice Lake (AVX-512 VNNI).
+      # A clean exit only proves that no illegal instruction ran, so two tests
+      # are also checked against the emulated CPU:
+      # - test_sparse_gguf prints the loaded ggml variant's compile-time
+      #   features, which must match the emulated CPU;
+      # - test_maxsim prints whether the CPU and OS support AVX-512F, which
+      #   decides whether the AVX-512 MaxSim kernel runs (hosted runners may
+      #   lack AVX-512, so this is the CI proof that the kernel is exercised).
+      # icl does not require AVX512_VBMI: under MSVC ggml picks the cascadelake
+      # variant on Ice Lake (upstream scoring tie).
       # By using Intel SDE you accept its license (shipped in the archive).
       - name: Run unit tests on emulated CPUs (Intel SDE, Linux)
         # SDE emulates x86 CPUs only. Skipped for the x86-64-v3 build, whose
@@ -241,11 +250,42 @@ jobs:
           echo "f849acecad4c9b108259c643b2688fd65c35723cd23368abe5dd64b917cc18c0  sde.tar.xz" | sha256sum -c -
           tar -xf sde.tar.xz
           sde=$(ls -d sde-external-*-lin)/sde64
+          # Prints the checked line; returns 1 if it does not match the CPU.
+          check() {
+            local cpu=$1 t=$2 out=$3 line feats want="" deny="" f
+            case $t in
+              test_sparse_gguf)
+                line=$(grep -m1 '^ggml CPU features:' <<< "$out") || { echo "no 'ggml CPU features' line"; return 1; }
+                case $cpu in
+                  nhm) deny="AVX" ;;
+                  snb) want="AVX"; deny="AVX2" ;;
+                  hsw) want="AVX2 FMA"; deny="AVX512" ;;
+                  skx) want="AVX512"; deny="AVX512_VNNI" ;;
+                  icl) want="AVX512_VNNI" ;;
+                esac
+                feats=" ${line#*:} "
+                for f in $want; do [[ $feats == *" $f "* ]] || { echo "$line ($f missing)"; return 1; }; done
+                for f in $deny; do [[ $feats == *" $f "* ]] && { echo "$line ($f unexpected)"; return 1; }; done
+                ;;
+              test_maxsim)
+                line=$(grep -m1 '^maxsim: LIBEMBEDDING_MAXSIM_ISA' <<< "$out") || { echo "no 'maxsim:' line"; return 1; }
+                case $cpu in skx|icl) want=yes ;; *) want=no ;; esac
+                [[ $line == *"AVX-512F: $want" ]] || { echo "$line (expected AVX-512F: $want)"; return 1; }
+                ;;
+              *) return 0 ;;
+            esac
+            echo "$line"
+          }
           failed=0
           for cpu in nhm snb hsw skx icl; do
-            for t in test_similarity test_pooling test_tokenizer test_sparse_gguf; do
+            for t in test_similarity test_pooling test_tokenizer test_sparse_gguf test_maxsim; do
               if out=$("$sde" -$cpu -- "build/tests/$t" 2>&1); then
                 echo "PASS  -$cpu  $t: $(echo "$out" | grep -E '[0-9]+ passed' | tail -1)"
+                if msg=$(check "$cpu" "$t" "$out"); then
+                  if [ -n "$msg" ]; then echo "      $msg"; fi
+                else
+                  echo "FAIL  -$cpu  $t: $msg"; failed=1
+                fi
               else
                 echo "FAIL  -$cpu  $t"; echo "$out" | grep -E 'SDE-ERROR|FAIL' | head -5; failed=1
               fi
@@ -283,9 +323,30 @@ jobs:
           # A failing or hung test is reported and counted, not thrown on.
           # Each run gets its own timeout: a hang must not eat the job limit.
           $ErrorActionPreference = "Continue"
+          # Returns $null when the output matches the emulated CPU (or the test
+          # is not checked), else the reason. $script:checked gets the line.
+          function Test-Cpu($cpu, $t, $out) {
+            $script:checked = $null
+            if ($t -eq "test_sparse_gguf") {
+              $line = $out | Where-Object { $_ -like "ggml CPU features:*" } | Select-Object -First 1
+              if (-not $line) { return "no 'ggml CPU features' line" }
+              $want = @{ nhm = @(); snb = @("AVX"); hsw = @("AVX2", "FMA"); skx = @("AVX512"); icl = @("AVX512_VNNI") }[$cpu]
+              $deny = @{ nhm = @("AVX"); snb = @("AVX2"); hsw = @("AVX512"); skx = @("AVX512_VNNI"); icl = @() }[$cpu]
+              $feats = ($line -replace '^[^:]*:', '').Trim() -split '\s+'
+              foreach ($f in $want) { if ($feats -notcontains $f) { return "$line ($f missing)" } }
+              foreach ($f in $deny) { if ($feats -contains $f) { return "$line ($f unexpected)" } }
+            } elseif ($t -eq "test_maxsim") {
+              $line = $out | Where-Object { $_ -like "maxsim: LIBEMBEDDING_MAXSIM_ISA*" } | Select-Object -First 1
+              if (-not $line) { return "no 'maxsim:' line" }
+              $w = if ($cpu -in "skx", "icl") { "yes" } else { "no" }
+              if (-not $line.TrimEnd().EndsWith("AVX-512F: $w")) { return "$line (expected AVX-512F: $w)" }
+            } else { return $null }
+            $script:checked = $line
+            return $null
+          }
           $failed = $false
           foreach ($cpu in "nhm", "snb", "hsw", "skx", "icl") {
-            foreach ($t in "test_similarity", "test_pooling", "test_tokenizer", "test_sparse_gguf") {
+            foreach ($t in "test_similarity", "test_pooling", "test_tokenizer", "test_sparse_gguf", "test_maxsim") {
               Log "start -$cpu $t"
               $p = Start-Process -FilePath $sde -NoNewWindow -PassThru `
                 -ArgumentList "-$cpu", "--", "$bin\$t.exe" `
@@ -301,6 +362,13 @@ jobs:
               if ($p.ExitCode -eq 0) {
                 $sum = $out | Select-String "\d+ passed" | Select-Object -Last 1
                 Write-Host "PASS  -$cpu  ${t}: $sum"
+                $why = Test-Cpu $cpu $t $out
+                if ($why) {
+                  Write-Host "FAIL  -$cpu  ${t}: $why"
+                  $failed = $true
+                } elseif ($script:checked) {
+                  Write-Host "      $($script:checked)"
+                }
               } else {
                 Write-Host "FAIL  -$cpu  $t (exit $($p.ExitCode))"
                 $out | Select-String "SDE-ERROR|FAIL" | Select-Object -First 5 | ForEach-Object { Write-Host "  $_" }
