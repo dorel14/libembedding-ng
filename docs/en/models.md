@@ -163,6 +163,39 @@ for m in libembedding.list_text_models():
 | `nomic-ai/nomic-embed-vision-v1.5` | 768 | Nomic embed vision v1.5 | Apache-2.0 |
 | `Xenova/clip-vit-base-patch32` | 512 | CLIP ViT-B/32 INT8 quantized | MIT |
 
+### Image preprocessing
+
+Each image model follows the recipe of its HuggingFace
+`preprocessor_config.json`, to the pixel:
+
+| Model | Resize | Crop | Mean / std |
+|-------|--------|------|------------|
+| CLIP ViT-B/32 (FP32 and INT8), Unicom B/16 and B/32 | shortest edge to 224, ratio kept | centre 224 | CLIP |
+| ResNet-50 | shortest edge to 256 (224 / `crop_pct` 0.875) | centre 224 | ImageNet |
+| Nomic embed vision v1.5 | exact 224 × 224, ratio not kept | centre 224 | CLIP |
+
+The filter is Pillow's bicubic (`resample: 3`), reproduced exactly; transparency
+is composited on white, as `transformers` does. On PNG files the vectors are
+those of the same ONNX file fed by the `transformers` image processor (cosine
+1.0000). JPEG files keep a small gap from the decoder (stb_image here, libjpeg
+in Pillow): cosine ≥ 0.9997 in FP32, 0.994 on the INT8 CLIP.
+
+A local folder (`create_from_path`) reads its own `preprocessor_config.json`
+(`image_mean`, `image_std`, `size`, `crop_size`, `crop_pct`, `resample`).
+Without that file, or when its recipe cannot be reproduced (non-square resize
+or crop, no crop), it keeps the former recipe: ImageNet mean and std, shortest
+edge to 224, stb filter.
+
+> **Image vectors change after 1.18.0.** Before this fix, every model got the
+> ImageNet normalisation and a filter that differs from Pillow's (cosine 0.81
+> to 0.997 against the reference, depending on model and image). Image indexes
+> built with an earlier version must be rebuilt.
+
+The INT8 CLIP (`Xenova/clip-vit-base-patch32`) quantizes its activations at run
+time (`DynamicQuantizeLinear`): the scale is computed over the whole batch, so
+the same image gets a slightly different vector depending on the batch it is
+in (cosine 0.98 to 0.99 between a batch of 5 and the image alone).
+
 ---
 
 ## GGUF models (llama.cpp backend)

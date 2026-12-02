@@ -188,6 +188,31 @@
   "reranker|jinaai/jina-reranker-v1-turbo-en-quantized|onnx/model_quantized.onnx": {
    "family": "bpe-other",
    "pearson": 1.0
+  },
+  "image|openai/clip-vit-base-patch32|model.onnx": {
+   "family": "image",
+   "min": 0.9997,
+   "mean": 0.9999
+  },
+  "image|microsoft/resnet-50|model.onnx": {
+   "family": "image",
+   "min": 0.9999,
+   "mean": 1.0
+  },
+  "image|open-metric-learning/unicom-vit-b-16|model.onnx": {
+   "family": "image",
+   "min": 1.0,
+   "mean": 1.0
+  },
+  "image|open-metric-learning/unicom-vit-b-32|model.onnx": {
+   "family": "image",
+   "min": 1.0,
+   "mean": 1.0
+  },
+  "image|openai/clip-vit-base-patch32-quantized|onnx/vision_model_int8.onnx": {
+   "family": "image",
+   "min": 0.9937,
+   "mean": 0.9987
   }
  }
 }

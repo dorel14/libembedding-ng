@@ -164,6 +164,41 @@ for m in libembedding.list_text_models():
 | `nomic-ai/nomic-embed-vision-v1.5` | 768 | Nomic embed vision v1.5 | Apache-2.0 |
 | `Xenova/clip-vit-base-patch32` | 512 | CLIP ViT-B/32 INT8 quantifié | MIT |
 
+### Prétraitement des images
+
+Chaque modèle d'image suit la recette de son `preprocessor_config.json`
+HuggingFace, au pixel près :
+
+| Modèle | Redimensionnement | Recadrage | Moyenne / écart type |
+|--------|-------------------|-----------|----------------------|
+| CLIP ViT-B/32 (FP32 et INT8), Unicom B/16 et B/32 | plus petit côté à 224, ratio conservé | centre 224 | CLIP |
+| ResNet-50 | plus petit côté à 256 (224 / `crop_pct` 0,875) | centre 224 | ImageNet |
+| Nomic embed vision v1.5 | 224 × 224 exact, ratio non conservé | centre 224 | CLIP |
+
+Le filtre est le bicubique de Pillow (`resample: 3`), reproduit à l'identique ;
+la transparence est composée sur fond blanc, comme dans `transformers`. Sur des
+PNG, les vecteurs sont ceux du même fichier ONNX alimenté par le processeur
+d'images de `transformers` (cosinus 1,0000). Les JPEG gardent un petit écart dû
+au décodeur (stb_image ici, libjpeg dans Pillow) : cosinus ≥ 0,9997 en FP32,
+0,994 sur le CLIP INT8.
+
+Un dossier local (`create_from_path`) lit son propre `preprocessor_config.json`
+(`image_mean`, `image_std`, `size`, `crop_size`, `crop_pct`, `resample`). Sans
+ce fichier, ou si sa recette n'est pas reproductible (redimensionnement ou
+recadrage non carré, pas de recadrage), il garde l'ancienne recette :
+moyenne et écart type ImageNet, plus petit côté à 224, filtre de stb.
+
+> **Les vecteurs d'image changent après la 1.18.0.** Avant ce correctif, tous
+> les modèles recevaient la normalisation ImageNet et un filtre différent de
+> celui de Pillow (cosinus de 0,81 à 0,997 contre la référence selon le modèle
+> et l'image). Les index d'images construits avec une version antérieure
+> doivent être recalculés.
+
+Le CLIP INT8 (`Xenova/clip-vit-base-patch32`) quantifie ses activations à
+l'exécution (`DynamicQuantizeLinear`) : l'échelle est calculée sur tout le lot,
+donc une même image donne un vecteur un peu différent selon le lot où elle
+passe (cosinus 0,98 à 0,99 entre un lot de 5 et l'image seule).
+
 ---
 
 ## Modèles GGUF (backend llama.cpp)

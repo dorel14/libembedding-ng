@@ -280,6 +280,17 @@ add_executable(test_dynamic_quant_sequential test_dynamic_quant_sequential.cpp)
 target_link_libraries(test_dynamic_quant_sequential PRIVATE libembedding)
 add_test(NAME test_dynamic_quant_sequential COMMAND test_dynamic_quant_sequential)
 
+# Image preprocessing recipes (no network, no model): per-model spec table,
+# HF resize/crop arithmetic, preprocessor_config.json parsing, and the
+# Pillow-exact resampler against pixels produced by Pillow. cjson is linked
+# directly: the config parser is an internal header the DLL keeps private.
+if(NOT LIBEMBEDDING_NO_IMAGE)
+    add_executable(test_image_preprocess test_image_preprocess.cpp)
+    target_link_libraries(test_image_preprocess PRIVATE libembedding cjson)
+    add_test(NAME test_image_preprocess COMMAND test_image_preprocess)
+    list(APPEND LEMBED_UNIT_TEST_TARGETS test_image_preprocess)
+endif()
+
 add_dependencies(lembed_unit_tests ${LEMBED_UNIT_TEST_TARGETS})
 
 # On Windows, copy runtime DLLs (onnxruntime, libcurl) next to test executables

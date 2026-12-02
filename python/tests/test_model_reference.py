@@ -109,18 +109,53 @@ def test_reranker_matches_reference(key):
     assert res["pearson_vs_logit"] >= BASELINES[key]["pearson"] - SLACK
 
 
+# Registry entries libembedding cannot run yet, so no baseline can be measured.
+KNOWN_UNMEASURABLE = {
+    # The ONNX output is last_hidden_state (batch, 197, 768): embed_* fails with
+    # "Image model output size does not match the configured dimension".
+    "image|nomic-ai/nomic-embed-vision-v1.5|onnx/model.onnx",
+}
+IMAGE_FLOOR = 0.999  # lossless fixtures: preprocessing follows the HF recipe
+BATCH_FLOOR = 0.9999  # batched vs one image per call, static graphs
+
+
+@pytest.mark.parametrize("key", _keys("image"))
+def test_image_matches_reference(key):
+    """Each image model against the PIL reference of its HF processor.
+
+    The PNG fixtures must match (min cosine >= 0.999); the JPEG fixture adds
+    the decoder difference (stb_image vs libjpeg) and is held to the baseline.
+    A dynamic INT8 graph is batch-dependent, so the batch check is skipped
+    for it.
+    """
+    if not ref.have_image_reference_deps():
+        pytest.skip("onnxruntime and Pillow are required for the image reference")
+    _, name, model_file = key.split("|")
+    idx, info = _entry("image", name, model_file)
+    directory = _cached("image", idx, info)
+    res = ref.measure_image(idx, info, directory, ref.fixture_images())
+    assert res["lossless"]["min"] >= IMAGE_FLOOR, f"{name}: {res['per_image']}"
+    assert res["files_vs_bytes_min"] >= 0.99999, "embed_files and embed_bytes differ"
+    if not res["dynamic_quant"]:
+        assert res["batch_vs_single_min"] >= BATCH_FLOOR, "batch != single"
+    base = BASELINES[key]
+    assert res["all"]["min"] >= base["min"] - SLACK
+    assert res["all"]["mean"] >= base["mean"] - SLACK
+
+
 def test_cached_models_have_a_baseline():
     """A cached model with no baseline has never been validated."""
     missing = []
-    for kind in ("text", "sparse", "reranker"):
+    for kind in ("text", "sparse", "reranker", "image"):
         for idx, info in ref.registry_entries(kind):
             if info.model_file.endswith(".gguf") or info.download_size_mb > MAX_MB:
                 continue
             directory = ref.model_dir(kind, idx)
             if directory is None or not (directory / info.model_file).is_file():
                 continue
-            if f"{kind}|{info.model_name}|{info.model_file}" not in BASELINES:
-                missing.append(f"{kind}|{info.model_name}|{info.model_file}")
+            key = f"{kind}|{info.model_name}|{info.model_file}"
+            if key not in BASELINES and key not in KNOWN_UNMEASURABLE:
+                missing.append(key)
     assert not missing, (
         "cached but never validated; run python/tests/model_reference.py --json "
         f"then --baselines: {missing}"
