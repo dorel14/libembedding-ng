@@ -175,8 +175,13 @@ inline void llama_truncate_tokens(const struct llama_vocab* vocab,
  * n_seq_max is fixed at context creation.
  * Values come from a sweep on MiniLM Q8_0 (i7-1065G7, mixed corpus): 8
  * sequences / 256 tokens per encode gave the best throughput; 512 tokens cost
- * +35 MB RSS for no further gain, 128 tokens lost about 7 %. */
-inline int llama_pack_seqs()   { return 8; }
+ * +35 MB RSS for no further gain, 128 tokens lost about 7 %.
+ * Sequence cap re-swept 2026-12-01 (8 vs 16, 10 interleaved rounds, 4 threads,
+ * batch 32, MiniLM and bge-small Q8_0): on short texts (~13 tokens, 1000
+ * customer lines) 16 gave +5.0 % and +6.8 % docs/s for +2 MB RSS, because the
+ * 8-sequence cap was hit at about 100 tokens, well under the 256-token cap.
+ * On ~130-token texts the token cap binds first, so 8 and 16 are identical. */
+inline int llama_pack_seqs()   { return 16; }
 inline int llama_pack_tokens() { return 256; }
 
 /* Splits the non-empty token lists into consecutive groups of at most
