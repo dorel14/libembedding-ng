@@ -526,9 +526,10 @@ public:
         /* Added tokens (for [CLS], [SEP], [PAD], [UNK], etc.) */
         cJSON* added = cJSON_GetObjectItem(root, "added_tokens");
         if (added && cJSON_IsArray(added)) {
-            int n = cJSON_GetArraySize(added);
-            for (int i = 0; i < n; i++) {
-                cJSON* at = cJSON_GetArrayItem(added, i);
+            /* One walk of the list (cJSON_GetArrayItem in a loop is quadratic,
+             * see the merges above); some tokenizers declare thousands. */
+            cJSON* at = nullptr;
+            cJSON_ArrayForEach(at, added) {
                 cJSON* content = cJSON_GetObjectItem(at, "content");
                 cJSON* id = cJSON_GetObjectItem(at, "id");
                 if (content && content->valuestring && id && cJSON_IsNumber(id)) {
@@ -1474,8 +1475,8 @@ private:
         bl_added_.clear();
         cJSON* added = cJSON_GetObjectItem(root, "added_tokens");
         if (added && cJSON_IsArray(added)) {
-            for (int i = 0; i < cJSON_GetArraySize(added); i++) {
-                cJSON* at = cJSON_GetArrayItem(added, i);
+            cJSON* at = nullptr;
+            cJSON_ArrayForEach(at, added) {  /* linear walk, see load_from_blob */
                 cJSON* content = cJSON_GetObjectItem(at, "content");
                 cJSON* id = cJSON_GetObjectItem(at, "id");
                 cJSON* special = cJSON_GetObjectItem(at, "special");
