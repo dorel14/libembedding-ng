@@ -398,13 +398,20 @@ public:
             if (type_ == BPE) {
                 cJSON* merges = cJSON_GetObjectItem(model, "merges");
                 if (merges && cJSON_IsArray(merges)) {
-                    int n = cJSON_GetArraySize(merges);
-                    for (int i = 0; i < n; i++) {
-                        cJSON* m = cJSON_GetArrayItem(merges, i);
-                        if (m && m->valuestring) {
+                    /* Walk the list once: a cJSON array is a linked list, so
+                     * cJSON_GetArrayItem(merges, i) in a loop is quadratic
+                     * (about 8e8 hops and 5 s for the 39k merges of jina v1). */
+                    const size_t n = (size_t)cJSON_GetArraySize(merges);
+                    bpe_merges_.reserve(n);
+                    bpe_ranks_.reserve(n);
+                    int i = 0;
+                    cJSON* m = nullptr;
+                    cJSON_ArrayForEach(m, merges) {
+                        if (m->valuestring) {
                             bpe_merges_.push_back(m->valuestring);
                             bpe_ranks_[m->valuestring] = i;
                         }
+                        i++;
                     }
                 }
             }
