@@ -186,7 +186,7 @@ Without that file, or when its recipe cannot be reproduced (non-square resize
 or crop, no crop), it keeps the former recipe: ImageNet mean and std, shortest
 edge to 224, stb filter.
 
-> **Image vectors change after 1.18.0.** Before this fix, every model got the
+> **Breaking change in 2.0.0: image vectors change.** Up to 1.18.x, every model got the
 > ImageNet normalisation and a filter that differs from Pillow's (cosine 0.81
 > to 0.997 against the reference, depending on model and image). Image indexes
 > built with an earlier version must be rebuilt.
