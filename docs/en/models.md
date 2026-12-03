@@ -193,8 +193,13 @@ edge to 224, stb filter.
 
 The INT8 CLIP (`Xenova/clip-vit-base-patch32`) quantizes its activations at run
 time (`DynamicQuantizeLinear`): the scale is computed over the whole batch, so
-the same image gets a slightly different vector depending on the batch it is
-in (cosine 0.98 to 0.99 between a batch of 5 and the image alone).
+batching it would make an image's vector depend on its neighbours (cosine 0.98
+to 0.99 between a batch of 5 and the image alone). Since 2.0.0 such a model runs
+one image per ONNX call, whatever the batch size, and is labelled `dynamic`.
+
+nomic-embed-vision-v1.5 returns its unpooled hidden states; the library keeps the
+first (CLS) token of each image, as the model card does. It runs since 2.0.0
+(cosine ≥ 0.99995 against the reference).
 
 ---
 

@@ -351,7 +351,7 @@ lembed_status_t lembed_text_embedding_create_from_path(
         if (ps != LEMBED_OK) return ps;
     }
     try {
-        std::string onnx_path = std::string(dir_path) + "/model.onnx";
+        std::string onnx_path = lembed::detail::local_onnx_model_path(dir_path);
         std::string onnx_data = lembed::detail::read_file_to_string(onnx_path);
         std::string tok_path = std::string(dir_path) + "/tokenizer.json";
         std::string tok_data = lembed::detail::read_file_to_string(tok_path);

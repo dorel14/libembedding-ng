@@ -213,6 +213,11 @@
    "family": "image",
    "min": 0.9937,
    "mean": 0.9987
+  },
+  "image|nomic-ai/nomic-embed-vision-v1.5|onnx/model.onnx": {
+   "family": "image",
+   "min": 0.9999,
+   "mean": 0.9999
   }
  }
 }

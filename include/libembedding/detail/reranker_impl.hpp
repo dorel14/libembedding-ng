@@ -343,7 +343,7 @@ lembed_status_t lembed_reranker_create_from_path(
 
     try {
         std::string onnx_data = lembed::detail::read_file_to_string(
-            std::string(path) + "/model.onnx");
+            lembed::detail::local_onnx_model_path(path));
         std::string tok_data = lembed::detail::read_file_to_string(
             std::string(path) + "/tokenizer.json");
 

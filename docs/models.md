@@ -196,8 +196,14 @@ moyenne et écart type ImageNet, plus petit côté à 224, filtre de stb.
 
 Le CLIP INT8 (`Xenova/clip-vit-base-patch32`) quantifie ses activations à
 l'exécution (`DynamicQuantizeLinear`) : l'échelle est calculée sur tout le lot,
-donc une même image donne un vecteur un peu différent selon le lot où elle
-passe (cosinus 0,98 à 0,99 entre un lot de 5 et l'image seule).
+donc le traiter par lots rendrait le vecteur d'une image dépendant de ses
+voisines (cosinus 0,98 à 0,99 entre un lot de 5 et l'image seule). Depuis la
+2.0.0, un tel modèle passe une image par appel ONNX, quelle que soit la taille
+de lot, et il est étiqueté `dynamic`.
+
+nomic-embed-vision-v1.5 renvoie ses états cachés non poolés ; la bibliothèque
+garde le premier token (CLS) de chaque image, comme la carte du modèle. Il
+fonctionne depuis la 2.0.0 (cosinus ≥ 0,99995 contre la référence).
 
 ---
 

@@ -75,6 +75,18 @@ inline bool file_exists(const std::string& path) {
     return exists && regular;
 }
 
+/* ONNX file of a local model folder: model.onnx at the root, else
+ * onnx/model.onnx, the layout of the HuggingFace repos and of the library
+ * cache. Returns the root path when neither exists, so the load error names
+ * the expected file. */
+inline std::string local_onnx_model_path(const std::string& dir) {
+    std::string root = dir + "/model.onnx";
+    if (file_exists(root)) return root;
+    std::string sub = dir + "/onnx/model.onnx";
+    if (file_exists(sub)) return sub;
+    return root;
+}
+
 /* Read an entire file into a string. Throws std::runtime_error on failure. */
 inline std::string read_file_to_string(const std::string& path) {
     FILE* f = fopen(path.c_str(), "rb");

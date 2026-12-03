@@ -328,7 +328,7 @@ lembed_status_t lembed_sparse_text_embedding_create_from_path(
     try {
         /* Read files from directory */
         std::string onnx_data = lembed::detail::read_file_to_string(
-            std::string(dir_path) + "/model.onnx");
+            lembed::detail::local_onnx_model_path(dir_path));
         std::string tok_data = lembed::detail::read_file_to_string(
             std::string(dir_path) + "/tokenizer.json");
 
