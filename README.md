@@ -846,7 +846,9 @@ Use `lembed_text_options_default_v2()` / `lembed_reranker_options_default_v2()` 
 
 ### Local Model Loading (`create_from_path`)
 
-Load models from a local directory containing `model.onnx` + `tokenizer.json`:
+Load models from a local directory containing `model.onnx` + `tokenizer.json`.
+The ONNX file may sit at the root of the directory or in an `onnx/` subfolder,
+as in HuggingFace repos and the library cache (text, sparse, reranker, image):
 
 ```c
 #include <libembedding/text_embedding.h>
@@ -856,7 +858,8 @@ opts.dim = 384;
 opts.pooling = LEMBED_POOLING_MEAN;
 
 lembed_text_embedding_t* embedder = NULL;
-/* dir_path must contain model.onnx, tokenizer.json, and optionally config.json */
+/* dir_path must contain model.onnx (or onnx/model.onnx), tokenizer.json,
+ * and optionally config.json */
 lembed_status_t s = lembed_text_embedding_create_from_path(
     "/path/to/model_dir", &opts, &embedder);
 
@@ -1530,7 +1533,7 @@ Based on comprehensive benchmarks (Intel i7-1065G7, Windows 11):
 
 - **Python bindings add ~13% overhead** compared to native C++ (4.4ms vs 3.9ms single-text)
 - **Request-level parallelism** (multiple ONNX sessions) significantly outperforms ORT intra-op threading on small Transformers
-- **Dynamic INT8 quantized models** may produce embeddings that vary slightly with batch composition (cosine ≈ 0.984 vs FP32 baseline)
+- **Dynamic INT8 quantized models** (`DynamicQuantizeLinear` in the graph) compute their int8 scale over the whole batch, so batching them would make a vector depend on its neighbours (cosine down to 0.970). They run one input per ONNX call instead: texts and reranker pairs since 1.17, images since 2.0
 - **ONNX Runtime memory** stabilizes after warmup (~70 MB) with no observable growth
 - **Throughput is strongly dependent on input length** - always interpret docs/s together with token counts
 

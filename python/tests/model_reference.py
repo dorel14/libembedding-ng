@@ -389,7 +389,10 @@ class ImageReference:
         self.input = next((n for n in ("pixel_values", "input") if n in names), names[0])
 
     def embed(self, pixels: np.ndarray) -> np.ndarray:
-        out = self.sess.run(None, {self.input: pixels})[0].reshape(-1).astype(np.float64)
+        out = self.sess.run(None, {self.input: pixels})[0]
+        if out.ndim == 3:  # unpooled last_hidden_state (nomic-vision): CLS token
+            out = out[:, 0]
+        out = out.reshape(-1).astype(np.float64)
         n = np.linalg.norm(out)
         return (out / n) if n > 0 else out
 

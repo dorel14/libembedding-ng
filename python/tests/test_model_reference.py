@@ -110,13 +110,9 @@ def test_reranker_matches_reference(key):
 
 
 # Registry entries libembedding cannot run yet, so no baseline can be measured.
-KNOWN_UNMEASURABLE = {
-    # The ONNX output is last_hidden_state (batch, 197, 768): embed_* fails with
-    # "Image model output size does not match the configured dimension".
-    "image|nomic-ai/nomic-embed-vision-v1.5|onnx/model.onnx",
-}
+KNOWN_UNMEASURABLE: set[str] = set()
 IMAGE_FLOOR = 0.999  # lossless fixtures: preprocessing follows the HF recipe
-BATCH_FLOOR = 0.9999  # batched vs one image per call, static graphs
+BATCH_FLOOR = 0.9999  # batched vs one image per call
 
 
 @pytest.mark.parametrize("key", _keys("image"))
@@ -125,8 +121,8 @@ def test_image_matches_reference(key):
 
     The PNG fixtures must match (min cosine >= 0.999); the JPEG fixture adds
     the decoder difference (stb_image vs libjpeg) and is held to the baseline.
-    A dynamic INT8 graph is batch-dependent, so the batch check is skipped
-    for it.
+    A batch must give the same vectors as one image per call: a dynamic INT8
+    graph is batch-dependent, so the library runs it one image per ONNX call.
     """
     if not ref.have_image_reference_deps():
         pytest.skip("onnxruntime and Pillow are required for the image reference")
@@ -136,8 +132,7 @@ def test_image_matches_reference(key):
     res = ref.measure_image(idx, info, directory, ref.fixture_images())
     assert res["lossless"]["min"] >= IMAGE_FLOOR, f"{name}: {res['per_image']}"
     assert res["files_vs_bytes_min"] >= 0.99999, "embed_files and embed_bytes differ"
-    if not res["dynamic_quant"]:
-        assert res["batch_vs_single_min"] >= BATCH_FLOOR, "batch != single"
+    assert res["batch_vs_single_min"] >= BATCH_FLOOR, "batch != single"
     base = BASELINES[key]
     assert res["all"]["min"] >= base["min"] - SLACK
     assert res["all"]["mean"] >= base["mean"] - SLACK
