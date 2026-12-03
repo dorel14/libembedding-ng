@@ -25,6 +25,11 @@ QWEN3_RERANKER_GGUF = (
     / "models--sinjab-Qwen3-Reranker-0.6B-Q4_K_M-GGUF"
     / "Qwen3-Reranker-0.6B-Q4_K_M.gguf"
 )
+JINA_RERANKER_GGUF = (
+    CACHE_DIR
+    / "models--sinjab-jina-reranker-v1-turbo-en-Q8_0-GGUF"
+    / "jina-reranker-v1-turbo-en-Q8_0.gguf"
+)
 GGUF_DIR = CACHE_DIR / "gguf"
 ENCODER_GGUF = GGUF_DIR / "all-MiniLM-L6-v2-Q4_K_M.gguf"
 DECODER_GGUF = GGUF_DIR / "qwen3-emb" / "Qwen3-Embedding-0.6B-Q8_0.gguf"
@@ -92,3 +97,14 @@ def test_causal_gguf_reranker_is_refused():
     with pytest.raises(UnsupportedError) as info:
         Reranker(str(QWEN3_RERANKER_GGUF), offline=True, show_download_progress=False)
     assert "decoder-only" in str(info.value)
+
+
+@pytest.mark.skipif(
+    not JINA_RERANKER_GGUF.is_file(), reason="jina-reranker-v1-turbo GGUF not in local cache"
+)
+def test_two_segment_gguf_reranker_is_refused():
+    """llama.cpp hardcodes BERT token type 0, so a cross-encoder trained with
+    two segments (jina v1 turbo) scored pairs at Pearson 0.78 against ONNX."""
+    with pytest.raises(UnsupportedError) as info:
+        Reranker(str(JINA_RERANKER_GGUF), offline=True, show_download_progress=False)
+    assert "two token types" in str(info.value)
