@@ -13,7 +13,8 @@
  *
  * Cache part (offline, skipped when the model is not already cached, never
  * downloads): bge-small-en-v1.5 (ONNX), the Snowflake-XS GGUF (llama.cpp) and
- * the Jina reranker GGUF (llama.cpp) report the runtime that serves them.
+ * the bge-reranker-base GGUF (llama.cpp) report the runtime that serves them;
+ * the jina v1 reranker GGUF (two token types) is refused.
  *
  * Auteur: David Orel
  * Version: 1.14.0
@@ -300,7 +301,9 @@ static void test_cached_gguf_text() {
     lembed_text_embedding_free(ctx);
 }
 
-static void test_cached_gguf_reranker() {
+/* The jina v1 GGUF needs two token types, which llama.cpp cannot pass: it is
+ * refused with LEMBED_ERROR_UNSUPPORTED instead of scoring pairs wrongly. */
+static void test_cached_two_segment_gguf_reranker_refused() {
     const lembed_gguf_model_info_t* info = lembed_find_gguf_model("Jina-Reranker-v1-Turbo-En");
     ASSERT(info != nullptr, "Jina reranker is in the GGUF registry");
     if (!info) return;
@@ -315,8 +318,30 @@ static void test_cached_gguf_reranker() {
     lembed_reranker_t* ctx = nullptr;
     lembed_status_t s = lembed_reranker_create_from_path(path, &opts, &ctx);
     lembed_free_string(path);
+    ASSERT(s == LEMBED_ERROR_UNSUPPORTED, "two-token-type Jina reranker GGUF is refused");
+    const char* err = lembed_last_error();
+    ASSERT(err && std::strstr(err, "two token types"), "refusal names the token-type limit");
+    if (ctx) lembed_reranker_free(ctx);
+}
+
+static void test_cached_gguf_reranker() {
+    /* bge-reranker-base: a single token type, so llama.cpp serves it. */
+    const lembed_gguf_model_info_t* info = lembed_find_gguf_model("BGE-Reranker-Base");
+    ASSERT(info != nullptr, "BGE reranker is in the GGUF registry");
+    if (!info) return;
+    char* path = nullptr;
+    if (lembed_resolve_gguf_path(info->gguf_url, nullptr, 1, &path) != LEMBED_OK || !path) {
+        printf("SKIP: BGE reranker GGUF not cached\n");
+        return;
+    }
+    lembed_reranker_options_t opts = lembed_reranker_options_default();
+    opts.offline = 1;
+    opts.show_download_progress = 0;
+    lembed_reranker_t* ctx = nullptr;
+    lembed_status_t s = lembed_reranker_create_from_path(path, &opts, &ctx);
+    lembed_free_string(path);
     if (s != LEMBED_OK) fprintf(stderr, "  reranker load: %d %s\n", (int)s, lembed_last_error());
-    ASSERT(s == LEMBED_OK, "cached Jina reranker GGUF loads");
+    ASSERT(s == LEMBED_OK, "cached BGE reranker GGUF loads");
     if (s != LEMBED_OK) return;
     ASSERT(streq(lembed_reranker_backend_name(ctx), "llama.cpp"),
            "GGUF reranker reports llama.cpp");
@@ -410,6 +435,7 @@ int main(void) {
     test_cached_gguf_text();
     printf("stage: cached GGUF reranker\n");
     test_cached_gguf_reranker();
+    test_cached_two_segment_gguf_reranker_refused();
 
     printf("stage: GGUF lookup\n");
     test_gguf_lookup_rerankers();

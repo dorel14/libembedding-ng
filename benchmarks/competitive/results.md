@@ -43,7 +43,8 @@ Reading:
   in the competitors' batches; not profiled.
 - Memory: 308 MB against 716 MB for jina; about equal for bge (the FP32 weights dominate).
 - Load time: libembedding takes 6.4 s to load jina against 1.2 s for FastEmbed on the same
-  file (3.3 s against 4.0 s for bge). Open point, to profile.
+  file (3.3 s against 4.0 s for bge). Cause found afterwards: the BPE merges of the
+  tokenizer were read in quadratic time. Fixed in #165: jina now loads in 0.40 s.
 - SentenceTransformers cannot load jina-reranker-v1-turbo-en: its remote code imports
   `transformers.onnx`, removed in transformers 5.x. FastEmbed is the reference there.
 
@@ -51,7 +52,10 @@ Fidelity of raw scores (same pairs): libembedding ONNX against FastEmbed (jina) 
 SentenceTransformers (bge): Pearson 1.00000, identical order for every query, max abs diff
 0.0 (jina) and 9.5e-6 (bge). The GGUF rows use other files and quantizations: bge Q4_K_M
 gives Pearson 0.989 with the same top-1 everywhere, but jina Q8_0 gives only 0.781 (top-1
-agreement 0.60), far below what Q8_0 should give. That gap is under investigation (T25).
+agreement 0.60), far below what Q8_0 should give. Cause: jina-reranker-v1-turbo was
+trained with two token types (query and document segments), and llama.cpp's BERT graph
+gives every token type 0. The library now refuses such GGUF rerankers rather than return
+wrong scores; bge rerankers have a single token type and are not affected.
 
 ## Update 2026-11-29: disturbed cells, FP16 and GGUF rows remeasured (E10)
 

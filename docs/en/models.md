@@ -221,7 +221,7 @@ the llama.cpp backend. The registry below (`lembed_list_gguf_models()`, source:
 | `BGE-Reranker-Base` (reranker) | `BAAI/bge-reranker-base` | `sinjab/bge-reranker-base-Q4_K_M-GGUF` | Q4_K_M | — | ~219 MB | MIT (conversion tagged Apache-2.0) |
 | `BGE-Reranker-Large` (reranker) | `BAAI/bge-reranker-large` | `sinjab/bge-reranker-large-Q4_K_M-GGUF` | Q4_K_M | — | ~407 MB | MIT (conversion tagged Apache-2.0) |
 | `Qwen3-Reranker-0.6B` (reranker) | `Qwen/Qwen3-Reranker-0.6B` | `sinjab/Qwen3-Reranker-0.6B-Q4_K_M-GGUF` | Q4_K_M | — | ~396 MB | Apache-2.0 — **not supported yet** (decoder-only, `LEMBED_ERROR_UNSUPPORTED` at create), planned for 1.17 |
-| `Jina-Reranker-v1-Turbo-En` (reranker) | `jinaai/jina-reranker-v1-turbo-en` | `sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF` | Q8_0 | — | ~36 MB | Apache-2.0 |
+| `Jina-Reranker-v1-Turbo-En` (reranker) | `jinaai/jina-reranker-v1-turbo-en` | `sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF` | Q8_0 | — | ~36 MB | Apache-2.0 — **refused** (`LEMBED_ERROR_UNSUPPORTED` at create): the model needs two token types (query and document segments) and llama.cpp gives every token type 0, so its scores were wrong (Pearson 0.78 against ONNX). Use the ONNX model. |
 
 Any other GGUF file can still be loaded by path; the registry only records files that were checked.
 

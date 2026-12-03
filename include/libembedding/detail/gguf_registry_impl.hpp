@@ -100,11 +100,16 @@ static const lembed_gguf_model_info_t lembed__gguf_models[] = {
       "Qwen3 reranker GGUF (Q4_K_M), ~396 MB, modern architecture",
       0, 600, 396, 0.0f, 4 },
 
-    /* edge: Jina-Reranker-v1-Turbo-En — tiny edge reranker GGUF */
+    /* edge: Jina-Reranker-v1-Turbo-En — tiny edge reranker GGUF. Kept listed,
+     * but loading it is refused (llama_require_single_segment_reranker): the
+     * model needs two token types and llama.cpp hardcodes type 0, so its
+     * scores were wrong (Pearson 0.78 against ONNX). An AUTO fallback to it
+     * reports the missing ONNX model with that reason. */
     { "Jina-Reranker-v1-Turbo-En",
       "https://huggingface.co/sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF/resolve/main/jina-reranker-v1-turbo-en-Q8_0.gguf",
       "jinaai/jina-reranker-v1-turbo-en",
-      "Edge tiny reranker GGUF (Q8_0), ~36 MB, 6-layer JinaBERT, 8192 ctx",
+      "Edge tiny reranker GGUF (Q8_0), ~36 MB, 6-layer JinaBERT; not usable: "
+      "needs two token types, which llama.cpp cannot pass",
       0, 38, 36, 0.0f, 4 },
 };
 
