@@ -10,8 +10,9 @@ writes the exact cache layout the C++ tests look up offline:
 
 - test_text_max_length, parts B and C: all-MiniLM-L6-v2 (ONNX);
 - test_backend_introspection, cache part: bge-small-en-v1.5 (ONNX, also the
-  default text model), Snowflake-XS-Q4 (GGUF) and the Jina reranker v1 turbo
-  (GGUF);
+  default text model), Snowflake-XS-Q4 (GGUF), the bge-reranker-base GGUF
+  (served by llama.cpp) and the Jina reranker v1 turbo GGUF (checked to be
+  refused: it needs two token types);
 - test_multivector_fidelity: answerai-colbert-small-v1. The 1.16 wheel has no
   multivector downloader, so its three files are fetched straight from
   Hugging Face into the directory the test reads.
@@ -42,6 +43,10 @@ _GGUF = (
     (
         "ChristianAzinn/snowflake-arctic-embed-xs-gguf",
         "snowflake-arctic-embed-xs--Q4_K_M.GGUF",
+    ),
+    (
+        "sinjab/bge-reranker-base-Q4_K_M-GGUF",
+        "bge-reranker-base-Q4_K_M.gguf",
     ),
     (
         "sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF",
