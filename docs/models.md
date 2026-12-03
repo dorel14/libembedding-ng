@@ -188,7 +188,7 @@ ce fichier, ou si sa recette n'est pas reproductible (redimensionnement ou
 recadrage non carré, pas de recadrage), il garde l'ancienne recette :
 moyenne et écart type ImageNet, plus petit côté à 224, filtre de stb.
 
-> **Les vecteurs d'image changent après la 1.18.0.** Avant ce correctif, tous
+> **Rupture en 2.0.0 : les vecteurs d'image changent.** Jusqu'à la 1.18.x, tous
 > les modèles recevaient la normalisation ImageNet et un filtre différent de
 > celui de Pillow (cosinus de 0,81 à 0,997 contre la référence selon le modèle
 > et l'image). Les index d'images construits avec une version antérieure
