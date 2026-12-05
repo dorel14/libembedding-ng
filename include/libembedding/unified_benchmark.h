@@ -5,7 +5,7 @@
  * Same corpus, same metrics, same protocol for both backends.
  *
  * Auteur: David Orel
- * Version: 1.18.0
+ * Version: 2.0.0
  *
  * SPDX-License-Identifier: MIT
  */

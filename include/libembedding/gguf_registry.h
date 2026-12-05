@@ -7,7 +7,7 @@
  * dimensions, quality scores, and recommended use cases.
  *
  * Auteur: David Orel
- * Version: 1.18.0
+ * Version: 2.0.0
  *
  * SPDX-License-Identifier: MIT
  */
