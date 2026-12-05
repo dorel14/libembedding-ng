@@ -116,6 +116,42 @@ python benchmarks/quantization/bench_quality.py --models BAAI/bge-small-en-v1.5 
 
 Le script écrit `quality_results.json` et `quality_results.md` dans `benchmarks/quantization/` (option `--out`), avec les métadonnées de la machine.
 
+## Qualité des rerankers (BEIR SciFact et NFCorpus)
+
+Même question pour les rerankers : qu'apporte le reranking par rapport au premier étage, et que coûtent les fichiers GGUF et INT8 ? Premier étage : `BAAI/bge-small-en-v1.5` FP32 via libembedding, similarité cosinus exhaustive ; chaque reranker réordonne ensuite les mêmes candidats. Aucune mesure de temps dans ce tableau.
+
+Noter 100 candidats par requête avec un cross-encoder de taille base prend des heures par modèle et par jeu de données sur un CPU de portable : chaque reranker réordonne donc les **20 premiers** candidats, et bge-reranker-v2-m3 (568 M de paramètres) les **10 premiers** seulement. Avec 10 candidats, le Recall@10 ne peut pas bouger : seul l'ordre à l'intérieur du top 10 change.
+
+| Reranker | Format | Précision | Candidats | SciFact nDCG@10 | SciFact MRR@10 | SciFact Recall@10 | NFCorpus nDCG@10 | NFCorpus MRR@10 | NFCorpus Recall@10 |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| premier étage seul (bge-small-en-v1.5) | ONNX | FP32 | | 0,7127 | 0,6822 | 0,8362 | 0,3438 | 0,5300 | 0,1620 |
+| bge-reranker-base | ONNX | FP32 | 20 | 0,7218 | 0,6918 | 0,8346 | 0,3335 | 0,5429 | 0,1591 |
+| bge-reranker-base | GGUF | Q4_K_M | 20 | 0,7070 | 0,6709 | 0,8354 | 0,3336 | 0,5444 | 0,1586 |
+| jina-reranker-v1-turbo-en | ONNX | FP32 | 20 | 0,7329 | 0,7089 | 0,8340 | 0,3577 | 0,5746 | 0,1668 |
+| jina-reranker-v1-turbo-en | ONNX | INT8 dynamique | 20 | 0,7320 | 0,7065 | 0,8373 | 0,3587 | 0,5789 | 0,1687 |
+| bge-reranker-v2-m3 | GGUF | Q4_K_M | 10 | 0,7341 | 0,7079 | 0,8362 | 0,3453 | 0,5393 | 0,1620 |
+| Qwen3-Reranker-0.6B | GGUF | Q4_K_M | | non pris en charge | | | | | |
+
+Ce que dit le tableau :
+
+- **Avec un bon premier étage, le gain est faible.** bge-small-en-v1.5 est déjà fort sur SciFact : jina v1 et bge-reranker-v2-m3 ajoutent environ 2 points de nDCG, bge-reranker-base 1 point. Sur NFCorpus, bge-reranker-base baisse le nDCG@10 d'un point tout en montant le MRR@10, jina v1 monte les deux, et bge-reranker-v2-m3 sur son top 10 reste au niveau du premier étage.
+- **ONNX FP32 égale PyTorch.** bge-reranker-base en ONNX contre le `CrossEncoder` de sentence-transformers sur les mêmes candidats SciFact : Spearman 1,0000 par requête, même nDCG@10 (0,7218). jina v1 n'a pas de ligne PyTorch : son code distant ne se charge plus avec la version de `transformers` installée.
+- **Le fichier GGUF Q4_K_M de bge-reranker-base perd un peu de fidélité de classement.** Spearman contre le modèle ONNX FP32 : 0,972 (SciFact) et 0,951 (NFCorpus). Sur SciFact cela coûte 1,5 point de nDCG et le place sous le premier étage ; sur NFCorpus les deux formats finissent à égalité.
+- **jina v1 INT8 dynamique garde le classement.** Spearman 0,991 et 0,985 contre FP32, nDCG@10 à 0,001 près.
+- **Qwen3-Reranker-0.6B est refusé** (`LEMBED_ERROR_UNSUPPORTED`) : c'est un modèle décodeur seul, et le chemin reranker llama.cpp ne sert que des encodeurs.
+
+Mesuré sur un i7-1065G7 (ONNX Runtime 1.31.0, llama.cpp v1.0.0), une seule exécution : un écart de l'ordre de 0,005 sur environ 300 requêtes n'est pas significatif.
+
+Reproduire (les jeux de données sont des dossiers BEIR, voir l'en-tête du script) :
+
+```powershell
+python benchmarks/reranking/bench_rerank_beir.py `
+    --cap onnx-jina-v1=20 onnx-jina-v1-int8=20 onnx-bge-base=20 gguf-bge-base=20 gguf-bge-v2-m3=10 `
+    --torch --torch-cap 20 --torch-datasets scifact
+```
+
+Le script écrit `results_beir.json` et `results_beir.md` dans `benchmarks/reranking/`, avec les métadonnées de la machine. Les scores sont mis en cache par requête (`--cache-dir`), donc une exécution interrompue reprend où elle s'était arrêtée.
+
 ## Mesurer
 
 Une quantification plus petite n'est pas forcément plus rapide : cela dépend du CPU, du modèle, du batch et de la longueur des séquences. Avant de choisir :
