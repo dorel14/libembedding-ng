@@ -115,6 +115,42 @@ python benchmarks/quantization/bench_quality.py --models BAAI/bge-small-en-v1.5 
 
 The script writes `quality_results.json` and `quality_results.md` to `benchmarks/quantization/` (option `--out`), with machine metadata.
 
+## Reranker quality (BEIR SciFact and NFCorpus)
+
+Same question for the rerankers: what does reranking bring over the first stage, and what do the GGUF and INT8 files cost? First stage: `BAAI/bge-small-en-v1.5` FP32 through libembedding, brute-force cosine; every reranker then reorders the same candidates. No timing in this table.
+
+Scoring 100 candidates per query with a base-size cross-encoder takes hours per model and dataset on a laptop CPU, so each reranker reorders the **top 20** candidates, and bge-reranker-v2-m3 (568M parameters) the **top 10** only. With 10 candidates, Recall@10 cannot move: only the order inside the top 10 changes.
+
+| Reranker | Format | Precision | Candidates | SciFact nDCG@10 | SciFact MRR@10 | SciFact Recall@10 | NFCorpus nDCG@10 | NFCorpus MRR@10 | NFCorpus Recall@10 |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| first stage only (bge-small-en-v1.5) | ONNX | FP32 | | 0.7127 | 0.6822 | 0.8362 | 0.3438 | 0.5300 | 0.1620 |
+| bge-reranker-base | ONNX | FP32 | 20 | 0.7218 | 0.6918 | 0.8346 | 0.3335 | 0.5429 | 0.1591 |
+| bge-reranker-base | GGUF | Q4_K_M | 20 | 0.7070 | 0.6709 | 0.8354 | 0.3336 | 0.5444 | 0.1586 |
+| jina-reranker-v1-turbo-en | ONNX | FP32 | 20 | 0.7329 | 0.7089 | 0.8340 | 0.3577 | 0.5746 | 0.1668 |
+| jina-reranker-v1-turbo-en | ONNX | INT8 dynamic | 20 | 0.7320 | 0.7065 | 0.8373 | 0.3587 | 0.5789 | 0.1687 |
+| bge-reranker-v2-m3 | GGUF | Q4_K_M | 10 | 0.7341 | 0.7079 | 0.8362 | 0.3453 | 0.5393 | 0.1620 |
+| Qwen3-Reranker-0.6B | GGUF | Q4_K_M | | not supported | | | | | |
+
+What the table says:
+
+- **With a good first stage the gain is small.** bge-small-en-v1.5 is already strong on SciFact: jina v1 and bge-reranker-v2-m3 add about 2 nDCG points, bge-reranker-base adds 1. On NFCorpus, bge-reranker-base lowers nDCG@10 by 1 point while raising MRR@10, jina v1 raises both, and bge-reranker-v2-m3 on its top 10 stays level with the first stage.
+- **ONNX FP32 matches PyTorch.** bge-reranker-base in ONNX against the sentence-transformers `CrossEncoder` on the same SciFact candidates: Spearman 1.0000 per query, same nDCG@10 (0.7218). jina v1 has no PyTorch row: its remote code no longer loads with the installed `transformers`.
+- **The GGUF Q4_K_M file of bge-reranker-base loses some ranking fidelity.** Spearman against the ONNX FP32 model: 0.972 (SciFact) and 0.951 (NFCorpus). On SciFact that costs 1.5 nDCG points and puts it below the first stage; on NFCorpus the two formats end level.
+- **jina v1 INT8 dynamic keeps the ranking.** Spearman 0.991 and 0.985 against FP32, nDCG@10 within 0.001.
+- **Qwen3-Reranker-0.6B is refused** (`LEMBED_ERROR_UNSUPPORTED`): it is a decoder-only model and the llama.cpp reranker path only serves encoders.
+
+Measured on an i7-1065G7 (ONNX Runtime 1.31.0, llama.cpp v1.0.0), single run: a difference around 0.005 over about 300 queries is not significant.
+
+Reproduce (the datasets are BEIR folders, see the script header):
+
+```powershell
+python benchmarks/reranking/bench_rerank_beir.py `
+    --cap onnx-jina-v1=20 onnx-jina-v1-int8=20 onnx-bge-base=20 gguf-bge-base=20 gguf-bge-v2-m3=10 `
+    --torch --torch-cap 20 --torch-datasets scifact
+```
+
+The script writes `results_beir.json` and `results_beir.md` to `benchmarks/reranking/`, with machine metadata. Scores are cached per query (`--cache-dir`), so an interrupted run resumes.
+
 ## Measuring
 
 A smaller quantization is not necessarily faster: it depends on the CPU, the model, the batch and the sequence length. Before choosing:
