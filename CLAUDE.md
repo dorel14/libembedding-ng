@@ -86,6 +86,12 @@ La CI wheel exige une couverture Python ≥ 40 % (`--cov-fail-under=40`).
   (`@loader_path`) puis `delocate-wheel`, aucun chemin `build/` ou `/Users/runner/` dans `otool -L`.
 - **Benchmarks** : un sous-process par backend (le pic RSS est un high-water mark par process),
   warmup séparé du run chronométré, médiane retenue.
+- **cJSON** : un tableau est une liste chaînée, donc `cJSON_GetArrayItem(arr, i)` dans une
+  boucle est quadratique (5 s pour charger les 39k merges BPE de jina avant #165). Toujours
+  parcourir avec `cJSON_ArrayForEach`.
+- **llama.cpp et paires BERT** : le graphe BERT donne le type de token 0 à tout le monde
+  (`src/models/bert.cpp`) ; un cross-encoder à deux segments (jina v1) ne peut pas être
+  fidèle en GGUF, il est refusé (#168).
 
 ## 5. Garde-fous de périmètre
 
@@ -103,7 +109,7 @@ La CI wheel exige une couverture Python ≥ 40 % (`--cov-fail-under=40`).
 - GPU (CUDA, DirectML, CoreML, TensorRT, Vulkan, Metal) : hors périmètre jusqu'après 1.x.
 - Ne jamais présumer qu'une quantification est plus rapide : mesurer.
 
-## 6. État de la roadmap (au 2026-11-30)
+## 6. État de la roadmap (au 2026-12-03)
 
 Le détail vit dans `.kilo/plans/roadmap.md` et `.kilo/plans/le11-corrections.md` ;
 cette section n'en est qu'un résumé.
@@ -135,6 +141,14 @@ bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revéri
   1.17.2 (les fichiers FP16 refont des lots depuis Python), 1.17.3 (étiquette
   `DYNAMIC` du reranker jina INT8). 1.17.4 : llama.cpp v1.0.0 (T44) et chemin AVX2 de
   `lembed_maxsim` (T14b, ×2,8 à ×3,1 sur documents longs).
+- **1.18.0 publiée le 2026-12-01** : dispatch CPU runtime sur macOS (#149), harnais T32
+  (`benchmarks/concurrency/`), ColBERT sans expansion de requête (#151), docs #153 et #155
+  (ARCHITECTURE.md, ROADMAP.md, audit README/docs), codeql-action v4 (#143), clé
+  `token_source` du harnais renommée.
+- **T14b, noyau AVX-512F de `lembed_maxsim`** (#157, fusionnée dans `dev` le
+  2026-12-01) : +6 à +15 % face à AVX2 en processus sur i7-1065G7, bit-exact, plafonné par
+  `LIBEMBEDDING_MAXSIM_ISA` (`scalar`, `avx2`, `avx512`). NEON : le noyau portable
+  s'auto-vectorise à `-O3` sur aarch64 (flag Release des wheels), pas de noyau explicite.
 - **LE-11 E10** clos (#142) : cellules perturbées, ligne FP16 et lignes GGUF
   remesurées le 2026-11-29 ; le bruit restant (8 threads, petits lots) est structurel.
   ColBERT sans expansion de requête (défaut du modèle) mesuré le 2026-11-29 (#151,
@@ -146,7 +160,33 @@ bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revéri
   (#153). Passage de main mesuré le 2026-11-30 : 0,10 ms (réveil du thread) ; couper le
   spinning ORT coûte 12 à 20 % de débit (rejeté). Décision : aucun correctif, C1 reformulé
   à router ≥ 0,90 × file, C4 devient informatif (coût du saut boucle → worker).
+  Campagne sur machine calme du 2026-11-30 au soir (5 tours, B=1, C=4/8/16, données
+  dans `benchmarks/concurrency/results/2026-11-30/`) : C1 passe pour les deux modèles,
+  minimum 0,912 (MiniLM 1x4 C=4) ; les deux cellules du 2026-11-29 (0,847 et 0,865)
+  ne se reproduisent pas. Les marges sont minces : des tours isolés passent sous 0,90
+  (plus bas 0,731). Point clos.
+- **T10** clos (#160) : sous Intel SDE (nhm, snb, hsw, skx, icl), la CI vérifie la
+  variante ggml chargée et le niveau AVX-512F de MaxSim, sous Linux et Windows.
+- **GGUF dense** : `llama_encode` prend 99,5 % du temps, l'écart est dans les noyaux
+  ggml. Seul réglage retenu : 16 séquences par encode au lieu de 8 (campagne calme du
+  2026-12-01, +5,0 % MiniLM et +6,8 % bge sur textes courts, textes longs inchangés).
+- **Prochaine release = 2.0.0** (rupture, #166) : les vecteurs d'image changent. Garder un
+  merge commit pour la PR `dev` → `main` (un squash perdrait le pied `BREAKING CHANGE:`).
+- **T25 en cours** (`.kilo/plans/t25-registry-fidelity.md`) : baselines rafraîchies (#162) ;
+  prétraitement image selon la recette HF de chaque modèle, rééchantillonneur identique à
+  Pillow (#164, cosinus de 0,81-0,94 à ≥ 0,9997, 1,0 sur PNG) ; nomic-vision fonctionne,
+  clip int8 étiqueté `DYNAMIC` et une image par run, `create_from_path` accepte
+  `onnx/model.onnx` (#167). Reste : les gros modèles (~30 Go, sur accord).
+- **Reranker GGUF à deux types de tokens refusé** (#168) : llama.cpp code en dur le type 0
+  pour BERT (`bert.cpp`), donc jina-reranker-v1-turbo GGUF donnait Pearson 0,78. Correctif
+  possible plus tard : passer nos propres embeddings d'entrée (`llama_batch.embd`).
+- **Benchmarks concurrentiels complétés** (`benchmarks/competitive/results.md`) : reranker
+  +93 % (jina) et +75 % (bge) face à FastEmbed au lot 32 (#163) ; image à égalité avec
+  FastEmbed, RSS 3 à 27 % plus bas (#170) ; chargement à froid sans piège quadratique
+  après #165 (merges BPE en temps linéaire : jina 5,0 → 0,40 s, CLIP texte 8,5 → 0,93 s)
+  et #169.
 
 Ouvert :
-- T32 : deux cellules C1 du 2026-11-29 sous 0,90 (bge 0,847, MiniLM 0,865), non
-  reproduites le 2026-11-30 ; à trancher par une campagne sur machine calme, 5 tours ou plus.
+- Qualité : T25 (gros modèles), T28.
+- Perf, petits points : scan `DynamicQuantize` de 40 à 60 ms sur les petits fichiers
+  quantifiés ; coût fixe d'environ 180 ms par `create` (environnement ORT).

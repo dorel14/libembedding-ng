@@ -99,7 +99,7 @@ Fidelity: the maximum |diff| against `queue` 1x4 is 0 for both models, over ever
 
 ## Update 2026-11-30: hand-off measured, C1 and C4 restated
 
-The C1 and C4 failures above left one question open: where do the 0.4 to 1.1 ms come from? This run measured it on the same machine. The machine was noisier than on 2026-11-29: bge `bare` at C=1 ran at 137 texts/s against 154, and the ranges were 10 to 20 % per cell. The raw data is not versioned; the figures below are medians.
+The C1 and C4 failures above left one question open: where do the 0.4 to 1.1 ms come from? This run measured it on the same machine. The machine was noisier than on 2026-11-29: bge `bare` at C=1 ran at 137 texts/s against 154, and the ranges were 10 to 20 % per cell. The raw data of this afternoon run is not versioned; the figures below are medians. The quiet-machine campaign of the same evening is versioned (see below).
 
 The run tested three things:
 
@@ -116,9 +116,44 @@ Decision (David, 2026-11-30): no code change. The criteria are restated:
 | C1 | router >= 0.97 x queue | router >= 0.90 x queue | The measured hand-off costs 1 to 3 %. A per-cell spread of 10 to 20 % needs a margin. The rest is the price of FIFO fairness: `queue` has a p99 of 8 s |
 | C4 | async >= 0.95 x router | reported, not judged | The ratio measures the event-loop-to-worker hop (0.3 to 0.5 ms per call). That cost is inherent to `aembed` and is now documented |
 
-Under the new C1, the 2026-11-29 campaign still fails in two cells: bge 1x4 C=4 (0.847) and MiniLM 1x4 C=8 (0.865). The 2026-11-30 run did not reproduce them. A new campaign on a quiet machine, with 5 rounds or more, would settle it.
+Under the new C1, the 2026-11-29 campaign still fails in two cells: bge 1x4 C=4 (0.847) and MiniLM 1x4 C=8 (0.865). The 2026-11-30 run did not reproduce them. A new campaign on a quiet machine, with 5 rounds or more, would settle it. The evening campaign below did that.
+
+## Update 2026-11-30 evening: quiet-machine campaign
+
+The campaign that the previous update asked for ran the same evening, from 20:00 to 20:49 on 2026-11-30, with nothing else running on the machine. It used the harness of this directory (`run_ab.py`) with 5 rounds, B=1, C=4, 8 and 16, the three presets and the two models, in 100 processes (each process runs one mode and one configuration, so one round is 20 processes). The `bare` mode ran at C=1. The B=8 cells were not part of it. The machine is the same i7-1065G7 as before (4 physical cores, ORT 1.31.0, native library 1.17.4).
+
+| Item | Value |
+|---|---|
+| Raw data | `results/2026-11-30/` (one JSON per process, 100 files). The tables below come from `agg.py results/2026-11-30` |
+| Key name | These files already use `count_source`, the name that replaced `token_source` in #150 (a GitGuardian false positive), so no key had to be renamed in this copy |
+| Checkout | The harness ran from the working copy while documentation-only merges landed on it. The `git_commit` field therefore changes from `ea6b1e4` (rounds 0 to 2) to `ea8b5ff` (round 4), with one file at `31a4fd7`. None of these commits touches the library, `bench_concurrency.py` or `run_ab.py`. The values are kept as recorded |
+| Not versioned | The `.npy` files of the 16-text fidelity set. Every JSON records `intra_maxdiff` 0.0, and the comparison against `queue` 1x4 over every mode and configuration gave a maximum difference of 0 (`0.00e+00`) for both models |
+
+**C1 passes for both models.** The table gives router / queue as the ratio of the median throughput over the 5 rounds, which is what `agg.py` judges.
+
+| Model | Preset | C=4 | C=8 | C=16 |
+|---|---|---|---|---|
+| bge-small | 1x4 | 0.944 | 0.985 | 0.964 |
+| bge-small | 2x2 | 0.978 | 0.953 | 1.050 |
+| bge-small | 4x1 | 0.978 | 0.938 | 0.955 |
+| MiniLM | 1x4 | 0.912 | 0.929 | 0.936 |
+| MiniLM | 2x2 | 0.930 | 0.947 | 0.978 |
+| MiniLM | 4x1 | 0.980 | 0.956 | 0.976 |
+
+The minimum is 0.912 (MiniLM, 1x4, C=4) and, for bge-small, 0.938 (4x1, C=8). The two cells that failed on 2026-11-29 do not reproduce: bge 1x4 C=4 is 0.944 (it was 0.847) and MiniLM 1x4 C=8 is 0.929 (it was 0.865). This closes the open C1 point. The 2026-11-29 values were most likely an effect of a noisier machine, but that remains an inference: nothing in the data proves it.
+
+The margins are thin and single rounds are noisy. Taken one round at a time, 5 of the 45 router/queue ratios of bge-small and 6 of the 45 of MiniLM fall below 0.90. The lowest are 0.863 for bge-small (4x1, C=8, round 0) and 0.731 for MiniLM (1x4, C=4, round 3). The 0.731 round is an outlier: the router ran at 197 texts/s in that round against 270 for `queue`, while the other four rounds of that cell give 0.902 to 0.920. The criterion uses the median over rounds, so it passes, but a campaign of 3 rounds would have been exposed to such a round. The other criteria of this run:
+
+| Criterion | Result | Figures |
+|---|---|---|
+| C3 (bge, B=1, C>=8) | 5 cells out of 6, as on 2026-11-29 | 1x4 at C=16: p99 187.2 ms against p95 161.3 ms, so the 3 x p95 rule holds and the 150 ms bound fails (one session, 16 clients, p50 113 ms). 2x2 and 4x1 pass |
+| C4 (informational) | Minimum async/router 0.912 (bge, 2x2, C=8) and 0.892 (MiniLM, 2x2, C=16) | The event-loop hop stays in the range seen before |
+| C5 | Passes | balanced +35 %, +37 %, +35 % (bge) and +29 %, +40 %, +30 % (MiniLM) at C=4, 8, 16. indexing +62 %, +58 %, +59 % (bge) and +66 %, +64 %, +57 % (MiniLM) |
+| Fidelity | Maximum difference 0 | Bit-identical vectors in every mode and configuration, for both models |
+
+The `queue` mode again shows the unfair schedule: its median p99 reaches 8.0 s for bge-small at 1x4, C=16, and 0.9 s at 2x2, C=16.
 
 ## Open points
 
-- C1 under the restated threshold: the two 2026-11-29 cells below 0.90 did not reproduce on 2026-11-30. A quiet-machine rerun with 5 rounds or more would settle them.
 - Only one machine was measured: 4 cores, Windows, x86-64.
+- The quiet-machine campaign covered B=1 only. The B=8 cells and C=1 for the router still rest on the 2026-11-29 and afternoon 2026-11-30 runs.

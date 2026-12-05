@@ -12,8 +12,37 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
+
+#if (defined(__x86_64__) || defined(_M_X64)) && defined(_MSC_VER) && !defined(__clang__)
+#include <intrin.h>
+#endif
+
+/* Informational only: whether this CPU and OS can run the AVX-512F MaxSim
+ * kernel. LIBEMBEDDING_MAXSIM_ISA only caps the kernel, so the avx512 CTest run
+ * silently uses AVX2 on a CPU without AVX-512; this line in the log says which
+ * one was actually exercised. */
+static bool cpu_has_avx512f(void) {
+#if defined(__x86_64__) || defined(_M_X64)
+#if defined(_MSC_VER) && !defined(__clang__)
+    int r[4];
+    __cpuid(r, 0);
+    if (r[0] < 7) return false;
+    __cpuid(r, 1);
+    if (!(r[2] & (1 << 27))) return false; /* OSXSAVE */
+    if ((_xgetbv(0) & 0xE6u) != 0xE6u) return false;
+    __cpuidex(r, 7, 0);
+    return ((unsigned int)r[1] >> 16) & 1u;
+#else
+    __builtin_cpu_init();
+    return __builtin_cpu_supports("avx512f") != 0; /* checks OS ZMM state too */
+#endif
+#else
+    return false;
+#endif
+}
 
 #define ASSERT(cond, msg) do { \
     if (!(cond)) { \
@@ -35,6 +64,11 @@
 
 int main(void) {
     int passes = 0, failures = 0;
+    {
+        const char* isa = getenv("LIBEMBEDDING_MAXSIM_ISA");
+        printf("maxsim: LIBEMBEDDING_MAXSIM_ISA=%s, CPU+OS AVX-512F: %s\n", isa ? isa : "(unset)",
+               cpu_has_avx512f() ? "yes" : "no");
+    }
 
     /* 2 query vectors, 3 doc vectors, dim 2.
      * q0=(1,0): dots 0.5, 0.9, -1 -> 0.9
@@ -185,7 +219,8 @@ int main(void) {
      * kernel's own summation order: k ascending, multiply then add (no FMA),
      * rows j ascending with `dot > best`, maxima summed in query order. This
      * must hold for the portable kernel and for the runtime-dispatched AVX2
-     * kernel alike (the AVX2 kernel never uses FMA). volatile keeps the
+     * and AVX-512 kernels alike (neither uses FMA); CTest runs this file once
+     * per kernel through LIBEMBEDDING_MAXSIM_ISA. volatile keeps the
      * reference from being contracted into an FMA. The `==` check is x86-64
      * only: elsewhere the compiler may contract the library's multiply-add
      * into an FMA (aarch64 GCC default), which differs in the last bit, so a
@@ -193,7 +228,9 @@ int main(void) {
     {
         const int nqs[] = {1, 7, 31, 32, 33, 70};
         const int dims[] = {1, 3, 8, 96, 127, 128};
-        const int nds[] = {1, 5, 234};
+        /* 2..9 rows exercise every remainder of the 2-row (AVX2) and 4-row
+         * (AVX-512) unrolled loops, including documents shorter than one block. */
+        const int nds[] = {1, 2, 3, 4, 5, 6, 7, 9, 234};
         unsigned long long seed = 0xD1B54A32D192ED03ULL;
         int cases = 0, mismatches = 0;
         for (int nq : nqs) {

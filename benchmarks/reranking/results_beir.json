@@ -1,0 +1,286 @@
+{
+  "machine": {
+    "cpu_features": "AVX,FMA,AVX2,AVX512F",
+    "cpu_model": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz",
+    "ggml_cpu_features": "SSE3 SSSE3 AVX AVX2 F16C FMA BMI2 AVX512 AVX512_VNNI LLAMAFILE OPENMP REPACK",
+    "git_commit": "6d4c42cd",
+    "git_dirty": true,
+    "libembedding_dll_version": "1.18.0",
+    "libembedding_version": "1.11.2",
+    "llama_cpp_build": "llama.cpp enabled",
+    "logical_cores": 8,
+    "machine": "AMD64",
+    "onnxruntime_version": "1.31.0",
+    "os": "Windows-11-10.0.26300-SP0",
+    "physical_cores": 4,
+    "python": "3.12.10",
+    "ram_mb": 16124,
+    "timestamp": "2026-12-05T12:38:18Z"
+  },
+  "results": {
+    "quality": {
+      "nfcorpus": {
+        "depth": 100,
+        "first_stage": {
+          "mrr@10": 0.5299511032483168,
+          "ndcg@10": 0.3437873174499322,
+          "recall@10": 0.16201750608013185,
+          "recall@100": 0.31100701502953365,
+          "recall@20": 0.20038051690707379
+        },
+        "first_stage_model": "BAAI/bge-small-en-v1.5",
+        "label": "BEIR nfcorpus test (3633 docs, 323 queries)",
+        "rows": [
+          {
+            "cap": 20,
+            "format": "ONNX",
+            "info": {
+              "backend": "onnxruntime",
+              "max_length": 512,
+              "quantization": "none"
+            },
+            "key": "onnx-bge-base",
+            "label": "BAAI/bge-reranker-base",
+            "model": "BAAI/bge-reranker-base",
+            "mrr@10": 0.5429124281291464,
+            "ndcg@10": 0.33351814051700795,
+            "precision": "FP32",
+            "recall@10": 0.15912913333840867
+          },
+          {
+            "cap": 20,
+            "format": "ONNX",
+            "info": {
+              "backend": "onnxruntime",
+              "max_length": 8192,
+              "quantization": "none"
+            },
+            "key": "onnx-jina-v1",
+            "label": "jinaai/jina-reranker-v1-turbo-en",
+            "model": "jinaai/jina-reranker-v1-turbo-en",
+            "mrr@10": 0.574610545972775,
+            "ndcg@10": 0.35767179995338694,
+            "precision": "FP32",
+            "recall@10": 0.16679530475329388
+          },
+          {
+            "cap": 20,
+            "format": "ONNX",
+            "info": {
+              "backend": "onnxruntime",
+              "max_length": 8192,
+              "quantization": "none"
+            },
+            "key": "onnx-jina-v1-int8",
+            "label": "jinaai/jina-reranker-v1-turbo-en",
+            "model": "jinaai/jina-reranker-v1-turbo-en-quantized",
+            "mrr@10": 0.578892083149049,
+            "ndcg@10": 0.35866170458341257,
+            "precision": "INT8 dynamic",
+            "recall@10": 0.16868879479843557,
+            "spearman_vs_onnx": 0.98533618485602
+          },
+          {
+            "cap": 20,
+            "format": "GGUF",
+            "info": {
+              "backend": "llama.cpp",
+              "max_length": 512,
+              "quantization": "none"
+            },
+            "key": "gguf-bge-base",
+            "label": "BAAI/bge-reranker-base",
+            "model": "~\\.cache\\libembedding\\models--sinjab-bge-reranker-base-Q4_K_M-GGUF\\bge-reranker-base-Q4_K_M.gguf",
+            "mrr@10": 0.5443953019804413,
+            "ndcg@10": 0.33360585794997255,
+            "precision": "Q4_K_M",
+            "recall@10": 0.15856780124032624,
+            "spearman_vs_onnx": 0.9512842291973865
+          },
+          {
+            "cap": 10,
+            "format": "GGUF",
+            "info": {
+              "backend": "llama.cpp",
+              "max_length": 512,
+              "quantization": "none"
+            },
+            "key": "gguf-bge-v2-m3",
+            "label": "BAAI/bge-reranker-v2-m3",
+            "model": "~\\.cache\\libembedding\\models--smarttasks-bge-reranker-v2-m3-GGUF\\bge-reranker-v2-m3-Q4_K_M.gguf",
+            "mrr@10": 0.5392746572313136,
+            "ndcg@10": 0.34531261095825166,
+            "precision": "Q4_K_M",
+            "recall@10": 0.16201750608013185
+          },
+          {
+            "cap": 100,
+            "error": "UnsupportedError: Unsupported operation: decoder-only (causal) GGUF rerankers such as Qwen3-Reranker are not supported yet",
+            "error_short": "Unsupported operation: decoder-only (causal) GGUF rerankers such as Qwen3-Reranker are not supported yet",
+            "format": "GGUF",
+            "key": "gguf-qwen3-0.6b",
+            "label": "Qwen/Qwen3-Reranker-0.6B",
+            "model": "~\\.cache\\libembedding\\models--sinjab-Qwen3-Reranker-0.6B-Q4_K_M-GGUF\\Qwen3-Reranker-0.6B-Q4_K_M.gguf",
+            "precision": "Q4_K_M"
+          }
+        ],
+        "torch_failed": [],
+        "torch_rows": []
+      },
+      "scifact": {
+        "depth": 100,
+        "first_stage": {
+          "mrr@10": 0.6821931216931216,
+          "ndcg@10": 0.7127069247605036,
+          "recall@10": 0.8362222222222222,
+          "recall@100": 0.9416666666666667,
+          "recall@20": 0.8729999999999999
+        },
+        "first_stage_model": "BAAI/bge-small-en-v1.5",
+        "label": "BEIR scifact test (5183 docs, 300 queries)",
+        "rows": [
+          {
+            "cap": 20,
+            "format": "ONNX",
+            "info": {
+              "backend": "onnxruntime",
+              "max_length": 512,
+              "quantization": "none"
+            },
+            "key": "onnx-bge-base",
+            "label": "BAAI/bge-reranker-base",
+            "model": "BAAI/bge-reranker-base",
+            "mrr@10": 0.6918412698412698,
+            "ndcg@10": 0.721783388401628,
+            "precision": "FP32",
+            "recall@10": 0.8345555555555556,
+            "spearman_vs_torch": 1.0
+          },
+          {
+            "cap": 20,
+            "format": "ONNX",
+            "info": {
+              "backend": "onnxruntime",
+              "max_length": 8192,
+              "quantization": "none"
+            },
+            "key": "onnx-jina-v1",
+            "label": "jinaai/jina-reranker-v1-turbo-en",
+            "model": "jinaai/jina-reranker-v1-turbo-en",
+            "mrr@10": 0.7089100529100528,
+            "ndcg@10": 0.7329316864775395,
+            "precision": "FP32",
+            "recall@10": 0.834
+          },
+          {
+            "cap": 20,
+            "format": "ONNX",
+            "info": {
+              "backend": "onnxruntime",
+              "max_length": 8192,
+              "quantization": "none"
+            },
+            "key": "onnx-jina-v1-int8",
+            "label": "jinaai/jina-reranker-v1-turbo-en",
+            "model": "jinaai/jina-reranker-v1-turbo-en-quantized",
+            "mrr@10": 0.706478835978836,
+            "ndcg@10": 0.7320370918275058,
+            "precision": "INT8 dynamic",
+            "recall@10": 0.8373333333333333,
+            "spearman_vs_onnx": 0.9908270676691731
+          },
+          {
+            "cap": 20,
+            "format": "GGUF",
+            "info": {
+              "backend": "llama.cpp",
+              "max_length": 512,
+              "quantization": "none"
+            },
+            "key": "gguf-bge-base",
+            "label": "BAAI/bge-reranker-base",
+            "model": "~\\.cache\\libembedding\\models--sinjab-bge-reranker-base-Q4_K_M-GGUF\\bge-reranker-base-Q4_K_M.gguf",
+            "mrr@10": 0.6708650793650793,
+            "ndcg@10": 0.7069995917183144,
+            "precision": "Q4_K_M",
+            "recall@10": 0.835388888888889,
+            "spearman_vs_onnx": 0.9724060150375938,
+            "spearman_vs_torch": 0.9724060150375938
+          },
+          {
+            "cap": 10,
+            "format": "GGUF",
+            "info": {
+              "backend": "llama.cpp",
+              "max_length": 512,
+              "quantization": "none"
+            },
+            "key": "gguf-bge-v2-m3",
+            "label": "BAAI/bge-reranker-v2-m3",
+            "model": "~\\.cache\\libembedding\\models--smarttasks-bge-reranker-v2-m3-GGUF\\bge-reranker-v2-m3-Q4_K_M.gguf",
+            "mrr@10": 0.7079325396825397,
+            "ndcg@10": 0.7340621418137713,
+            "precision": "Q4_K_M",
+            "recall@10": 0.8362222222222222
+          },
+          {
+            "cap": 100,
+            "error": "UnsupportedError: Unsupported operation: decoder-only (causal) GGUF rerankers such as Qwen3-Reranker are not supported yet",
+            "error_short": "Unsupported operation: decoder-only (causal) GGUF rerankers such as Qwen3-Reranker are not supported yet",
+            "format": "GGUF",
+            "key": "gguf-qwen3-0.6b",
+            "label": "Qwen/Qwen3-Reranker-0.6B",
+            "model": "~\\.cache\\libembedding\\models--sinjab-Qwen3-Reranker-0.6B-Q4_K_M-GGUF\\Qwen3-Reranker-0.6B-Q4_K_M.gguf",
+            "precision": "Q4_K_M"
+          }
+        ],
+        "torch_failed": [
+          {
+            "error": "ModuleNotFoundError: No module named 'transformers.onnx'",
+            "label": "jinaai/jina-reranker-v1-turbo-en"
+          }
+        ],
+        "torch_rows": [
+          {
+            "cap": 20,
+            "label": "BAAI/bge-reranker-base",
+            "mrr@10": 0.6918412698412698,
+            "ndcg@10": 0.721783388401628,
+            "recall@10": 0.8345555555555556
+          }
+        ]
+      }
+    },
+    "speed": {
+      "dataset": "BEIR scifact test (5183 docs, 300 queries)",
+      "rows": [
+        {
+          "backend": "llama.cpp",
+          "format": "GGUF",
+          "key": "gguf-bge-v2-m3",
+          "label": "BAAI/bge-reranker-v2-m3",
+          "median_pairs_per_s": 0.9042267395121365,
+          "pairs": 64,
+          "peak_rss_mb": 539.3671875,
+          "precision": "Q4_K_M",
+          "runs_pairs_per_s": [
+            0.8153625692538321,
+            0.9042267395121365,
+            0.912465219730952
+          ]
+        }
+      ]
+    }
+  },
+  "run": {
+    "batch": 32,
+    "dataset": "BEIR scifact test (5183 docs, 300 queries), BEIR nfcorpus test (3633 docs, 323 queries)",
+    "format": "onnx+gguf",
+    "iterations": 3,
+    "quantization": "per row",
+    "threads": 0,
+    "warmup": 1
+  },
+  "schema_version": 1,
+  "title": "Reranker quality on BEIR (T28)"
+}

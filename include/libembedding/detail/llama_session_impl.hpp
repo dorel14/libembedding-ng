@@ -132,6 +132,39 @@ inline void llama_require_encoder(const struct llama_model* model,
     }
 }
 
+/* Number of BERT token types (segment ids) the GGUF declares, or 0 when the
+ * key is absent (decoders, and older conversions). */
+inline int llama_token_type_count(const struct llama_model* model) {
+    char buf[32] = {0};
+    if (llama_model_meta_val_str(model, "tokenizer.ggml.token_type_count",
+                                 buf, sizeof buf) <= 0) {
+        return 0;
+    }
+    return std::atoi(buf);
+}
+
+/* llama.cpp's BERT graph adds token-type row 0 to every token
+ * (third_party/llama.cpp/src/models/bert.cpp, "token types are hardcoded to
+ * zero"), and its API has no way to pass segment ids. A cross-encoder trained
+ * with two segments (jina-reranker-v1-turbo: the document is type 1) then
+ * scores the pair as if both halves were the query: Pearson 0.78 against the
+ * same model in ONNX on SciFact pairs. Refuse such rerankers instead of
+ * returning wrong scores. Single-segment ones (XLM-R, bge-reranker) are fine,
+ * and a dense embedder only ever uses segment 0. */
+inline void llama_require_single_segment_reranker(const struct llama_model* model,
+                                                  const char* path) {
+    const int types = llama_token_type_count(model);
+    if (types > 1) {
+        std::string msg =
+            "GGUF cross-encoders trained with two token types (sentence pairs as "
+            "segments A and B, e.g. jina-reranker-v1-turbo) are not supported: "
+            "llama.cpp cannot pass the segment ids, so the scores would be wrong. "
+            "Use the ONNX model instead: ";
+        msg += path ? path : "";
+        throw LlamaUnsupportedError(msg);
+    }
+}
+
 /* Largest token count one llama_encode() call accepts for this context. A
  * non-causal encode asserts (GGML_ASSERT, process abort) when n_tokens exceeds
  * n_ubatch, and cannot exceed n_batch or n_ctx either. */
@@ -175,8 +208,13 @@ inline void llama_truncate_tokens(const struct llama_vocab* vocab,
  * n_seq_max is fixed at context creation.
  * Values come from a sweep on MiniLM Q8_0 (i7-1065G7, mixed corpus): 8
  * sequences / 256 tokens per encode gave the best throughput; 512 tokens cost
- * +35 MB RSS for no further gain, 128 tokens lost about 7 %. */
-inline int llama_pack_seqs()   { return 8; }
+ * +35 MB RSS for no further gain, 128 tokens lost about 7 %.
+ * Sequence cap re-swept 2026-12-01 (8 vs 16, 10 interleaved rounds, 4 threads,
+ * batch 32, MiniLM and bge-small Q8_0): on short texts (~13 tokens, 1000
+ * customer lines) 16 gave +5.0 % and +6.8 % docs/s for +2 MB RSS, because the
+ * 8-sequence cap was hit at about 100 tokens, well under the 256-token cap.
+ * On ~130-token texts the token cap binds first, so 8 and 16 are identical. */
+inline int llama_pack_seqs()   { return 16; }
 inline int llama_pack_tokens() { return 256; }
 
 /* Splits the non-empty token lists into consecutive groups of at most
@@ -325,6 +363,7 @@ public:
          * segfaulted at the first rerank in 1.16.0, so refuse it cleanly. */
         try {
             llama_require_encoder(model_, ctx_, model_path, cross_encoder);
+            if (cross_encoder) llama_require_single_segment_reranker(model_, model_path);
         } catch (...) {
             llama_free(ctx_);
             ctx_ = nullptr;

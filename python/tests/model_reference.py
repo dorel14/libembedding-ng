@@ -100,13 +100,14 @@ def have_reference_deps() -> bool:
 
 
 def registry_entries(kind: str):
-    """Yield (index, ModelInfo) of a registry kind: text, sparse, reranker."""
+    """Yield (index, ModelInfo) of a registry kind: text, sparse, reranker, image."""
     from libembedding import models
 
     lister = {
         "text": models.list_text_models,
         "sparse": models.list_sparse_models,
         "reranker": models.list_reranker_models,
+        "image": models.list_image_models,
     }[kind]
     return list(enumerate(lister()))
 
@@ -119,6 +120,7 @@ def model_dir(kind: str, index: int) -> Path | None:
         "text": lib.lembed_ensure_text_model,
         "sparse": getattr(lib, "lembed_ensure_sparse_model", None),
         "reranker": getattr(lib, "lembed_ensure_reranker_model", None),
+        "image": getattr(lib, "lembed_ensure_image_model", None),
     }[kind]
     if ensure is None:
         return None
@@ -300,6 +302,199 @@ def measure_reranker(index: int, info, directory: Path) -> dict:
     }
 
 
+# ------------------------------------------------------------------- images
+#
+# The image reference is the HuggingFace image processor recipe done with PIL
+# (the "slow" processors of transformers): RGB conversion with any alpha
+# composited on white, PIL bicubic resize, centre crop, rescale by 1/255, then
+# mean/std. The recipe of each registry entry comes from its
+# preprocessor_config.json and mirrors the C++ table in
+# include/libembedding/detail/image_preprocess_spec.hpp.
+
+IMAGE_DIR = Path(__file__).resolve().parent / "data" / "images"
+CLIP_MEAN = (0.48145466, 0.4578275, 0.40821073)
+CLIP_STD = (0.26862954, 0.26130258, 0.27577711)
+IMAGENET_MEAN = (0.485, 0.456, 0.406)
+IMAGENET_STD = (0.229, 0.224, 0.225)
+SHORTEST, EXACT = "shortest_edge", "exact"
+# registry model_name -> (mean, std, resize mode, resize size, crop size)
+IMAGE_RECIPES = {
+    "openai/clip-vit-base-patch32": (CLIP_MEAN, CLIP_STD, SHORTEST, 224, 224),
+    # ConvNext processor: shortest_edge 224 / crop_pct 0.875 = 256, crop 224
+    "microsoft/resnet-50": (IMAGENET_MEAN, IMAGENET_STD, SHORTEST, 256, 224),
+    "open-metric-learning/unicom-vit-b-16": (CLIP_MEAN, CLIP_STD, SHORTEST, 224, 224),
+    "open-metric-learning/unicom-vit-b-32": (CLIP_MEAN, CLIP_STD, SHORTEST, 224, 224),
+    "nomic-ai/nomic-embed-vision-v1.5": (CLIP_MEAN, CLIP_STD, EXACT, 224, 224),
+    "openai/clip-vit-base-patch32-quantized": (CLIP_MEAN, CLIP_STD, SHORTEST, 224, 224),
+}
+
+
+def fixture_images() -> list[Path]:
+    return sorted(p for p in IMAGE_DIR.iterdir() if p.suffix in (".png", ".jpg"))
+
+
+def have_image_reference_deps() -> bool:
+    try:
+        import onnxruntime  # noqa: F401
+        from PIL import Image  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def hf_resize_size(width: int, height: int, mode: str, size: int) -> tuple[int, int]:
+    """Output (width, height) of transformers' get_resize_output_image_size."""
+    if mode == EXACT:
+        return size, size
+    short, long = (width, height) if width <= height else (height, width)
+    new_short, new_long = size, int(size * long / short)
+    return (new_short, new_long) if width <= height else (new_long, new_short)
+
+
+def reference_pixels(path: Path, recipe) -> np.ndarray:
+    """(1, 3, crop, crop) float32 input built the way the HF processor does it."""
+    from PIL import Image
+
+    mean, std, mode, size, crop = recipe
+    with Image.open(path) as im:
+        im.load()
+        if "A" in im.getbands() or im.info.get("transparency") is not None:
+            rgba = im.convert("RGBA")
+            white = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
+            rgb = Image.alpha_composite(white, rgba).convert("RGB")
+        else:
+            rgb = im.convert("RGB")
+    nw, nh = hf_resize_size(rgb.width, rgb.height, mode, size)
+    rgb = rgb.resize((nw, nh), resample=Image.BICUBIC)
+    top, left = (nh - crop) // 2, (nw - crop) // 2
+    rgb = rgb.crop((left, top, left + crop, top + crop))
+    a = (np.asarray(rgb).astype(np.float64) * (1.0 / 255.0)).astype(np.float32)
+    a = (a - np.array(mean, np.float32)) / np.array(std, np.float32)
+    return a.transpose(2, 0, 1)[None].astype(np.float32)
+
+
+class ImageReference:
+    """One image ONNX file, run one image at a time."""
+
+    def __init__(self, directory: Path, model_file: str):
+        import onnxruntime as ort
+
+        opts = ort.SessionOptions()
+        opts.log_severity_level = 4
+        self.sess = ort.InferenceSession(
+            str(directory / model_file), opts, providers=["CPUExecutionProvider"]
+        )
+        names = [i.name for i in self.sess.get_inputs()]
+        # Same precedence as embed_files() in image_embedding.h.
+        self.input = next((n for n in ("pixel_values", "input") if n in names), names[0])
+
+    def embed(self, pixels: np.ndarray) -> np.ndarray:
+        out = self.sess.run(None, {self.input: pixels})[0]
+        if out.ndim == 3:  # unpooled last_hidden_state (nomic-vision): CLS token
+            out = out[:, 0]
+        out = out.reshape(-1).astype(np.float64)
+        n = np.linalg.norm(out)
+        return (out / n) if n > 0 else out
+
+
+def uses_dynamic_quantization(onnx_file: Path) -> bool:
+    """Same byte test as detail/onnx_quant_detect.hpp."""
+    return b"DynamicQuantizeLinear" in onnx_file.read_bytes()
+
+
+def measure_image(index: int, info, directory: Path, images: list[Path]) -> dict:
+    """Cosine of libembedding against the PIL reference, one image per call.
+
+    One image per call isolates the preprocessing: a dynamic INT8 graph
+    (DynamicQuantizeLinear) computes its activation scale over the whole batch,
+    so its batched vectors depend on the batch. ``batch_vs_single_min`` reports
+    that effect separately; ``lossless`` excludes the JPEG fixtures, whose
+    decoders (stb_image here, libjpeg in PIL) differ.
+    """
+    from libembedding import ImageEmbedding
+
+    recipe = IMAGE_RECIPES[info.model_name]
+    ref = ImageReference(directory, info.model_file)
+    emb = ImageEmbedding(info.model_name, show_download_progress=False)
+    try:
+        by_file = [emb.embed_files([str(p)], batch_size=1)[0] for p in images]
+        by_bytes = [emb.embed_bytes([p.read_bytes()], batch_size=1)[0] for p in images]
+        batched = emb.embed_files([str(p) for p in images])
+    finally:
+        emb.close()
+    per, files_vs_bytes, batch_vs_single = {}, [], []
+    for p, vf, vb, vbat in zip(images, by_file, by_bytes, batched):
+        per[p.name] = cosine(ref.embed(reference_pixels(p, recipe)), vf)
+        files_vs_bytes.append(cosine(vf, vb))
+        batch_vs_single.append(cosine(vf, vbat))
+    lossless = [v for k, v in per.items() if k.endswith(".png")]
+    return {"all": _stats(list(per.values())), "lossless": _stats(lossless),
+            "per_image": per,
+            "files_vs_bytes_min": float(min(files_vs_bytes)),
+            "batch_vs_single_min": float(min(batch_vs_single)),
+            "dynamic_quant": uses_dynamic_quantization(directory / info.model_file)}
+
+
+def make_fixture_images(out_dir: Path) -> None:
+    """Write the synthetic fixture images (generated here, so MIT like the code)."""
+    from PIL import Image, ImageDraw
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(20261202)
+
+    def noisy(a: np.ndarray, amp: float) -> np.ndarray:
+        n = rng.normal(0.0, amp, a.shape)
+        return np.clip(a + n, 0, 255).astype(np.uint8)
+
+    # Landscape, wider than tall: sky gradient, sun, mountains.
+    w, h = 320, 200
+    y = np.linspace(0.0, 1.0, h)[:, None, None]
+    sky = (1 - y) * np.array([40, 90, 200]) + y * np.array([250, 180, 120])
+    im = Image.fromarray(noisy(np.broadcast_to(sky, (h, w, 3)), 3.0))
+    d = ImageDraw.Draw(im)
+    d.ellipse((220, 30, 280, 90), fill=(255, 230, 80))
+    d.polygon([(0, 200), (90, 80), (170, 200)], fill=(70, 60, 90))
+    d.polygon([(110, 200), (230, 100), (320, 200)], fill=(50, 90, 60))
+    im.save(out_dir / "landscape.png", optimize=True)
+
+    # Portrait, taller than wide: stripes and discs.
+    w, h = 180, 300
+    x = np.arange(w)[None, :, None]
+    stripes = np.where((x // 12) % 2 == 0, np.array([200, 40, 60]), np.array([30, 120, 170]))
+    im = Image.fromarray(np.broadcast_to(stripes, (h, w, 3)).astype(np.uint8))
+    d = ImageDraw.Draw(im)
+    for i in range(5):
+        cx, cy = 30 + 30 * i, 40 + 50 * i
+        d.ellipse((cx - 25, cy - 25, cx + 25, cy + 25), fill=(240, 220 - 30 * i, 40 * i))
+    im.save(out_dir / "portrait.png", optimize=True)
+
+    # RGBA: transparent background, an opaque disc and a half-transparent square.
+    im = Image.new("RGBA", (240, 240), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.ellipse((20, 20, 150, 150), fill=(220, 30, 30, 255))
+    d.rectangle((100, 100, 220, 220), fill=(30, 60, 220, 128))
+    im.save(out_dir / "alpha.png", optimize=True)
+
+    # Smaller than the model input: the resize upsamples.
+    w, h = 96, 64
+    yy, xx = np.mgrid[0:h, 0:w]
+    checker = ((xx // 8 + yy // 8) % 2)[..., None] * np.array([180, 180, 40])
+    grad = np.stack([xx * 2, yy * 3, 255 - xx * 2], axis=-1)
+    im = Image.fromarray(np.clip(0.5 * checker + 0.5 * grad, 0, 255).astype(np.uint8))
+    im.save(out_dir / "small.png", optimize=True)
+
+    # JPEG: exercises the decoder (stb_image vs libjpeg) on top of the resize.
+    w, h = 300, 225
+    yy, xx = np.mgrid[0:h, 0:w]
+    base = np.stack([128 + 100 * np.sin(xx / 17.0), 128 + 100 * np.cos(yy / 23.0),
+                     128 + 80 * np.sin((xx + yy) / 31.0)], axis=-1)
+    im = Image.fromarray(noisy(base, 6.0))
+    d = ImageDraw.Draw(im)
+    d.rectangle((40, 50, 140, 170), fill=(250, 250, 250))
+    d.ellipse((170, 40, 270, 140), fill=(20, 20, 20))
+    im.save(out_dir / "photo.jpg", quality=90)
+
+
 FIXTURE_FILE = Path(__file__).resolve().parent / "data" / "reference_embeddings.json"
 # Registry entries whose ONNX reference is committed (fast, English-exact).
 FIXTURE_MODELS = [
@@ -354,10 +549,13 @@ def main(argv: list[str]) -> int:
     if "--baselines" in argv:
         write_baselines(Path(argv[argv.index("--baselines") + 1]))
         return 0
+    if "--make-images" in argv:
+        make_fixture_images(Path(argv[argv.index("--make-images") + 1]))
+        return 0
     max_mb = 560  # 500 plus the cached SPLADE++ (532 MB)
     texts = load_corpus()
     report = []
-    for kind in ("text", "sparse", "reranker"):
+    for kind in ("text", "sparse", "reranker", "image"):
         for idx, info in registry_entries(kind):
             if info.model_file.endswith(".gguf"):
                 continue
@@ -374,6 +572,14 @@ def main(argv: list[str]) -> int:
                 report.append(row)
                 continue
             try:
+                if kind == "image":
+                    row["family"] = "image"
+                    row.update(measure_image(idx, info, d, fixture_images()))
+                    row["status"] = "measured"
+                    report.append(row)
+                    print(row["kind"], row["name"], row["file"], row["status"],
+                          row["all"], row["per_image"], flush=True)
+                    continue
                 row["family"] = tokenizer_family(d / "tokenizer.json")
                 if kind == "text":
                     row.update(measure_dense(idx, info, d, texts))
@@ -410,6 +616,10 @@ def write_baselines(report_path: Path) -> None:
         if r["kind"] == "reranker":
             rows[key] = {"family": r["family"],
                          "pearson": round(r["pearson_vs_logit"], 3)}
+        elif r["kind"] == "image":
+            rows[key] = {"family": r["family"],
+                         "min": round(r["all"]["min"], 4),
+                         "mean": round(r["all"]["mean"], 4)}
         else:
             rows[key] = {
                 "family": r["family"],

@@ -398,13 +398,20 @@ public:
             if (type_ == BPE) {
                 cJSON* merges = cJSON_GetObjectItem(model, "merges");
                 if (merges && cJSON_IsArray(merges)) {
-                    int n = cJSON_GetArraySize(merges);
-                    for (int i = 0; i < n; i++) {
-                        cJSON* m = cJSON_GetArrayItem(merges, i);
-                        if (m && m->valuestring) {
+                    /* Walk the list once: a cJSON array is a linked list, so
+                     * cJSON_GetArrayItem(merges, i) in a loop is quadratic
+                     * (about 8e8 hops and 5 s for the 39k merges of jina v1). */
+                    const size_t n = (size_t)cJSON_GetArraySize(merges);
+                    bpe_merges_.reserve(n);
+                    bpe_ranks_.reserve(n);
+                    int i = 0;
+                    cJSON* m = nullptr;
+                    cJSON_ArrayForEach(m, merges) {
+                        if (m->valuestring) {
                             bpe_merges_.push_back(m->valuestring);
                             bpe_ranks_[m->valuestring] = i;
                         }
+                        i++;
                     }
                 }
             }
@@ -519,9 +526,10 @@ public:
         /* Added tokens (for [CLS], [SEP], [PAD], [UNK], etc.) */
         cJSON* added = cJSON_GetObjectItem(root, "added_tokens");
         if (added && cJSON_IsArray(added)) {
-            int n = cJSON_GetArraySize(added);
-            for (int i = 0; i < n; i++) {
-                cJSON* at = cJSON_GetArrayItem(added, i);
+            /* One walk of the list (cJSON_GetArrayItem in a loop is quadratic,
+             * see the merges above); some tokenizers declare thousands. */
+            cJSON* at = nullptr;
+            cJSON_ArrayForEach(at, added) {
                 cJSON* content = cJSON_GetObjectItem(at, "content");
                 cJSON* id = cJSON_GetObjectItem(at, "id");
                 if (content && content->valuestring && id && cJSON_IsNumber(id)) {
@@ -1467,8 +1475,8 @@ private:
         bl_added_.clear();
         cJSON* added = cJSON_GetObjectItem(root, "added_tokens");
         if (added && cJSON_IsArray(added)) {
-            for (int i = 0; i < cJSON_GetArraySize(added); i++) {
-                cJSON* at = cJSON_GetArrayItem(added, i);
+            cJSON* at = nullptr;
+            cJSON_ArrayForEach(at, added) {  /* linear walk, see load_from_blob */
                 cJSON* content = cJSON_GetObjectItem(at, "content");
                 cJSON* id = cJSON_GetObjectItem(at, "id");
                 cJSON* special = cJSON_GetObjectItem(at, "special");

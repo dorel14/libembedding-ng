@@ -163,6 +163,44 @@ for m in libembedding.list_text_models():
 | `nomic-ai/nomic-embed-vision-v1.5` | 768 | Nomic embed vision v1.5 | Apache-2.0 |
 | `Xenova/clip-vit-base-patch32` | 512 | CLIP ViT-B/32 INT8 quantized | MIT |
 
+### Image preprocessing
+
+Each image model follows the recipe of its HuggingFace
+`preprocessor_config.json`, to the pixel:
+
+| Model | Resize | Crop | Mean / std |
+|-------|--------|------|------------|
+| CLIP ViT-B/32 (FP32 and INT8), Unicom B/16 and B/32 | shortest edge to 224, ratio kept | centre 224 | CLIP |
+| ResNet-50 | shortest edge to 256 (224 / `crop_pct` 0.875) | centre 224 | ImageNet |
+| Nomic embed vision v1.5 | exact 224 × 224, ratio not kept | centre 224 | CLIP |
+
+The filter is Pillow's bicubic (`resample: 3`), reproduced exactly; transparency
+is composited on white, as `transformers` does. On PNG files the vectors are
+those of the same ONNX file fed by the `transformers` image processor (cosine
+1.0000). JPEG files keep a small gap from the decoder (stb_image here, libjpeg
+in Pillow): cosine ≥ 0.9997 in FP32, 0.994 on the INT8 CLIP.
+
+A local folder (`create_from_path`) reads its own `preprocessor_config.json`
+(`image_mean`, `image_std`, `size`, `crop_size`, `crop_pct`, `resample`).
+Without that file, or when its recipe cannot be reproduced (non-square resize
+or crop, no crop), it keeps the former recipe: ImageNet mean and std, shortest
+edge to 224, stb filter.
+
+> **Breaking change in 2.0.0: image vectors change.** Up to 1.18.x, every model got the
+> ImageNet normalisation and a filter that differs from Pillow's (cosine 0.81
+> to 0.997 against the reference, depending on model and image). Image indexes
+> built with an earlier version must be rebuilt.
+
+The INT8 CLIP (`Xenova/clip-vit-base-patch32`) quantizes its activations at run
+time (`DynamicQuantizeLinear`): the scale is computed over the whole batch, so
+batching it would make an image's vector depend on its neighbours (cosine 0.98
+to 0.99 between a batch of 5 and the image alone). Since 2.0.0 such a model runs
+one image per ONNX call, whatever the batch size, and is labelled `dynamic`.
+
+nomic-embed-vision-v1.5 returns its unpooled hidden states; the library keeps the
+first (CLS) token of each image, as the model card does. It runs since 2.0.0
+(cosine ≥ 0.99995 against the reference).
+
 ---
 
 ## GGUF models (llama.cpp backend)
@@ -183,7 +221,7 @@ the llama.cpp backend. The registry below (`lembed_list_gguf_models()`, source:
 | `BGE-Reranker-Base` (reranker) | `BAAI/bge-reranker-base` | `sinjab/bge-reranker-base-Q4_K_M-GGUF` | Q4_K_M | — | ~219 MB | MIT (conversion tagged Apache-2.0) |
 | `BGE-Reranker-Large` (reranker) | `BAAI/bge-reranker-large` | `sinjab/bge-reranker-large-Q4_K_M-GGUF` | Q4_K_M | — | ~407 MB | MIT (conversion tagged Apache-2.0) |
 | `Qwen3-Reranker-0.6B` (reranker) | `Qwen/Qwen3-Reranker-0.6B` | `sinjab/Qwen3-Reranker-0.6B-Q4_K_M-GGUF` | Q4_K_M | — | ~396 MB | Apache-2.0 — **not supported yet** (decoder-only, `LEMBED_ERROR_UNSUPPORTED` at create), planned for 1.17 |
-| `Jina-Reranker-v1-Turbo-En` (reranker) | `jinaai/jina-reranker-v1-turbo-en` | `sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF` | Q8_0 | — | ~36 MB | Apache-2.0 |
+| `Jina-Reranker-v1-Turbo-En` (reranker) | `jinaai/jina-reranker-v1-turbo-en` | `sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF` | Q8_0 | — | ~36 MB | Apache-2.0 — **refused** (`LEMBED_ERROR_UNSUPPORTED` at create): the model needs two token types (query and document segments) and llama.cpp gives every token type 0, so its scores were wrong (Pearson 0.78 against ONNX). Use the ONNX model. |
 
 Any other GGUF file can still be loaded by path; the registry only records files that were checked.
 

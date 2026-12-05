@@ -101,7 +101,9 @@ void lembed_image_embedding_free(lembed_image_embedding_t* ctx);
 #include "detail/enum_check.hpp"
 #include "detail/model_loader_impl.hpp"
 #include "detail/onnx_session_impl.hpp"
+#include "detail/onnx_quant_detect.hpp"
 #include "detail/image_preprocess.hpp"
+#include "detail/log.hpp"
 #include "detail/normalize.hpp"
 #include "detail/batch.hpp"
 
@@ -113,10 +115,20 @@ void lembed_image_embedding_free(lembed_image_embedding_t* ctx);
 #include <vector>
 #include <chrono>
 
+static_assert(sizeof(lembed__image_models) / sizeof(lembed__image_models[0]) ==
+                  sizeof(lembed::detail::image_preprocess_specs) /
+                      sizeof(lembed::detail::image_preprocess_specs[0]),
+              "every registry image model needs a preprocessing spec");
+
 struct lembed_image_embedding {
     lembed::detail::OnnxSession session;
     int dim;
-    int target_size; /* image preprocessing target size */
+    /* Preprocessing recipe; spec.crop_size is the model input side. */
+    lembed::detail::image_preprocess_spec spec;
+    /* T46 for images: a graph with DynamicQuantizeLinear computes its int8
+     * scale over the whole batch, so an image's vector would depend on its
+     * neighbours. Such a model runs one image per ORT call. */
+    bool one_image_per_run = false;
 
     /* Runtime metadata for introspection */
     std::string model_name_str;
@@ -138,6 +150,43 @@ struct lembed_image_embedding {
      * parallel. Only the counters are shared: stats_mutex guards them. */
     mutable std::mutex stats_mutex;
 };
+
+/* Turns on one image per ORT call when the graph quantizes its activations
+ * at run time (see one_image_per_run). Logged under LIBEMBEDDING_VERBOSE=1. */
+static void lembed__image_keep_dynamic_quant_sequential(lembed_image_embedding_t* ctx,
+                                                        bool dynamic_quant) {
+    if (!dynamic_quant) return;
+    ctx->one_image_per_run = true;
+    lembed::detail::log_info(
+        "libembedding: image model '%s': dynamic int8 graph, batching disabled "
+        "(one image per ONNX run keeps embeddings reproducible)\n",
+        ctx->model_name_str.c_str());
+}
+
+/* Copies one batch of model outputs into `dst` as [bsz, dim]. A pooled output
+ * ([bsz, dim], e.g. image_embeds) is copied as is. An unpooled one
+ * ([bsz, tokens, dim], e.g. nomic-embed-vision's last_hidden_state) keeps the
+ * first (CLS) token of each image, which is how those models are pooled. */
+template <typename Output>
+static void lembed__image_take_embeddings(const Output& output, int bsz, int dim,
+                                          float* dst) {
+    const auto& sh = output.shape;
+    if (sh.size() == 2 && sh[0] == bsz && sh[1] == dim &&
+        output.data.size() == (size_t)bsz * (size_t)dim) {
+        std::memcpy(dst, output.data.data(), (size_t)bsz * dim * sizeof(float));
+        return;
+    }
+    if (sh.size() == 3 && sh[0] == bsz && sh[1] > 0 && sh[2] == dim &&
+        output.data.size() == (size_t)bsz * (size_t)sh[1] * (size_t)dim) {
+        const size_t stride = (size_t)sh[1] * (size_t)dim;
+        for (int i = 0; i < bsz; i++)
+            std::memcpy(dst + (size_t)i * dim, output.data.data() + (size_t)i * stride,
+                        (size_t)dim * sizeof(float));
+        return;
+    }
+    throw std::runtime_error(
+        "Image model output size does not match the configured dimension");
+}
 
 #ifdef __cplusplus
 extern "C" {
@@ -173,7 +222,7 @@ lembed_status_t lembed_image_embedding_create(
         std::unique_ptr<lembed_image_embedding_t, decltype(&lembed_image_embedding_free)>
             ctx(new lembed_image_embedding(), &lembed_image_embedding_free);
         ctx->dim = info.dim;
-        ctx->target_size = 224; /* Standard for CLIP, ResNet, etc. */
+        ctx->spec = lembed::detail::registry_image_spec(options->model);
         ctx->model_name_str = info.model_name;
         ctx->num_threads = options->num_threads;
         ctx->batch_size = (options->batch_size > 0) ? options->batch_size
@@ -185,6 +234,11 @@ lembed_status_t lembed_image_embedding_create(
         ctx->session.load_from_file(onnx_path.c_str(),
                                     options->num_threads,
                                     (int)options->provider);
+        /* Only quantized registry entries are scanned (FP32 exports have no
+         * DynamicQuantizeLinear and can be large). */
+        lembed__image_keep_dynamic_quant_sequential(
+            ctx.get(), info.quantization != LEMBED_QUANTIZATION_NONE &&
+                           lembed::detail::onnx_file_uses_dynamic_quantization(onnx_path));
 
         ctx->desc.name = ctx->model_name_str.c_str();
         ctx->desc.dimension = ctx->dim;
@@ -222,9 +276,9 @@ lembed_status_t lembed_image_embedding_create_from_path(
     }
 
     try {
-        /* Read model.onnx */
+        /* Read model.onnx (folder root, or onnx/ as in a HuggingFace repo) */
         std::string onnx_data = lembed::detail::read_file_to_string(
-            std::string(dir_path) + "/model.onnx");
+            lembed::detail::local_onnx_model_path(dir_path));
 
         /* Read config.json for dimension (optional) */
         int dim = 0, max_len = 0;
@@ -242,10 +296,25 @@ lembed_status_t lembed_image_embedding_create_from_path(
             return LEMBED_ERROR_INVALID_ARGUMENT;
         }
 
+        /* preprocessor_config.json (optional): the model's own recipe. Without
+         * it, or when it cannot be reproduced, keep the historical recipe. */
+        lembed::detail::image_preprocess_spec spec = lembed::detail::legacy_image_spec();
+        std::string pre_path = std::string(dir_path) + "/preprocessor_config.json";
+        if (lembed::detail::file_exists(pre_path) &&
+            !lembed::detail::parse_preprocessor_config(
+                lembed::detail::read_file_to_string(pre_path), &spec)) {
+            /* Not an error: the folder still loads. Opt-in log like every
+             * other diagnostic of the library (LIBEMBEDDING_VERBOSE=1). */
+            lembed::detail::log_info(
+                "libembedding: %s is not JSON or asks for a recipe this pipeline "
+                "cannot reproduce; using the default image preprocessing "
+                "(ImageNet mean/std, shortest edge 224)\n", pre_path.c_str());
+        }
+
         std::unique_ptr<lembed_image_embedding_t, decltype(&lembed_image_embedding_free)>
             ctx(new lembed_image_embedding(), &lembed_image_embedding_free);
         ctx->dim = dim;
-        ctx->target_size = 224;
+        ctx->spec = spec;
         ctx->model_name_str = dir_path;
         ctx->num_threads = options->num_threads;
         ctx->batch_size = (options->batch_size > 0) ? options->batch_size
@@ -256,6 +325,9 @@ lembed_status_t lembed_image_embedding_create_from_path(
         ctx->session.load_from_memory(
             (const void*)onnx_data.data(), onnx_data.size(),
             options->num_threads, (int)options->provider);
+        lembed__image_keep_dynamic_quant_sequential(
+            ctx.get(), lembed::detail::onnx_bytes_use_dynamic_quantization(
+                           onnx_data.data(), onnx_data.size()));
 
         ctx->desc.name = ctx->model_name_str.c_str();
         ctx->desc.dimension = ctx->dim;
@@ -287,6 +359,7 @@ lembed_status_t lembed_image_embedding_embed_files(
         return LEMBED_ERROR_INVALID_ARGUMENT;
 
     if (batch_size <= 0) batch_size = ctx->batch_size;
+    if (ctx->one_image_per_run) batch_size = 1;
 
     try {
         int dim = ctx->dim;
@@ -304,15 +377,15 @@ lembed_status_t lembed_image_embedding_embed_files(
         for (int bi = 0; bi < num_batches; bi++) {
             auto range = lembed::detail::get_batch(bi, num_images, batch_size);
             int bsz = range.end - range.start;
-            int ts = ctx->target_size;
+            int ts = ctx->spec.crop_size;
 
             /* Preprocess images directly into batch buffer (zero-copy) */
-            std::vector<float> batch_data(bsz * 3 * ts * ts);
+            std::vector<float> batch_data((size_t)bsz * 3 * ts * ts);
             for (int i = 0; i < bsz; i++) {
                 lembed::detail::preprocess_image_to_buffer(
                     file_paths[range.start + i],
-                    batch_data.data() + i * 3 * ts * ts,
-                    ts);
+                    batch_data.data() + (size_t)i * 3 * ts * ts,
+                    ctx->spec);
             }
 
             /* Run ONNX with float input */
@@ -328,18 +401,11 @@ lembed_status_t lembed_image_embedding_embed_files(
             auto outputs = ctx->session.run_float(
                 input_name, batch_data.data(), shape, 4);
 
-            auto& output = outputs[0];
-            if (output.shape.empty() || output.shape[0] != bsz ||
-                output.data.size() != (size_t)bsz * (size_t)dim) {
-                throw std::runtime_error(
-                    "Image model output size does not match the configured dimension");
-            }
+            float* dst = result->data + (size_t)out_offset * dim;
+            lembed__image_take_embeddings(outputs[0], bsz, dim, dst);
 
             /* L2 normalize */
-            lembed::detail::l2_normalize(output.data.data(), bsz, dim);
-
-            std::memcpy(result->data + out_offset * dim,
-                       output.data.data(), (size_t)bsz * dim * sizeof(float));
+            lembed::detail::l2_normalize(dst, bsz, dim);
             out_offset += bsz;
         }
 
@@ -369,6 +435,7 @@ lembed_status_t lembed_image_embedding_embed_bytes(
         return LEMBED_ERROR_INVALID_ARGUMENT;
 
     if (batch_size <= 0) batch_size = ctx->batch_size;
+    if (ctx->one_image_per_run) batch_size = 1;
 
     try {
         int dim = ctx->dim;
@@ -386,15 +453,15 @@ lembed_status_t lembed_image_embedding_embed_bytes(
         for (int bi = 0; bi < num_batches; bi++) {
             auto range = lembed::detail::get_batch(bi, num_images, batch_size);
             int bsz = range.end - range.start;
-            int ts = ctx->target_size;
+            int ts = ctx->spec.crop_size;
 
-            std::vector<float> batch_data(bsz * 3 * ts * ts);
+            std::vector<float> batch_data((size_t)bsz * 3 * ts * ts);
             for (int i = 0; i < bsz; i++) {
                 int idx = range.start + i;
                 lembed::detail::preprocess_image_bytes_to_buffer(
                     image_data[idx], image_sizes[idx],
-                    batch_data.data() + i * 3 * ts * ts,
-                    ts);
+                    batch_data.data() + (size_t)i * 3 * ts * ts,
+                    ctx->spec);
             }
 
             int64_t shape[4] = { bsz, 3, ts, ts };
@@ -407,16 +474,9 @@ lembed_status_t lembed_image_embedding_embed_bytes(
             auto outputs = ctx->session.run_float(
                 input_name, batch_data.data(), shape, 4);
 
-            auto& output = outputs[0];
-            if (output.shape.empty() || output.shape[0] != bsz ||
-                output.data.size() != (size_t)bsz * (size_t)dim) {
-                throw std::runtime_error(
-                    "Image model output size does not match the configured dimension");
-            }
-            lembed::detail::l2_normalize(output.data.data(), bsz, dim);
-
-            std::memcpy(result->data + out_offset * dim,
-                       output.data.data(), (size_t)bsz * dim * sizeof(float));
+            float* dst = result->data + (size_t)out_offset * dim;
+            lembed__image_take_embeddings(outputs[0], bsz, dim, dst);
+            lembed::detail::l2_normalize(dst, bsz, dim);
             out_offset += bsz;
         }
 

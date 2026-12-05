@@ -248,13 +248,26 @@ static lembed_status_t lembed__reranker_create_gguf_impl(
         const lembed_gguf_model_info_t* gguf_info =
             lembed__gguf_for_model(info.model_name, info.model_code, 0);
         if (gguf_info && gguf_info->gguf_url && gguf_info->gguf_url[0]) {
-            if (auto_fallback) {
-                lembed::detail::log_info(
-                    "libembedding: reranker '%s': ONNX model not found, "
-                    "backend AUTO falls back to llama.cpp with GGUF '%s'\n",
-                    info.model_name, gguf_info->name);
+            if (!auto_fallback) {
+                return lembed_reranker_create_from_gguf_path(gguf_info->gguf_url, options, out);
             }
-            return lembed_reranker_create_from_gguf_path(gguf_info->gguf_url, options, out);
+            lembed::detail::log_info(
+                "libembedding: reranker '%s': ONNX model not found, "
+                "backend AUTO falls back to llama.cpp with GGUF '%s'\n",
+                info.model_name, gguf_info->name);
+            const std::string onnx_err = lembed_last_error() ? lembed_last_error() : "";
+            lembed_status_t gs =
+                lembed_reranker_create_from_gguf_path(gguf_info->gguf_url, options, out);
+            if (gs == LEMBED_ERROR_UNSUPPORTED) {
+                /* The GGUF exists but cannot score this model faithfully (or
+                 * at all): the real problem is still the missing ONNX model,
+                 * so report that, with the reason the fallback was refused. */
+                const std::string gguf_err = lembed_last_error() ? lembed_last_error() : "";
+                lembed::detail::set_error(onnx_err + " (the llama.cpp fallback was refused: " +
+                                          gguf_err + ")");
+                return LEMBED_ERROR_MODEL_NOT_FOUND;
+            }
+            return gs;
         }
     }
     if (!auto_fallback) {
@@ -343,7 +356,7 @@ lembed_status_t lembed_reranker_create_from_path(
 
     try {
         std::string onnx_data = lembed::detail::read_file_to_string(
-            std::string(path) + "/model.onnx");
+            lembed::detail::local_onnx_model_path(path));
         std::string tok_data = lembed::detail::read_file_to_string(
             std::string(path) + "/tokenizer.json");
 

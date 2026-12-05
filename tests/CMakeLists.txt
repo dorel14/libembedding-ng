@@ -51,6 +51,14 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64|amd64" AND NOT LIBEMBEDDING_ARCH
     add_test(NAME test_maxsim_scalar COMMAND test_maxsim)
     set_tests_properties(test_maxsim_scalar PROPERTIES
         ENVIRONMENT "LIBEMBEDDING_MAXSIM_SCALAR=1")
+    # One run per kernel level. LIBEMBEDDING_MAXSIM_ISA only caps the kernel, so
+    # on a CPU without AVX-512 the avx512 run falls back to AVX2 and still passes.
+    add_test(NAME test_maxsim_avx2 COMMAND test_maxsim)
+    set_tests_properties(test_maxsim_avx2 PROPERTIES
+        ENVIRONMENT "LIBEMBEDDING_MAXSIM_ISA=avx2")
+    add_test(NAME test_maxsim_avx512 COMMAND test_maxsim)
+    set_tests_properties(test_maxsim_avx512 PROPERTIES
+        ENVIRONMENT "LIBEMBEDDING_MAXSIM_ISA=avx512")
 endif()
 
 # Multi-vector (ColBERT) handle: argument / layout / error-path tests, plus a
@@ -271,6 +279,17 @@ add_test(NAME test_text_max_length COMMAND test_text_max_length)
 add_executable(test_dynamic_quant_sequential test_dynamic_quant_sequential.cpp)
 target_link_libraries(test_dynamic_quant_sequential PRIVATE libembedding)
 add_test(NAME test_dynamic_quant_sequential COMMAND test_dynamic_quant_sequential)
+
+# Image preprocessing recipes (no network, no model): per-model spec table,
+# HF resize/crop arithmetic, preprocessor_config.json parsing, and the
+# Pillow-exact resampler against pixels produced by Pillow. cjson is linked
+# directly: the config parser is an internal header the DLL keeps private.
+if(NOT LIBEMBEDDING_NO_IMAGE)
+    add_executable(test_image_preprocess test_image_preprocess.cpp)
+    target_link_libraries(test_image_preprocess PRIVATE libembedding cjson)
+    add_test(NAME test_image_preprocess COMMAND test_image_preprocess)
+    list(APPEND LEMBED_UNIT_TEST_TARGETS test_image_preprocess)
+endif()
 
 add_dependencies(lembed_unit_tests ${LEMBED_UNIT_TEST_TARGETS})
 

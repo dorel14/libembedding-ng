@@ -73,6 +73,12 @@
    "mean": 0.9999,
    "en_core_min": 0.9999
   },
+  "text|BAAI/bge-small-zh-v1.5|onnx/model.onnx": {
+   "family": "wordpiece",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
   "text|intfloat/multilingual-e5-small|onnx/model.onnx": {
    "family": "unigram",
    "min": 0.9999,
@@ -177,11 +183,41 @@
   },
   "reranker|jinaai/jina-reranker-v1-turbo-en|onnx/model.onnx": {
    "family": "bpe-other",
-   "pearson": 0.422
+   "pearson": 1.0
   },
   "reranker|jinaai/jina-reranker-v1-turbo-en-quantized|onnx/model_quantized.onnx": {
    "family": "bpe-other",
-   "pearson": 0.46
+   "pearson": 1.0
+  },
+  "image|openai/clip-vit-base-patch32|model.onnx": {
+   "family": "image",
+   "min": 0.9997,
+   "mean": 0.9999
+  },
+  "image|microsoft/resnet-50|model.onnx": {
+   "family": "image",
+   "min": 0.9999,
+   "mean": 1.0
+  },
+  "image|open-metric-learning/unicom-vit-b-16|model.onnx": {
+   "family": "image",
+   "min": 1.0,
+   "mean": 1.0
+  },
+  "image|open-metric-learning/unicom-vit-b-32|model.onnx": {
+   "family": "image",
+   "min": 1.0,
+   "mean": 1.0
+  },
+  "image|openai/clip-vit-base-patch32-quantized|onnx/vision_model_int8.onnx": {
+   "family": "image",
+   "min": 0.9937,
+   "mean": 0.9987
+  },
+  "image|nomic-ai/nomic-embed-vision-v1.5|onnx/model.onnx": {
+   "family": "image",
+   "min": 0.9999,
+   "mean": 0.9999
   }
  }
 }

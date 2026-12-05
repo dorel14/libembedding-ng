@@ -26,7 +26,7 @@ Il n'y a **pas de paramètre `backend=`** sur `SparseTextEmbedding` ni `ImageEmb
 |---|---|
 | Python `TextEmbedding(nom)` | Nom finissant par `.gguf` (casse ignorée) : llama.cpp. Soit un fichier local existant, soit `<repo>/<fichier>.gguf` (téléchargé). Sinon : chemin local (existant, ou finissant par `.onnx` / `.json`) ou modèle du registre : ONNX Runtime. Un nom inconnu lève `ModelNotFoundError` (`python/src/libembedding/text_embedding.py`, `models.py`). |
 | C `lembed_text_embedding_create()` | Modèle du registre (énumération) : ONNX Runtime. |
-| C `lembed_text_embedding_create_from_path()` | Chemin finissant par `.gguf` (en minuscules exactement) : llama.cpp, via `lembed_text_embedding_create_from_gguf_path()`. Sinon répertoire ONNX contenant `model.onnx` et `tokenizer.json` (`config.json` facultatif) (`detail/text_embedding_impl.hpp`). |
+| C `lembed_text_embedding_create_from_path()` | Chemin finissant par `.gguf` (en minuscules exactement) : llama.cpp, via `lembed_text_embedding_create_from_gguf_path()`. Sinon répertoire ONNX contenant `model.onnx` (à la racine ou dans `onnx/`) et `tokenizer.json` (`config.json` facultatif) (`detail/text_embedding_impl.hpp`). |
 | C `..._create_from_gguf_path()` / `..._create_from_gguf_model()` | llama.cpp, explicitement. |
 
 ### Sparse

@@ -1,0 +1,2407 @@
+{
+ "cells": {
+  "jina-turbo|libembedding|b32|t0|r0": {
+   "model": "jina-turbo",
+   "lib": "libembedding",
+   "batch": 32,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 27.825536010938748,
+   "samples": [
+    26.295180193807024,
+    27.825536010938748,
+    28.553908454054703
+   ],
+   "load_ms": 6623.189800069667,
+   "peak_rss_mb": 307.55078125,
+   "n_pairs": 320,
+   "call_p50_ms": 1130.8337500086054,
+   "call_p95_ms": 1375.8703299798074,
+   "process_threads": 17
+  },
+  "jina-turbo|libembedding-gguf|b32|t0|r0": {
+   "model": "jina-turbo",
+   "lib": "libembedding-gguf",
+   "batch": 32,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 19.754491793289635,
+   "samples": [
+    22.30142526942655,
+    19.754491793289635,
+    17.78286575203417
+   ],
+   "load_ms": 1170.0490999501199,
+   "peak_rss_mb": 96.42578125,
+   "n_pairs": 320,
+   "call_p50_ms": 1583.5732000414282,
+   "call_p95_ms": 2057.9811799514573,
+   "process_threads": 17
+  },
+  "jina-turbo|fastembed|b32|t0|r0": {
+   "model": "jina-turbo",
+   "lib": "fastembed",
+   "batch": 32,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 14.389510061575784,
+   "samples": [
+    15.02370517668931,
+    14.389510061575784,
+    13.865543922762367
+   ],
+   "load_ms": 1474.4290000526235,
+   "peak_rss_mb": 715.90234375,
+   "n_pairs": 320,
+   "call_p50_ms": 2176.1520000291057,
+   "call_p95_ms": 2538.3370049472433,
+   "process_threads": 24
+  },
+  "jina-turbo|sentence-transformers|b32|t0|r0": {
+   "model": "jina-turbo",
+   "lib": "sentence-transformers",
+   "batch": 32,
+   "threads": 0,
+   "round": 0,
+   "status": "error",
+   "error": "  File \"C:\\Users\\david\\.cache\\huggingface\\modules\\transformers_modules\\jinaai\\jina_hyphen_reranker_hyphen_v1_hyphen_turbo_hyphen_en\\b8c14f4e723d9e0aab4732a7b7b93741eeeb77c2\\configuration_bert.py\", line 22, in <module> /     from transformers.onnx import OnnxConfig / ModuleNotFoundError: No module named 'transformers.onnx'",
+   "rc": 1
+  },
+  "bge-base|libembedding|b32|t0|r0": {
+   "model": "bge-base",
+   "lib": "libembedding",
+   "batch": 32,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 3.527699170525026,
+   "samples": [
+    3.9820463962981907,
+    3.527699170525026,
+    3.4011115222087076
+   ],
+   "load_ms": 4064.767799922265,
+   "peak_rss_mb": 1868.96875,
+   "n_pairs": 96,
+   "call_p50_ms": 4290.236350032501,
+   "call_p95_ms": 5639.803250029216,
+   "process_threads": 17
+  },
+  "bge-base|libembedding-gguf|b32|t0|r0": {
+   "model": "bge-base",
+   "lib": "libembedding-gguf",
+   "batch": 32,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 5.0046152979189165,
+   "samples": [
+    3.640613721913442,
+    5.0046152979189165,
+    5.478315398158917
+   ],
+   "load_ms": 1660.8074000105262,
+   "peak_rss_mb": 295.78125,
+   "n_pairs": 96,
+   "call_p50_ms": 3389.566050027497,
+   "call_p95_ms": 5005.461954994826,
+   "process_threads": 17
+  },
+  "bge-base|fastembed|b32|t0|r0": {
+   "model": "bge-base",
+   "lib": "fastembed",
+   "batch": 32,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 2.5509769360717653,
+   "samples": [
+    2.570346831781813,
+    2.5509769360717653,
+    2.5212712167532825
+   ],
+   "load_ms": 4125.957399955951,
+   "peak_rss_mb": 1889.34765625,
+   "n_pairs": 96,
+   "call_p50_ms": 6210.8690500608645,
+   "call_p95_ms": 6805.755214917007,
+   "process_threads": 24
+  },
+  "bge-base|sentence-transformers|b32|t0|r0": {
+   "model": "bge-base",
+   "lib": "sentence-transformers",
+   "batch": 32,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 2.3353379882734617,
+   "samples": [
+    2.2489986228214742,
+    2.3353379882734617,
+    2.4205255056166566
+   ],
+   "load_ms": 16387.241000076756,
+   "peak_rss_mb": 1983.7890625,
+   "n_pairs": 96,
+   "call_p50_ms": 6812.958900001831,
+   "call_p95_ms": 7885.647499986226,
+   "process_threads": 29,
+   "torch_threads": 4
+  },
+  "jina-turbo|libembedding-gguf|b32|t0|r1": {
+   "model": "jina-turbo",
+   "lib": "libembedding-gguf",
+   "batch": 32,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 18.96125414671752,
+   "samples": [
+    18.081219720252506,
+    20.36923957105333,
+    18.96125414671752
+   ],
+   "load_ms": 1241.9920000247657,
+   "peak_rss_mb": 95.90234375,
+   "n_pairs": 320,
+   "call_p50_ms": 1618.9924499485642,
+   "call_p95_ms": 2138.830080011394,
+   "process_threads": 17
+  },
+  "jina-turbo|fastembed|b32|t0|r1": {
+   "model": "jina-turbo",
+   "lib": "fastembed",
+   "batch": 32,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 14.233276797127834,
+   "samples": [
+    14.037601311864861,
+    14.633577617244073,
+    14.233276797127834
+   ],
+   "load_ms": 1871.263699955307,
+   "peak_rss_mb": 715.63671875,
+   "n_pairs": 320,
+   "call_p50_ms": 2198.3790500089526,
+   "call_p95_ms": 2624.1815449786372,
+   "process_threads": 25
+  },
+  "jina-turbo|sentence-transformers|b32|t0|r1": {
+   "model": "jina-turbo",
+   "lib": "sentence-transformers",
+   "batch": 32,
+   "threads": 0,
+   "round": 1,
+   "status": "error",
+   "error": "  File \"C:\\Users\\david\\.cache\\huggingface\\modules\\transformers_modules\\jinaai\\jina_hyphen_reranker_hyphen_v1_hyphen_turbo_hyphen_en\\b8c14f4e723d9e0aab4732a7b7b93741eeeb77c2\\configuration_bert.py\", line 22, in <module> /     from transformers.onnx import OnnxConfig / ModuleNotFoundError: No module named 'transformers.onnx'",
+   "rc": 1
+  },
+  "jina-turbo|libembedding|b32|t0|r1": {
+   "model": "jina-turbo",
+   "lib": "libembedding",
+   "batch": 32,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 24.558548200355677,
+   "samples": [
+    24.558548200355677,
+    23.456612958949577,
+    25.317903062834628
+   ],
+   "load_ms": 6555.990000022575,
+   "peak_rss_mb": 308.39453125,
+   "n_pairs": 320,
+   "call_p50_ms": 1297.9765499476343,
+   "call_p95_ms": 1585.4157649970148,
+   "process_threads": 17
+  },
+  "bge-base|libembedding-gguf|b32|t0|r1": {
+   "model": "bge-base",
+   "lib": "libembedding-gguf",
+   "batch": 32,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 5.324673698180829,
+   "samples": [
+    5.324673698180829,
+    5.134090655555176,
+    6.241972725548979
+   ],
+   "load_ms": 1255.7036000071093,
+   "peak_rss_mb": 297.8984375,
+   "n_pairs": 96,
+   "call_p50_ms": 2830.058950057719,
+   "call_p95_ms": 3577.155395015143,
+   "process_threads": 17
+  },
+  "bge-base|fastembed|b32|t0|r1": {
+   "model": "bge-base",
+   "lib": "fastembed",
+   "batch": 32,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 2.512766785651837,
+   "samples": [
+    2.632366947275252,
+    2.5007556384810385,
+    2.512766785651837
+   ],
+   "load_ms": 3961.1829000059515,
+   "peak_rss_mb": 1889.58203125,
+   "n_pairs": 96,
+   "call_p50_ms": 6295.976500026882,
+   "call_p95_ms": 6716.764425003203,
+   "process_threads": 24
+  },
+  "bge-base|sentence-transformers|b32|t0|r1": {
+   "model": "bge-base",
+   "lib": "sentence-transformers",
+   "batch": 32,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 2.49988437384236,
+   "samples": [
+    2.49988437384236,
+    2.4585962719904275,
+    2.5412755900488824
+   ],
+   "load_ms": 12607.283000019379,
+   "peak_rss_mb": 1984.16796875,
+   "n_pairs": 96,
+   "call_p50_ms": 6434.621749969665,
+   "call_p95_ms": 6891.178460011724,
+   "process_threads": 29,
+   "torch_threads": 4
+  },
+  "bge-base|libembedding|b32|t0|r1": {
+   "model": "bge-base",
+   "lib": "libembedding",
+   "batch": 32,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 3.9068063733555807,
+   "samples": [
+    3.5321776675877774,
+    3.9068063733555807,
+    4.119659191752784
+   ],
+   "load_ms": 3253.161499975249,
+   "peak_rss_mb": 1868.6875,
+   "n_pairs": 96,
+   "call_p50_ms": 4145.4606499755755,
+   "call_p95_ms": 4936.364369932562,
+   "process_threads": 17
+  },
+  "jina-turbo|fastembed|b32|t0|r2": {
+   "model": "jina-turbo",
+   "lib": "fastembed",
+   "batch": 32,
+   "threads": 0,
+   "round": 2,
+   "status": "ok",
+   "pairs_per_s": 12.975939413034252,
+   "samples": [
+    12.975939413034252,
+    13.542084566955529,
+    12.529271265286264
+   ],
+   "load_ms": 1221.4079999830574,
+   "peak_rss_mb": 715.95703125,
+   "n_pairs": 320,
+   "call_p50_ms": 2443.2041500112973,
+   "call_p95_ms": 2709.517535014311,
+   "process_threads": 24
+  },
+  "jina-turbo|sentence-transformers|b32|t0|r2": {
+   "model": "jina-turbo",
+   "lib": "sentence-transformers",
+   "batch": 32,
+   "threads": 0,
+   "round": 2,
+   "status": "error",
+   "error": "  File \"C:\\Users\\david\\.cache\\huggingface\\modules\\transformers_modules\\jinaai\\jina_hyphen_reranker_hyphen_v1_hyphen_turbo_hyphen_en\\b8c14f4e723d9e0aab4732a7b7b93741eeeb77c2\\configuration_bert.py\", line 22, in <module> /     from transformers.onnx import OnnxConfig / ModuleNotFoundError: No module named 'transformers.onnx'",
+   "rc": 1
+  },
+  "jina-turbo|libembedding|b32|t0|r2": {
+   "model": "jina-turbo",
+   "lib": "libembedding",
+   "batch": 32,
+   "threads": 0,
+   "round": 2,
+   "status": "ok",
+   "pairs_per_s": 25.687893490743637,
+   "samples": [
+    25.687893490743637,
+    26.03313090132642,
+    24.45951036483221
+   ],
+   "load_ms": 6442.576500005089,
+   "peak_rss_mb": 308.48046875,
+   "n_pairs": 320,
+   "call_p50_ms": 1231.7836500005797,
+   "call_p95_ms": 1530.4014999303035,
+   "process_threads": 17
+  },
+  "jina-turbo|libembedding-gguf|b32|t0|r2": {
+   "model": "jina-turbo",
+   "lib": "libembedding-gguf",
+   "batch": 32,
+   "threads": 0,
+   "round": 2,
+   "status": "ok",
+   "pairs_per_s": 18.823887619293785,
+   "samples": [
+    18.823887619293785,
+    18.052444823166883,
+    20.481845135704056
+   ],
+   "load_ms": 1309.9032000172883,
+   "peak_rss_mb": 96.0859375,
+   "n_pairs": 320,
+   "call_p50_ms": 1633.921449945774,
+   "call_p95_ms": 2083.214390039211,
+   "process_threads": 17
+  },
+  "bge-base|fastembed|b32|t0|r2": {
+   "model": "bge-base",
+   "lib": "fastembed",
+   "batch": 32,
+   "threads": 0,
+   "round": 2,
+   "status": "ok",
+   "pairs_per_s": 2.558247968530735,
+   "samples": [
+    2.5499164201182025,
+    2.558247968530735,
+    2.579821650324167
+   ],
+   "load_ms": 4429.452799959108,
+   "peak_rss_mb": 1889.50390625,
+   "n_pairs": 96,
+   "call_p50_ms": 6296.72279994702,
+   "call_p95_ms": 6998.135904985247,
+   "process_threads": 24
+  },
+  "bge-base|sentence-transformers|b32|t0|r2": {
+   "model": "bge-base",
+   "lib": "sentence-transformers",
+   "batch": 32,
+   "threads": 0,
+   "round": 2,
+   "status": "ok",
+   "pairs_per_s": 2.7051039851287846,
+   "samples": [
+    2.682052881384749,
+    2.7603779319652997,
+    2.7051039851287846
+   ],
+   "load_ms": 12260.600000037812,
+   "peak_rss_mb": 1984.1015625,
+   "n_pairs": 96,
+   "call_p50_ms": 6012.334100028966,
+   "call_p95_ms": 6302.415010071127,
+   "process_threads": 31,
+   "torch_threads": 4
+  },
+  "bge-base|libembedding|b32|t0|r2": {
+   "model": "bge-base",
+   "lib": "libembedding",
+   "batch": 32,
+   "threads": 0,
+   "round": 2,
+   "status": "ok",
+   "pairs_per_s": 4.7028292945938555,
+   "samples": [
+    5.019818662383179,
+    4.7028292945938555,
+    4.636152192259126
+   ],
+   "load_ms": 3404.092499986291,
+   "peak_rss_mb": 1868.57421875,
+   "n_pairs": 96,
+   "call_p50_ms": 3323.687100026291,
+   "call_p95_ms": 3748.723204946145,
+   "process_threads": 17
+  },
+  "bge-base|libembedding-gguf|b32|t0|r2": {
+   "model": "bge-base",
+   "lib": "libembedding-gguf",
+   "batch": 32,
+   "threads": 0,
+   "round": 2,
+   "status": "ok",
+   "pairs_per_s": 5.919693073811545,
+   "samples": [
+    6.180490525834502,
+    5.919693073811545,
+    5.814365937901592
+   ],
+   "load_ms": 1093.1074999971315,
+   "peak_rss_mb": 297.98828125,
+   "n_pairs": 96,
+   "call_p50_ms": 2588.568800012581,
+   "call_p95_ms": 3127.871535066515,
+   "process_threads": 17
+  },
+  "jina-turbo|sentence-transformers|b32|t0|r3": {
+   "model": "jina-turbo",
+   "lib": "sentence-transformers",
+   "batch": 32,
+   "threads": 0,
+   "round": 3,
+   "status": "error",
+   "error": "  File \"C:\\Users\\david\\.cache\\huggingface\\modules\\transformers_modules\\jinaai\\jina_hyphen_reranker_hyphen_v1_hyphen_turbo_hyphen_en\\b8c14f4e723d9e0aab4732a7b7b93741eeeb77c2\\configuration_bert.py\", line 22, in <module> /     from transformers.onnx import OnnxConfig / ModuleNotFoundError: No module named 'transformers.onnx'",
+   "rc": 1
+  },
+  "jina-turbo|libembedding|b32|t0|r3": {
+   "model": "jina-turbo",
+   "lib": "libembedding",
+   "batch": 32,
+   "threads": 0,
+   "round": 3,
+   "status": "ok",
+   "pairs_per_s": 29.918754220495316,
+   "samples": [
+    29.918754220495316,
+    30.24420961111915,
+    29.44139389663406
+   ],
+   "load_ms": 5829.701900016516,
+   "peak_rss_mb": 308.33984375,
+   "n_pairs": 320,
+   "call_p50_ms": 1038.1231000064872,
+   "call_p95_ms": 1267.5315700296778,
+   "process_threads": 17
+  },
+  "jina-turbo|libembedding-gguf|b32|t0|r3": {
+   "model": "jina-turbo",
+   "lib": "libembedding-gguf",
+   "batch": 32,
+   "threads": 0,
+   "round": 3,
+   "status": "ok",
+   "pairs_per_s": 19.03908443803854,
+   "samples": [
+    19.991647239850874,
+    18.086894153474997,
+    19.03908443803854
+   ],
+   "load_ms": 952.2498999722302,
+   "peak_rss_mb": 96.88671875,
+   "n_pairs": 320,
+   "call_p50_ms": 1626.2847500038333,
+   "call_p95_ms": 1993.8365549664013,
+   "process_threads": 17
+  },
+  "jina-turbo|fastembed|b32|t0|r3": {
+   "model": "jina-turbo",
+   "lib": "fastembed",
+   "batch": 32,
+   "threads": 0,
+   "round": 3,
+   "status": "ok",
+   "pairs_per_s": 17.178355754860654,
+   "samples": [
+    17.178355754860654,
+    17.48639613031888,
+    16.435903246566067
+   ],
+   "load_ms": 1161.110799992457,
+   "peak_rss_mb": 715.88671875,
+   "n_pairs": 320,
+   "call_p50_ms": 1875.927499961108,
+   "call_p95_ms": 2119.0536950191017,
+   "process_threads": 25
+  },
+  "bge-base|sentence-transformers|b32|t0|r3": {
+   "model": "bge-base",
+   "lib": "sentence-transformers",
+   "batch": 32,
+   "threads": 0,
+   "round": 3,
+   "status": "ok",
+   "pairs_per_s": 2.774833716139991,
+   "samples": [
+    2.793606582237132,
+    2.754124454852542,
+    2.774833716139991
+   ],
+   "load_ms": 11361.116099986248,
+   "peak_rss_mb": 1982.59765625,
+   "n_pairs": 96,
+   "call_p50_ms": 5686.014450038783,
+   "call_p95_ms": 6191.362235014094,
+   "process_threads": 31,
+   "torch_threads": 4
+  },
+  "bge-base|libembedding|b32|t0|r3": {
+   "model": "bge-base",
+   "lib": "libembedding",
+   "batch": 32,
+   "threads": 0,
+   "round": 3,
+   "status": "ok",
+   "pairs_per_s": 4.902802677438021,
+   "samples": [
+    4.902802677438021,
+    4.8889590839345365,
+    5.027443610197548
+   ],
+   "load_ms": 3276.865200023167,
+   "peak_rss_mb": 1869.0078125,
+   "n_pairs": 96,
+   "call_p50_ms": 3202.5897499988787,
+   "call_p95_ms": 3545.8676300302614,
+   "process_threads": 17
+  },
+  "bge-base|libembedding-gguf|b32|t0|r3": {
+   "model": "bge-base",
+   "lib": "libembedding-gguf",
+   "batch": 32,
+   "threads": 0,
+   "round": 3,
+   "status": "ok",
+   "pairs_per_s": 6.061356650977184,
+   "samples": [
+    5.932344869549179,
+    6.061356650977184,
+    6.169322492517343
+   ],
+   "load_ms": 968.3753000572324,
+   "peak_rss_mb": 298.2421875,
+   "n_pairs": 96,
+   "call_p50_ms": 2655.474849976599,
+   "call_p95_ms": 2865.4352600628044,
+   "process_threads": 17
+  },
+  "bge-base|fastembed|b32|t0|r3": {
+   "model": "bge-base",
+   "lib": "fastembed",
+   "batch": 32,
+   "threads": 0,
+   "round": 3,
+   "status": "ok",
+   "pairs_per_s": 2.89889883757602,
+   "samples": [
+    2.953847617137381,
+    2.7635803634542926,
+    2.89889883757602
+   ],
+   "load_ms": 3205.6439000880346,
+   "peak_rss_mb": 1889.8359375,
+   "n_pairs": 96,
+   "call_p50_ms": 5502.027199952863,
+   "call_p95_ms": 6131.7446400469635,
+   "process_threads": 25
+  },
+  "jina-turbo|libembedding|b32|t0|r4": {
+   "model": "jina-turbo",
+   "lib": "libembedding",
+   "batch": 32,
+   "threads": 0,
+   "round": 4,
+   "status": "ok",
+   "pairs_per_s": 29.2771139309107,
+   "samples": [
+    29.2771139309107,
+    28.7471679659503,
+    29.53003711835231
+   ],
+   "load_ms": 5689.609099994414,
+   "peak_rss_mb": 308.3359375,
+   "n_pairs": 320,
+   "call_p50_ms": 1091.1054000025615,
+   "call_p95_ms": 1217.1010699938051,
+   "process_threads": 17
+  },
+  "jina-turbo|libembedding-gguf|b32|t0|r4": {
+   "model": "jina-turbo",
+   "lib": "libembedding-gguf",
+   "batch": 32,
+   "threads": 0,
+   "round": 4,
+   "status": "ok",
+   "pairs_per_s": 18.494842123732848,
+   "samples": [
+    18.944004028170774,
+    18.494842123732848,
+    15.84263675262996
+   ],
+   "load_ms": 1194.0348000498489,
+   "peak_rss_mb": 96.265625,
+   "n_pairs": 320,
+   "call_p50_ms": 1761.2109999754466,
+   "call_p95_ms": 2367.0147400640417,
+   "process_threads": 17
+  },
+  "jina-turbo|fastembed|b32|t0|r4": {
+   "model": "jina-turbo",
+   "lib": "fastembed",
+   "batch": 32,
+   "threads": 0,
+   "round": 4,
+   "status": "ok",
+   "pairs_per_s": 15.340853608305629,
+   "samples": [
+    14.76713644855615,
+    15.875407027482709,
+    15.340853608305629
+   ],
+   "load_ms": 1165.1013999944553,
+   "peak_rss_mb": 716.51953125,
+   "n_pairs": 320,
+   "call_p50_ms": 2103.307599958498,
+   "call_p95_ms": 2303.315565054072,
+   "process_threads": 25
+  },
+  "jina-turbo|sentence-transformers|b32|t0|r4": {
+   "model": "jina-turbo",
+   "lib": "sentence-transformers",
+   "batch": 32,
+   "threads": 0,
+   "round": 4,
+   "status": "error",
+   "error": "  File \"C:\\Users\\david\\.cache\\huggingface\\modules\\transformers_modules\\jinaai\\jina_hyphen_reranker_hyphen_v1_hyphen_turbo_hyphen_en\\b8c14f4e723d9e0aab4732a7b7b93741eeeb77c2\\configuration_bert.py\", line 22, in <module> /     from transformers.onnx import OnnxConfig / ModuleNotFoundError: No module named 'transformers.onnx'",
+   "rc": 1
+  },
+  "bge-base|libembedding|b32|t0|r4": {
+   "model": "bge-base",
+   "lib": "libembedding",
+   "batch": 32,
+   "threads": 0,
+   "round": 4,
+   "status": "ok",
+   "pairs_per_s": 4.473977626423001,
+   "samples": [
+    4.334539271399437,
+    4.504895173941724,
+    4.473977626423001
+   ],
+   "load_ms": 3036.781599977985,
+   "peak_rss_mb": 1868.5703125,
+   "n_pairs": 96,
+   "call_p50_ms": 3543.3739500003867,
+   "call_p95_ms": 4005.6533799448516,
+   "process_threads": 17
+  },
+  "bge-base|libembedding-gguf|b32|t0|r4": {
+   "model": "bge-base",
+   "lib": "libembedding-gguf",
+   "batch": 32,
+   "threads": 0,
+   "round": 4,
+   "status": "ok",
+   "pairs_per_s": 6.824980186802914,
+   "samples": [
+    6.7686274849318755,
+    6.824980186802914,
+    6.84481466149651
+   ],
+   "load_ms": 1198.2963000191376,
+   "peak_rss_mb": 297.87890625,
+   "n_pairs": 96,
+   "call_p50_ms": 2364.952349977102,
+   "call_p95_ms": 2608.4969000075944,
+   "process_threads": 17
+  },
+  "bge-base|fastembed|b32|t0|r4": {
+   "model": "bge-base",
+   "lib": "fastembed",
+   "batch": 32,
+   "threads": 0,
+   "round": 4,
+   "status": "ok",
+   "pairs_per_s": 2.6885521608689493,
+   "samples": [
+    2.719585448146133,
+    2.6885521608689493,
+    2.6661405408549257
+   ],
+   "load_ms": 2798.7862000009045,
+   "peak_rss_mb": 1889.9375,
+   "n_pairs": 96,
+   "call_p50_ms": 5960.232799930964,
+   "call_p95_ms": 6457.851290050894,
+   "process_threads": 25
+  },
+  "bge-base|sentence-transformers|b32|t0|r4": {
+   "model": "bge-base",
+   "lib": "sentence-transformers",
+   "batch": 32,
+   "threads": 0,
+   "round": 4,
+   "status": "ok",
+   "pairs_per_s": 2.5736352292533327,
+   "samples": [
+    2.5736352292533327,
+    2.5571616732904543,
+    2.578558171962742
+   ],
+   "load_ms": 10421.463200007565,
+   "peak_rss_mb": 1982.72265625,
+   "n_pairs": 96,
+   "call_p50_ms": 6247.923749964684,
+   "call_p95_ms": 6467.455824936042,
+   "process_threads": 29,
+   "torch_threads": 4
+  },
+  "jina-turbo|libembedding|b1|t0|r0": {
+   "model": "jina-turbo",
+   "lib": "libembedding",
+   "batch": 1,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 28.620887509493027,
+   "samples": [
+    28.62570136779524,
+    28.620887509493027,
+    28.387553264455832
+   ],
+   "load_ms": 5278.088800027035,
+   "peak_rss_mb": 308.15625,
+   "n_pairs": 320,
+   "call_p50_ms": 1108.4890499478206,
+   "call_p95_ms": 1248.4052399522625,
+   "process_threads": 17
+  },
+  "jina-turbo|libembedding-gguf|b1|t0|r0": {
+   "model": "jina-turbo",
+   "lib": "libembedding-gguf",
+   "batch": 1,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 23.1237564658053,
+   "samples": [
+    23.1237564658053,
+    23.770915527090615,
+    22.049498091346752
+   ],
+   "load_ms": 1009.5624000532553,
+   "peak_rss_mb": 96.4765625,
+   "n_pairs": 320,
+   "call_p50_ms": 1370.098949992098,
+   "call_p95_ms": 1621.899514971301,
+   "process_threads": 17
+  },
+  "jina-turbo|fastembed|b1|t0|r0": {
+   "model": "jina-turbo",
+   "lib": "fastembed",
+   "batch": 1,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 27.92351964365521,
+   "samples": [
+    27.92351964365521,
+    28.438215843165793,
+    27.89513298964848
+   ],
+   "load_ms": 1237.0195999974385,
+   "peak_rss_mb": 328.53125,
+   "n_pairs": 320,
+   "call_p50_ms": 1131.3657500431873,
+   "call_p95_ms": 1276.9044700544327,
+   "process_threads": 25
+  },
+  "jina-turbo|sentence-transformers|b1|t0|r0": {
+   "model": "jina-turbo",
+   "lib": "sentence-transformers",
+   "batch": 1,
+   "threads": 0,
+   "round": 0,
+   "status": "error",
+   "error": "  File \"C:\\Users\\david\\.cache\\huggingface\\modules\\transformers_modules\\jinaai\\jina_hyphen_reranker_hyphen_v1_hyphen_turbo_hyphen_en\\b8c14f4e723d9e0aab4732a7b7b93741eeeb77c2\\configuration_bert.py\", line 22, in <module> /     from transformers.onnx import OnnxConfig / ModuleNotFoundError: No module named 'transformers.onnx'",
+   "rc": 1
+  },
+  "jina-turbo|libembedding|b1|t4|r0": {
+   "model": "jina-turbo",
+   "lib": "libembedding",
+   "batch": 1,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 28.838216317912625,
+   "samples": [
+    28.907017101610187,
+    28.344184889514267,
+    28.838216317912625
+   ],
+   "load_ms": 5287.910000071861,
+   "peak_rss_mb": 308.14453125,
+   "n_pairs": 320,
+   "call_p50_ms": 1114.7131500183605,
+   "call_p95_ms": 1258.478109992575,
+   "process_threads": 17
+  },
+  "jina-turbo|libembedding-gguf|b1|t4|r0": {
+   "model": "jina-turbo",
+   "lib": "libembedding-gguf",
+   "batch": 1,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 23.343856087181468,
+   "samples": [
+    23.929070526012215,
+    23.343856087181468,
+    22.89346759511643
+   ],
+   "load_ms": 920.9194999421015,
+   "peak_rss_mb": 97.26953125,
+   "n_pairs": 320,
+   "call_p50_ms": 1353.621500020381,
+   "call_p95_ms": 1569.6667000302114,
+   "process_threads": 17
+  },
+  "jina-turbo|fastembed|b1|t4|r0": {
+   "model": "jina-turbo",
+   "lib": "fastembed",
+   "batch": 1,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 28.527916112676532,
+   "samples": [
+    29.188195202981905,
+    26.81003399350296,
+    28.527916112676532
+   ],
+   "load_ms": 1117.411999963224,
+   "peak_rss_mb": 328.609375,
+   "n_pairs": 320,
+   "call_p50_ms": 1126.7384499660693,
+   "call_p95_ms": 1303.1944799935445,
+   "process_threads": 25
+  },
+  "jina-turbo|sentence-transformers|b1|t4|r0": {
+   "model": "jina-turbo",
+   "lib": "sentence-transformers",
+   "batch": 1,
+   "threads": 4,
+   "round": 0,
+   "status": "error",
+   "error": "  File \"C:\\Users\\david\\.cache\\huggingface\\modules\\transformers_modules\\jinaai\\jina_hyphen_reranker_hyphen_v1_hyphen_turbo_hyphen_en\\b8c14f4e723d9e0aab4732a7b7b93741eeeb77c2\\configuration_bert.py\", line 22, in <module> /     from transformers.onnx import OnnxConfig / ModuleNotFoundError: No module named 'transformers.onnx'",
+   "rc": 1
+  },
+  "jina-turbo|libembedding|b8|t0|r0": {
+   "model": "jina-turbo",
+   "lib": "libembedding",
+   "batch": 8,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 28.604313315794663,
+   "samples": [
+    28.604313315794663,
+    28.47194252018617,
+    29.36308352021218
+   ],
+   "load_ms": 5275.775599991903,
+   "peak_rss_mb": 308.41015625,
+   "n_pairs": 320,
+   "call_p50_ms": 1098.4681499539874,
+   "call_p95_ms": 1265.1177399791777,
+   "process_threads": 17
+  },
+  "jina-turbo|libembedding-gguf|b8|t0|r0": {
+   "model": "jina-turbo",
+   "lib": "libembedding-gguf",
+   "batch": 8,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 22.809036968901236,
+   "samples": [
+    22.72571259421647,
+    22.955255751754418,
+    22.809036968901236
+   ],
+   "load_ms": 1012.4459000071511,
+   "peak_rss_mb": 96.390625,
+   "n_pairs": 320,
+   "call_p50_ms": 1379.637600039132,
+   "call_p95_ms": 1605.838834977476,
+   "process_threads": 17
+  },
+  "jina-turbo|fastembed|b8|t0|r0": {
+   "model": "jina-turbo",
+   "lib": "fastembed",
+   "batch": 8,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 16.92166899132891,
+   "samples": [
+    16.918384202539336,
+    17.242826927467622,
+    16.92166899132891
+   ],
+   "load_ms": 1271.2326999753714,
+   "peak_rss_mb": 390.203125,
+   "n_pairs": 320,
+   "call_p50_ms": 1889.8620000691153,
+   "call_p95_ms": 2048.423840024043,
+   "process_threads": 25
+  },
+  "jina-turbo|sentence-transformers|b8|t0|r0": {
+   "model": "jina-turbo",
+   "lib": "sentence-transformers",
+   "batch": 8,
+   "threads": 0,
+   "round": 0,
+   "status": "error",
+   "error": "  File \"C:\\Users\\david\\.cache\\huggingface\\modules\\transformers_modules\\jinaai\\jina_hyphen_reranker_hyphen_v1_hyphen_turbo_hyphen_en\\b8c14f4e723d9e0aab4732a7b7b93741eeeb77c2\\configuration_bert.py\", line 22, in <module> /     from transformers.onnx import OnnxConfig / ModuleNotFoundError: No module named 'transformers.onnx'",
+   "rc": 1
+  },
+  "jina-turbo|libembedding|b8|t4|r0": {
+   "model": "jina-turbo",
+   "lib": "libembedding",
+   "batch": 8,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 28.315839188459734,
+   "samples": [
+    27.70502443176094,
+    29.27741929339994,
+    28.315839188459734
+   ],
+   "load_ms": 5362.279399996623,
+   "peak_rss_mb": 308.21484375,
+   "n_pairs": 320,
+   "call_p50_ms": 1099.4156500091776,
+   "call_p95_ms": 1295.68794996012,
+   "process_threads": 17
+  },
+  "jina-turbo|libembedding-gguf|b8|t4|r0": {
+   "model": "jina-turbo",
+   "lib": "libembedding-gguf",
+   "batch": 8,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 23.055397039740672,
+   "samples": [
+    23.055397039740672,
+    22.70395586126925,
+    23.65766133854982
+   ],
+   "load_ms": 1061.2882999703288,
+   "peak_rss_mb": 96.29296875,
+   "n_pairs": 320,
+   "call_p50_ms": 1365.954650042113,
+   "call_p95_ms": 1544.7746249788906,
+   "process_threads": 17
+  },
+  "jina-turbo|fastembed|b8|t4|r0": {
+   "model": "jina-turbo",
+   "lib": "fastembed",
+   "batch": 8,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 16.85703793712043,
+   "samples": [
+    16.69301424224928,
+    16.85703793712043,
+    17.184799376955187
+   ],
+   "load_ms": 1317.4379999982193,
+   "peak_rss_mb": 390.73828125,
+   "n_pairs": 320,
+   "call_p50_ms": 1863.9805999700911,
+   "call_p95_ms": 2131.161735020578,
+   "process_threads": 25
+  },
+  "jina-turbo|sentence-transformers|b8|t4|r0": {
+   "model": "jina-turbo",
+   "lib": "sentence-transformers",
+   "batch": 8,
+   "threads": 4,
+   "round": 0,
+   "status": "error",
+   "error": "  File \"C:\\Users\\david\\.cache\\huggingface\\modules\\transformers_modules\\jinaai\\jina_hyphen_reranker_hyphen_v1_hyphen_turbo_hyphen_en\\b8c14f4e723d9e0aab4732a7b7b93741eeeb77c2\\configuration_bert.py\", line 22, in <module> /     from transformers.onnx import OnnxConfig / ModuleNotFoundError: No module named 'transformers.onnx'",
+   "rc": 1
+  },
+  "jina-turbo|libembedding|b32|t4|r0": {
+   "model": "jina-turbo",
+   "lib": "libembedding",
+   "batch": 32,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 26.543373140860993,
+   "samples": [
+    26.543373140860993,
+    25.939377114182125,
+    28.30383852251394
+   ],
+   "load_ms": 5893.428000039421,
+   "peak_rss_mb": 303.59765625,
+   "n_pairs": 320,
+   "call_p50_ms": 1127.7527500060387,
+   "call_p95_ms": 1528.0288899608422,
+   "process_threads": 17
+  },
+  "jina-turbo|libembedding-gguf|b32|t4|r0": {
+   "model": "jina-turbo",
+   "lib": "libembedding-gguf",
+   "batch": 32,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 22.829091936523838,
+   "samples": [
+    22.829091936523838,
+    23.58040126144411,
+    21.852465754511776
+   ],
+   "load_ms": 1207.7774999197572,
+   "peak_rss_mb": 96.609375,
+   "n_pairs": 320,
+   "call_p50_ms": 1397.52195001347,
+   "call_p95_ms": 1718.9185500144958,
+   "process_threads": 17
+  },
+  "jina-turbo|fastembed|b32|t4|r0": {
+   "model": "jina-turbo",
+   "lib": "fastembed",
+   "batch": 32,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 15.898670064772423,
+   "samples": [
+    15.928018417744466,
+    15.649690749448622,
+    15.898670064772423
+   ],
+   "load_ms": 1114.5690999692306,
+   "peak_rss_mb": 716.421875,
+   "n_pairs": 320,
+   "call_p50_ms": 2009.4330500578508,
+   "call_p95_ms": 2163.8340300356504,
+   "process_threads": 25
+  },
+  "jina-turbo|sentence-transformers|b32|t4|r0": {
+   "model": "jina-turbo",
+   "lib": "sentence-transformers",
+   "batch": 32,
+   "threads": 4,
+   "round": 0,
+   "status": "error",
+   "error": "  File \"C:\\Users\\david\\.cache\\huggingface\\modules\\transformers_modules\\jinaai\\jina_hyphen_reranker_hyphen_v1_hyphen_turbo_hyphen_en\\b8c14f4e723d9e0aab4732a7b7b93741eeeb77c2\\configuration_bert.py\", line 22, in <module> /     from transformers.onnx import OnnxConfig / ModuleNotFoundError: No module named 'transformers.onnx'",
+   "rc": 1
+  },
+  "bge-base|libembedding|b1|t0|r0": {
+   "model": "bge-base",
+   "lib": "libembedding",
+   "batch": 1,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 4.706708749482443,
+   "samples": [
+    4.665099481569477,
+    4.706708749482443,
+    4.736565732871895
+   ],
+   "load_ms": 2747.074200073257,
+   "peak_rss_mb": 1868.83984375,
+   "n_pairs": 96,
+   "call_p50_ms": 3354.871749994345,
+   "call_p95_ms": 3698.0414999765344,
+   "process_threads": 16
+  },
+  "bge-base|libembedding-gguf|b1|t0|r0": {
+   "model": "bge-base",
+   "lib": "libembedding-gguf",
+   "batch": 1,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 6.81760808352764,
+   "samples": [
+    6.81760808352764,
+    6.76339338411956,
+    6.977111802726856
+   ],
+   "load_ms": 978.7456999765709,
+   "peak_rss_mb": 298.1015625,
+   "n_pairs": 96,
+   "call_p50_ms": 2346.5758000384085,
+   "call_p95_ms": 2559.111530019436,
+   "process_threads": 17
+  },
+  "bge-base|fastembed|b1|t0|r0": {
+   "model": "bge-base",
+   "lib": "fastembed",
+   "batch": 1,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 4.707872998573975,
+   "samples": [
+    4.8026918367118485,
+    4.639795090416557,
+    4.707872998573975
+   ],
+   "load_ms": 2614.9350999621674,
+   "peak_rss_mb": 1889.76171875,
+   "n_pairs": 96,
+   "call_p50_ms": 3328.7307499558665,
+   "call_p95_ms": 3709.954024956096,
+   "process_threads": 25
+  },
+  "bge-base|sentence-transformers|b1|t0|r0": {
+   "model": "bge-base",
+   "lib": "sentence-transformers",
+   "batch": 1,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 3.9567424515299594,
+   "samples": [
+    3.935753175140976,
+    3.9567424515299594,
+    3.9682982080922375
+   ],
+   "load_ms": 10617.887899978086,
+   "peak_rss_mb": 1912.3046875,
+   "n_pairs": 96,
+   "call_p50_ms": 3979.0945000131615,
+   "call_p95_ms": 4389.230515022064,
+   "process_threads": 32,
+   "torch_threads": 4
+  },
+  "bge-base|libembedding|b1|t4|r0": {
+   "model": "bge-base",
+   "lib": "libembedding",
+   "batch": 1,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 4.631834665282313,
+   "samples": [
+    4.829749251032626,
+    4.631834665282313,
+    4.5710060798677095
+   ],
+   "load_ms": 2768.911899998784,
+   "peak_rss_mb": 1868.74609375,
+   "n_pairs": 96,
+   "call_p50_ms": 3386.7357499548234,
+   "call_p95_ms": 3716.710229986347,
+   "process_threads": 17
+  },
+  "bge-base|libembedding-gguf|b1|t4|r0": {
+   "model": "bge-base",
+   "lib": "libembedding-gguf",
+   "batch": 1,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 6.778856602196701,
+   "samples": [
+    6.977985669095446,
+    6.778856602196701,
+    6.7069681864563995
+   ],
+   "load_ms": 957.286800025031,
+   "peak_rss_mb": 300.5546875,
+   "n_pairs": 96,
+   "call_p50_ms": 2305.2560999640264,
+   "call_p95_ms": 2647.136120015057,
+   "process_threads": 17
+  },
+  "bge-base|fastembed|b1|t4|r0": {
+   "model": "bge-base",
+   "lib": "fastembed",
+   "batch": 1,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 4.68166561141065,
+   "samples": [
+    4.752288967197028,
+    4.6251476349375915,
+    4.68166561141065
+   ],
+   "load_ms": 2951.067900052294,
+   "peak_rss_mb": 1889.921875,
+   "n_pairs": 96,
+   "call_p50_ms": 3368.3076500310563,
+   "call_p95_ms": 3680.3589599672705,
+   "process_threads": 25
+  },
+  "bge-base|sentence-transformers|b1|t4|r0": {
+   "model": "bge-base",
+   "lib": "sentence-transformers",
+   "batch": 1,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 3.9561045963927235,
+   "samples": [
+    4.027011278836262,
+    3.9561045963927235,
+    3.8861073580732506
+   ],
+   "load_ms": 11450.54730004631,
+   "peak_rss_mb": 1914.44921875,
+   "n_pairs": 96,
+   "call_p50_ms": 3958.1321500008926,
+   "call_p95_ms": 4510.694039997179,
+   "process_threads": 35,
+   "torch_threads": 4
+  },
+  "bge-base|libembedding|b8|t0|r0": {
+   "model": "bge-base",
+   "lib": "libembedding",
+   "batch": 8,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 4.450795193444353,
+   "samples": [
+    4.450795193444353,
+    4.413893801095369,
+    4.506853917793552
+   ],
+   "load_ms": 2851.335300016217,
+   "peak_rss_mb": 1868.9453125,
+   "n_pairs": 96,
+   "call_p50_ms": 3533.7296999641694,
+   "call_p95_ms": 3941.5175799804274,
+   "process_threads": 16
+  },
+  "bge-base|libembedding-gguf|b8|t0|r0": {
+   "model": "bge-base",
+   "lib": "libembedding-gguf",
+   "batch": 8,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 6.697289698275248,
+   "samples": [
+    6.697289698275248,
+    6.7367742647982105,
+    6.657609035827559
+   ],
+   "load_ms": 1063.858599984087,
+   "peak_rss_mb": 298.140625,
+   "n_pairs": 96,
+   "call_p50_ms": 2412.147599970922,
+   "call_p95_ms": 2560.40373503929,
+   "process_threads": 17
+  },
+  "bge-base|fastembed|b8|t0|r0": {
+   "model": "bge-base",
+   "lib": "fastembed",
+   "batch": 8,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 2.7954447703388485,
+   "samples": [
+    2.808109939676672,
+    2.7485299044024436,
+    2.7954447703388485
+   ],
+   "load_ms": 2787.7711000619456,
+   "peak_rss_mb": 1890.046875,
+   "n_pairs": 96,
+   "call_p50_ms": 5768.117299943697,
+   "call_p95_ms": 5932.462320057675,
+   "process_threads": 24
+  },
+  "bge-base|sentence-transformers|b8|t0|r0": {
+   "model": "bge-base",
+   "lib": "sentence-transformers",
+   "batch": 8,
+   "threads": 0,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 3.198568992219979,
+   "samples": [
+    3.198568992219979,
+    3.2064683551766615,
+    3.168582877613881
+   ],
+   "load_ms": 10219.86079995986,
+   "peak_rss_mb": 1914.203125,
+   "n_pairs": 96,
+   "call_p50_ms": 4974.675899953581,
+   "call_p95_ms": 5297.8193099668715,
+   "process_threads": 32,
+   "torch_threads": 4
+  },
+  "bge-base|libembedding|b8|t4|r0": {
+   "model": "bge-base",
+   "lib": "libembedding",
+   "batch": 8,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 4.328169005663771,
+   "samples": [
+    4.262614644131516,
+    4.386526855873307,
+    4.328169005663771
+   ],
+   "load_ms": 3158.708400093019,
+   "peak_rss_mb": 1868.765625,
+   "n_pairs": 96,
+   "call_p50_ms": 3704.3899000273086,
+   "call_p95_ms": 3953.9976349042263,
+   "process_threads": 16
+  },
+  "bge-base|libembedding-gguf|b8|t4|r0": {
+   "model": "bge-base",
+   "lib": "libembedding-gguf",
+   "batch": 8,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 6.6546815390274325,
+   "samples": [
+    6.855873639020272,
+    6.6546815390274325,
+    6.606246395922034
+   ],
+   "load_ms": 971.2152999127284,
+   "peak_rss_mb": 298.15625,
+   "n_pairs": 96,
+   "call_p50_ms": 2343.2213999913074,
+   "call_p95_ms": 2598.640194948529,
+   "process_threads": 17
+  },
+  "bge-base|fastembed|b8|t4|r0": {
+   "model": "bge-base",
+   "lib": "fastembed",
+   "batch": 8,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 2.7202878010050875,
+   "samples": [
+    2.6827929125072263,
+    2.735630194092756,
+    2.7202878010050875
+   ],
+   "load_ms": 2779.451399925165,
+   "peak_rss_mb": 1885.171875,
+   "n_pairs": 96,
+   "call_p50_ms": 5955.05074999528,
+   "call_p95_ms": 6130.135104997316,
+   "process_threads": 25
+  },
+  "bge-base|sentence-transformers|b8|t4|r0": {
+   "model": "bge-base",
+   "lib": "sentence-transformers",
+   "batch": 8,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 3.200235270632842,
+   "samples": [
+    3.200235270632842,
+    3.214893411657311,
+    3.19566927160954
+   ],
+   "load_ms": 11679.465600056574,
+   "peak_rss_mb": 1911.53125,
+   "n_pairs": 96,
+   "call_p50_ms": 4973.305249935947,
+   "call_p95_ms": 5181.529554963345,
+   "process_threads": 35,
+   "torch_threads": 4
+  },
+  "bge-base|libembedding|b32|t4|r0": {
+   "model": "bge-base",
+   "lib": "libembedding",
+   "batch": 32,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 4.400612590943416,
+   "samples": [
+    4.400612590943416,
+    4.383045425159015,
+    4.409599442598225
+   ],
+   "load_ms": 2972.5530999712646,
+   "peak_rss_mb": 1868.66796875,
+   "n_pairs": 96,
+   "call_p50_ms": 3660.9387500211596,
+   "call_p95_ms": 3877.635329967597,
+   "process_threads": 17
+  },
+  "bge-base|libembedding-gguf|b32|t4|r0": {
+   "model": "bge-base",
+   "lib": "libembedding-gguf",
+   "batch": 32,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 6.787527358513574,
+   "samples": [
+    6.787527358513574,
+    6.892086869833454,
+    6.6983351860488565
+   ],
+   "load_ms": 1026.04489994701,
+   "peak_rss_mb": 300.34375,
+   "n_pairs": 96,
+   "call_p50_ms": 2339.73959996365,
+   "call_p95_ms": 2587.389609956881,
+   "process_threads": 17
+  },
+  "bge-base|fastembed|b32|t4|r0": {
+   "model": "bge-base",
+   "lib": "fastembed",
+   "batch": 32,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 2.717133104402373,
+   "samples": [
+    2.721077321226305,
+    2.717133104402373,
+    2.6846828949527337
+   ],
+   "load_ms": 2672.2046000650153,
+   "peak_rss_mb": 1889.984375,
+   "n_pairs": 96,
+   "call_p50_ms": 5890.65799996024,
+   "call_p95_ms": 6177.432879974367,
+   "process_threads": 25
+  },
+  "bge-base|sentence-transformers|b32|t4|r0": {
+   "model": "bge-base",
+   "lib": "sentence-transformers",
+   "batch": 32,
+   "threads": 4,
+   "round": 0,
+   "status": "ok",
+   "pairs_per_s": 2.5616691426203047,
+   "samples": [
+    2.5616691426203047,
+    2.563153800126884,
+    2.5083532670999547
+   ],
+   "load_ms": 10795.246800058521,
+   "peak_rss_mb": 1984.27734375,
+   "n_pairs": 96,
+   "call_p50_ms": 6251.266149978619,
+   "call_p95_ms": 6596.506840060465,
+   "process_threads": 32,
+   "torch_threads": 4
+  },
+  "jina-turbo|libembedding-gguf|b1|t0|r1": {
+   "model": "jina-turbo",
+   "lib": "libembedding-gguf",
+   "batch": 1,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 23.013112914924278,
+   "samples": [
+    23.013112914924278,
+    24.028577728250472,
+    22.665027286383623
+   ],
+   "load_ms": 1044.3569999188185,
+   "peak_rss_mb": 96.16796875,
+   "n_pairs": 320,
+   "call_p50_ms": 1383.0469999811612,
+   "call_p95_ms": 1593.6356200021692,
+   "process_threads": 17
+  },
+  "jina-turbo|fastembed|b1|t0|r1": {
+   "model": "jina-turbo",
+   "lib": "fastembed",
+   "batch": 1,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 28.533928365796143,
+   "samples": [
+    28.70932432651737,
+    28.533928365796143,
+    28.20574138608984
+   ],
+   "load_ms": 1428.8580999709666,
+   "peak_rss_mb": 329.1953125,
+   "n_pairs": 320,
+   "call_p50_ms": 1103.010750026442,
+   "call_p95_ms": 1255.4439650266431,
+   "process_threads": 25
+  },
+  "jina-turbo|sentence-transformers|b1|t0|r1": {
+   "model": "jina-turbo",
+   "lib": "sentence-transformers",
+   "batch": 1,
+   "threads": 0,
+   "round": 1,
+   "status": "error",
+   "error": "  File \"C:\\Users\\david\\.cache\\huggingface\\modules\\transformers_modules\\jinaai\\jina_hyphen_reranker_hyphen_v1_hyphen_turbo_hyphen_en\\b8c14f4e723d9e0aab4732a7b7b93741eeeb77c2\\configuration_bert.py\", line 22, in <module> /     from transformers.onnx import OnnxConfig / ModuleNotFoundError: No module named 'transformers.onnx'",
+   "rc": 1
+  },
+  "jina-turbo|libembedding|b1|t0|r1": {
+   "model": "jina-turbo",
+   "lib": "libembedding",
+   "batch": 1,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 28.20790797230071,
+   "samples": [
+    28.19935047920745,
+    28.20790797230071,
+    28.471439418485183
+   ],
+   "load_ms": 5298.047800082713,
+   "peak_rss_mb": 308.1796875,
+   "n_pairs": 320,
+   "call_p50_ms": 1130.8410000638105,
+   "call_p95_ms": 1242.263379972428,
+   "process_threads": 17
+  },
+  "jina-turbo|libembedding-gguf|b1|t4|r1": {
+   "model": "jina-turbo",
+   "lib": "libembedding-gguf",
+   "batch": 1,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 23.3719207640471,
+   "samples": [
+    22.50831383266632,
+    23.3719207640471,
+    23.8696025689157
+   ],
+   "load_ms": 1046.6653000330552,
+   "peak_rss_mb": 96.96484375,
+   "n_pairs": 320,
+   "call_p50_ms": 1371.9870999921113,
+   "call_p95_ms": 1530.6522849772591,
+   "process_threads": 17
+  },
+  "jina-turbo|fastembed|b1|t4|r1": {
+   "model": "jina-turbo",
+   "lib": "fastembed",
+   "batch": 1,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 28.212926163151394,
+   "samples": [
+    27.526317934199234,
+    28.212926163151394,
+    28.495628418774647
+   ],
+   "load_ms": 1176.4451999915764,
+   "peak_rss_mb": 328.45703125,
+   "n_pairs": 320,
+   "call_p50_ms": 1134.298199962359,
+   "call_p95_ms": 1269.998624973232,
+   "process_threads": 25
+  },
+  "jina-turbo|sentence-transformers|b1|t4|r1": {
+   "model": "jina-turbo",
+   "lib": "sentence-transformers",
+   "batch": 1,
+   "threads": 4,
+   "round": 1,
+   "status": "error",
+   "error": "  File \"C:\\Users\\david\\.cache\\huggingface\\modules\\transformers_modules\\jinaai\\jina_hyphen_reranker_hyphen_v1_hyphen_turbo_hyphen_en\\b8c14f4e723d9e0aab4732a7b7b93741eeeb77c2\\configuration_bert.py\", line 22, in <module> /     from transformers.onnx import OnnxConfig / ModuleNotFoundError: No module named 'transformers.onnx'",
+   "rc": 1
+  },
+  "jina-turbo|libembedding|b1|t4|r1": {
+   "model": "jina-turbo",
+   "lib": "libembedding",
+   "batch": 1,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 28.656714279532565,
+   "samples": [
+    28.656714279532565,
+    28.521942237775754,
+    28.699637282318232
+   ],
+   "load_ms": 5140.99740004167,
+   "peak_rss_mb": 308.26171875,
+   "n_pairs": 320,
+   "call_p50_ms": 1093.352550000418,
+   "call_p95_ms": 1268.7531850126106,
+   "process_threads": 17
+  },
+  "jina-turbo|libembedding-gguf|b8|t0|r1": {
+   "model": "jina-turbo",
+   "lib": "libembedding-gguf",
+   "batch": 8,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 21.80337603751145,
+   "samples": [
+    21.80337603751145,
+    22.839751202254185,
+    21.705552446636364
+   ],
+   "load_ms": 992.0852000359446,
+   "peak_rss_mb": 96.5078125,
+   "n_pairs": 320,
+   "call_p50_ms": 1439.8560999543406,
+   "call_p95_ms": 1583.1014250114094,
+   "process_threads": 17
+  },
+  "jina-turbo|fastembed|b8|t0|r1": {
+   "model": "jina-turbo",
+   "lib": "fastembed",
+   "batch": 8,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 17.149634494681834,
+   "samples": [
+    17.149634494681834,
+    17.459644242128725,
+    17.0559559811205
+   ],
+   "load_ms": 1259.040500037372,
+   "peak_rss_mb": 390.20703125,
+   "n_pairs": 320,
+   "call_p50_ms": 1850.711350038182,
+   "call_p95_ms": 2057.130534981843,
+   "process_threads": 24
+  },
+  "jina-turbo|sentence-transformers|b8|t0|r1": {
+   "model": "jina-turbo",
+   "lib": "sentence-transformers",
+   "batch": 8,
+   "threads": 0,
+   "round": 1,
+   "status": "error",
+   "error": "  File \"C:\\Users\\david\\.cache\\huggingface\\modules\\transformers_modules\\jinaai\\jina_hyphen_reranker_hyphen_v1_hyphen_turbo_hyphen_en\\b8c14f4e723d9e0aab4732a7b7b93741eeeb77c2\\configuration_bert.py\", line 22, in <module> /     from transformers.onnx import OnnxConfig / ModuleNotFoundError: No module named 'transformers.onnx'",
+   "rc": 1
+  },
+  "jina-turbo|libembedding|b8|t0|r1": {
+   "model": "jina-turbo",
+   "lib": "libembedding",
+   "batch": 8,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 28.08150583344398,
+   "samples": [
+    27.61518307973633,
+    28.08150583344398,
+    28.66016350823709
+   ],
+   "load_ms": 5203.549099969678,
+   "peak_rss_mb": 308.21484375,
+   "n_pairs": 320,
+   "call_p50_ms": 1130.180999985896,
+   "call_p95_ms": 1285.4994250810705,
+   "process_threads": 17
+  },
+  "jina-turbo|libembedding-gguf|b8|t4|r1": {
+   "model": "jina-turbo",
+   "lib": "libembedding-gguf",
+   "batch": 8,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 23.401795407732347,
+   "samples": [
+    24.20471549617898,
+    22.76581227244733,
+    23.401795407732347
+   ],
+   "load_ms": 928.7624000571668,
+   "peak_rss_mb": 96.05859375,
+   "n_pairs": 320,
+   "call_p50_ms": 1368.3578499476425,
+   "call_p95_ms": 1537.9167700535618,
+   "process_threads": 17
+  },
+  "jina-turbo|fastembed|b8|t4|r1": {
+   "model": "jina-turbo",
+   "lib": "fastembed",
+   "batch": 8,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 17.10509355584184,
+   "samples": [
+    17.10509355584184,
+    17.286023352845543,
+    16.645323287587047
+   ],
+   "load_ms": 1185.753699974157,
+   "peak_rss_mb": 390.5,
+   "n_pairs": 320,
+   "call_p50_ms": 1843.34854996996,
+   "call_p95_ms": 2174.701599992113,
+   "process_threads": 25
+  },
+  "jina-turbo|sentence-transformers|b8|t4|r1": {
+   "model": "jina-turbo",
+   "lib": "sentence-transformers",
+   "batch": 8,
+   "threads": 4,
+   "round": 1,
+   "status": "error",
+   "error": "  File \"C:\\Users\\david\\.cache\\huggingface\\modules\\transformers_modules\\jinaai\\jina_hyphen_reranker_hyphen_v1_hyphen_turbo_hyphen_en\\b8c14f4e723d9e0aab4732a7b7b93741eeeb77c2\\configuration_bert.py\", line 22, in <module> /     from transformers.onnx import OnnxConfig / ModuleNotFoundError: No module named 'transformers.onnx'",
+   "rc": 1
+  },
+  "jina-turbo|libembedding|b8|t4|r1": {
+   "model": "jina-turbo",
+   "lib": "libembedding",
+   "batch": 8,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 29.40080290824859,
+   "samples": [
+    29.4940577352664,
+    29.40080290824859,
+    28.372120253141237
+   ],
+   "load_ms": 5439.67240001075,
+   "peak_rss_mb": 308.1484375,
+   "n_pairs": 320,
+   "call_p50_ms": 1080.131450027693,
+   "call_p95_ms": 1242.133174999617,
+   "process_threads": 17
+  },
+  "jina-turbo|libembedding-gguf|b32|t4|r1": {
+   "model": "jina-turbo",
+   "lib": "libembedding-gguf",
+   "batch": 32,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 22.573475693391604,
+   "samples": [
+    21.659403377555076,
+    22.573475693391604,
+    23.409197445889923
+   ],
+   "load_ms": 980.5660001002252,
+   "peak_rss_mb": 96.37109375,
+   "n_pairs": 320,
+   "call_p50_ms": 1412.1530500124209,
+   "call_p95_ms": 1597.8996899910271,
+   "process_threads": 17
+  },
+  "jina-turbo|fastembed|b32|t4|r1": {
+   "model": "jina-turbo",
+   "lib": "fastembed",
+   "batch": 32,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 15.853394466371672,
+   "samples": [
+    15.714057271170011,
+    16.080938256740623,
+    15.853394466371672
+   ],
+   "load_ms": 1105.8195000514388,
+   "peak_rss_mb": 716.01953125,
+   "n_pairs": 320,
+   "call_p50_ms": 2014.7578000323847,
+   "call_p95_ms": 2154.5601950376295,
+   "process_threads": 25
+  },
+  "jina-turbo|sentence-transformers|b32|t4|r1": {
+   "model": "jina-turbo",
+   "lib": "sentence-transformers",
+   "batch": 32,
+   "threads": 4,
+   "round": 1,
+   "status": "error",
+   "error": "  File \"C:\\Users\\david\\.cache\\huggingface\\modules\\transformers_modules\\jinaai\\jina_hyphen_reranker_hyphen_v1_hyphen_turbo_hyphen_en\\b8c14f4e723d9e0aab4732a7b7b93741eeeb77c2\\configuration_bert.py\", line 22, in <module> /     from transformers.onnx import OnnxConfig / ModuleNotFoundError: No module named 'transformers.onnx'",
+   "rc": 1
+  },
+  "jina-turbo|libembedding|b32|t4|r1": {
+   "model": "jina-turbo",
+   "lib": "libembedding",
+   "batch": 32,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 28.690291166737808,
+   "samples": [
+    28.9654345151818,
+    28.518368110651554,
+    28.690291166737808
+   ],
+   "load_ms": 5269.944799947552,
+   "peak_rss_mb": 308.39453125,
+   "n_pairs": 320,
+   "call_p50_ms": 1125.0561499618925,
+   "call_p95_ms": 1239.777194999624,
+   "process_threads": 17
+  },
+  "bge-base|libembedding-gguf|b1|t0|r1": {
+   "model": "bge-base",
+   "lib": "libembedding-gguf",
+   "batch": 1,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 6.7652333922815036,
+   "samples": [
+    6.9752624496833056,
+    6.7616863440435315,
+    6.7652333922815036
+   ],
+   "load_ms": 918.6176999937743,
+   "peak_rss_mb": 300.63671875,
+   "n_pairs": 96,
+   "call_p50_ms": 2295.827449997887,
+   "call_p95_ms": 2584.2226050328463,
+   "process_threads": 17
+  },
+  "bge-base|fastembed|b1|t0|r1": {
+   "model": "bge-base",
+   "lib": "fastembed",
+   "batch": 1,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 4.695171676676196,
+   "samples": [
+    4.793701723092687,
+    4.65346792573181,
+    4.695171676676196
+   ],
+   "load_ms": 2804.48090005666,
+   "peak_rss_mb": 1889.78125,
+   "n_pairs": 96,
+   "call_p50_ms": 3366.768950014375,
+   "call_p95_ms": 3690.040984988445,
+   "process_threads": 25
+  },
+  "bge-base|sentence-transformers|b1|t0|r1": {
+   "model": "bge-base",
+   "lib": "sentence-transformers",
+   "batch": 1,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 3.9668092278745317,
+   "samples": [
+    3.9730031292102823,
+    3.920809339019737,
+    3.9668092278745317
+   ],
+   "load_ms": 10426.053800038062,
+   "peak_rss_mb": 1914.2421875,
+   "n_pairs": 96,
+   "call_p50_ms": 3964.711749984417,
+   "call_p95_ms": 4478.382259956561,
+   "process_threads": 32,
+   "torch_threads": 4
+  },
+  "bge-base|libembedding|b1|t0|r1": {
+   "model": "bge-base",
+   "lib": "libembedding",
+   "batch": 1,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 4.67766058208889,
+   "samples": [
+    4.674019174715078,
+    4.681078853500536,
+    4.67766058208889
+   ],
+   "load_ms": 2741.923800087534,
+   "peak_rss_mb": 1868.92578125,
+   "n_pairs": 96,
+   "call_p50_ms": 3325.4220499657094,
+   "call_p95_ms": 3767.5617349974345,
+   "process_threads": 16
+  },
+  "bge-base|libembedding-gguf|b1|t4|r1": {
+   "model": "bge-base",
+   "lib": "libembedding-gguf",
+   "batch": 1,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 6.85032340914359,
+   "samples": [
+    6.959855509917334,
+    6.795272964605349,
+    6.85032340914359
+   ],
+   "load_ms": 1224.4811999844387,
+   "peak_rss_mb": 297.78515625,
+   "n_pairs": 96,
+   "call_p50_ms": 2324.0160500863567,
+   "call_p95_ms": 2535.5173900199584,
+   "process_threads": 17
+  },
+  "bge-base|fastembed|b1|t4|r1": {
+   "model": "bge-base",
+   "lib": "fastembed",
+   "batch": 1,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 4.674769174632259,
+   "samples": [
+    4.674769174632259,
+    4.523280043139719,
+    4.718574972664444
+   ],
+   "load_ms": 2692.6043999847025,
+   "peak_rss_mb": 1889.8046875,
+   "n_pairs": 96,
+   "call_p50_ms": 3383.149200002663,
+   "call_p95_ms": 3824.7878049267456,
+   "process_threads": 25
+  },
+  "bge-base|sentence-transformers|b1|t4|r1": {
+   "model": "bge-base",
+   "lib": "sentence-transformers",
+   "batch": 1,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 3.917741131995396,
+   "samples": [
+    3.9395841946858527,
+    3.8580849274218623,
+    3.917741131995396
+   ],
+   "load_ms": 10943.568599992432,
+   "peak_rss_mb": 1870.5859375,
+   "n_pairs": 96,
+   "call_p50_ms": 4008.865850046277,
+   "call_p95_ms": 4421.516720042564,
+   "process_threads": 35,
+   "torch_threads": 4
+  },
+  "bge-base|libembedding|b1|t4|r1": {
+   "model": "bge-base",
+   "lib": "libembedding",
+   "batch": 1,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 4.708049648208984,
+   "samples": [
+    4.544089597331582,
+    4.719955780316614,
+    4.708049648208984
+   ],
+   "load_ms": 2875.02969999332,
+   "peak_rss_mb": 1868.9140625,
+   "n_pairs": 96,
+   "call_p50_ms": 3410.489499976393,
+   "call_p95_ms": 3789.2643700004555,
+   "process_threads": 17
+  },
+  "bge-base|libembedding-gguf|b8|t0|r1": {
+   "model": "bge-base",
+   "lib": "libembedding-gguf",
+   "batch": 8,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 6.824237844572183,
+   "samples": [
+    6.912310301923735,
+    6.824237844572183,
+    6.672655050159769
+   ],
+   "load_ms": 1058.1803999375552,
+   "peak_rss_mb": 300.328125,
+   "n_pairs": 96,
+   "call_p50_ms": 2357.7607999905013,
+   "call_p95_ms": 2548.8266450411174,
+   "process_threads": 17
+  },
+  "bge-base|fastembed|b8|t0|r1": {
+   "model": "bge-base",
+   "lib": "fastembed",
+   "batch": 8,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 2.7817626447142545,
+   "samples": [
+    2.7954868227997904,
+    2.7406174711096023,
+    2.7817626447142545
+   ],
+   "load_ms": 3077.995100058615,
+   "peak_rss_mb": 1885.29296875,
+   "n_pairs": 96,
+   "call_p50_ms": 5754.8229999956675,
+   "call_p95_ms": 6034.344035020331,
+   "process_threads": 24
+  },
+  "bge-base|sentence-transformers|b8|t0|r1": {
+   "model": "bge-base",
+   "lib": "sentence-transformers",
+   "batch": 8,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 3.2616834571673077,
+   "samples": [
+    3.2616834571673077,
+    3.2864627487521934,
+    3.2404110145432314
+   ],
+   "load_ms": 10930.22750003729,
+   "peak_rss_mb": 1901.15625,
+   "n_pairs": 96,
+   "call_p50_ms": 4879.8769999993965,
+   "call_p95_ms": 5247.075890027918,
+   "process_threads": 32,
+   "torch_threads": 4
+  },
+  "bge-base|libembedding|b8|t0|r1": {
+   "model": "bge-base",
+   "lib": "libembedding",
+   "batch": 8,
+   "threads": 0,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 4.366928372584769,
+   "samples": [
+    4.4903721369837335,
+    4.332704164507879,
+    4.366928372584769
+   ],
+   "load_ms": 2746.2868000147864,
+   "peak_rss_mb": 1868.9375,
+   "n_pairs": 96,
+   "call_p50_ms": 3567.7096000290476,
+   "call_p95_ms": 4039.6702249941877,
+   "process_threads": 17
+  },
+  "bge-base|libembedding-gguf|b8|t4|r1": {
+   "model": "bge-base",
+   "lib": "libembedding-gguf",
+   "batch": 8,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 6.748542562603954,
+   "samples": [
+    6.806352927922506,
+    6.748542562603954,
+    6.669186507671705
+   ],
+   "load_ms": 1044.2492999136448,
+   "peak_rss_mb": 298.0546875,
+   "n_pairs": 96,
+   "call_p50_ms": 2391.362550028134,
+   "call_p95_ms": 2559.7409700043495,
+   "process_threads": 17
+  },
+  "bge-base|fastembed|b8|t4|r1": {
+   "model": "bge-base",
+   "lib": "fastembed",
+   "batch": 8,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 2.78016181480009,
+   "samples": [
+    2.818576584123149,
+    2.7682056654084617,
+    2.78016181480009
+   ],
+   "load_ms": 2844.2881000228226,
+   "peak_rss_mb": 1889.7578125,
+   "n_pairs": 96,
+   "call_p50_ms": 5739.062599954195,
+   "call_p95_ms": 5908.33764996496,
+   "process_threads": 25
+  },
+  "bge-base|sentence-transformers|b8|t4|r1": {
+   "model": "bge-base",
+   "lib": "sentence-transformers",
+   "batch": 8,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 3.1916114238699116,
+   "samples": [
+    3.1916114238699116,
+    3.2038411813023817,
+    3.1639725720289316
+   ],
+   "load_ms": 10872.744800057262,
+   "peak_rss_mb": 1900.94140625,
+   "n_pairs": 96,
+   "call_p50_ms": 5015.350200003013,
+   "call_p95_ms": 5278.872200020123,
+   "process_threads": 35,
+   "torch_threads": 4
+  },
+  "bge-base|libembedding|b8|t4|r1": {
+   "model": "bge-base",
+   "lib": "libembedding",
+   "batch": 8,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 4.457008917657042,
+   "samples": [
+    4.475603137641657,
+    4.439968442367416,
+    4.457008917657042
+   ],
+   "load_ms": 2493.17350005731,
+   "peak_rss_mb": 1868.89453125,
+   "n_pairs": 96,
+   "call_p50_ms": 3487.0858000358567,
+   "call_p95_ms": 4048.3871550415643,
+   "process_threads": 17
+  },
+  "bge-base|libembedding-gguf|b32|t4|r1": {
+   "model": "bge-base",
+   "lib": "libembedding-gguf",
+   "batch": 32,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 6.835713529933142,
+   "samples": [
+    7.063039021164028,
+    6.705610383730875,
+    6.835713529933142
+   ],
+   "load_ms": 1098.4960000496358,
+   "peak_rss_mb": 297.87890625,
+   "n_pairs": 96,
+   "call_p50_ms": 2290.0835999753326,
+   "call_p95_ms": 2542.9991300043184,
+   "process_threads": 17
+  },
+  "bge-base|fastembed|b32|t4|r1": {
+   "model": "bge-base",
+   "lib": "fastembed",
+   "batch": 32,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 2.706445109772573,
+   "samples": [
+    2.7025530503420643,
+    2.706445109772573,
+    2.716378421523701
+   ],
+   "load_ms": 3100.42929998599,
+   "peak_rss_mb": 1889.80859375,
+   "n_pairs": 96,
+   "call_p50_ms": 5872.30519996956,
+   "call_p95_ms": 6184.679870028049,
+   "process_threads": 25
+  },
+  "bge-base|sentence-transformers|b32|t4|r1": {
+   "model": "bge-base",
+   "lib": "sentence-transformers",
+   "batch": 32,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 2.5715596199418216,
+   "samples": [
+    2.5853104582518887,
+    2.5300683068850747,
+    2.5715596199418216
+   ],
+   "load_ms": 10813.035500003025,
+   "peak_rss_mb": 1983.94921875,
+   "n_pairs": 96,
+   "call_p50_ms": 6294.863549992442,
+   "call_p95_ms": 6585.583179997047,
+   "process_threads": 32,
+   "torch_threads": 4
+  },
+  "bge-base|libembedding|b32|t4|r1": {
+   "model": "bge-base",
+   "lib": "libembedding",
+   "batch": 32,
+   "threads": 4,
+   "round": 1,
+   "status": "ok",
+   "pairs_per_s": 4.394086021585981,
+   "samples": [
+    4.394086021585981,
+    4.450155312280812,
+    4.348133213258462
+   ],
+   "load_ms": 2929.7417999478057,
+   "peak_rss_mb": 1869.04296875,
+   "n_pairs": 96,
+   "call_p50_ms": 3635.5030499980785,
+   "call_p95_ms": 3938.4722750633955,
+   "process_threads": 17
+  }
+ },
+ "machine": {
+  "timestamp": "2026-12-02T18:26:18Z",
+  "git_commit": "d334f91",
+  "git_dirty": true,
+  "libembedding_version": "1.13.0",
+  "python": "3.12.10",
+  "machine": "AMD64",
+  "cpu_model": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz",
+  "physical_cores": 4,
+  "logical_cores": 8,
+  "ram_mb": 16124,
+  "cpu_features": "AVX,FMA,AVX2,AVX512F",
+  "os": "Windows-11-10.0.26300-SP0",
+  "onnxruntime_version": "1.31.0",
+  "llama_cpp_build": "llama.cpp enabled",
+  "ggml_cpu_features": "SSE3 SSSE3 AVX AVX2 F16C FMA BMI2 AVX512 AVX512_VNNI LLAMAFILE OPENMP REPACK"
+ },
+ "protocol": {
+  "shape": {
+   "jina-turbo": [
+    10,
+    32
+   ],
+   "bge-base": [
+    6,
+    16
+   ]
+  },
+  "words": 120,
+  "max_length": 512,
+  "warmup_queries": 2,
+  "runs": 3,
+  "rounds": 5,
+  "grid_rounds": 2,
+  "headline_batch": 32
+ },
+ "versions": {
+  "libembedding": "1.13.0",
+  "sentence_transformers": "6.3.0",
+  "fastembed": "0.9.1",
+  "torch": "2.15.0+cpu",
+  "onnxruntime": "1.31.0",
+  "numpy": "2.5.2"
+ },
+ "corpus": {
+  "jina-turbo": {
+   "n_pairs": 320,
+   "n_queries": 10,
+   "n_cands": 32,
+   "tokens_min": 46,
+   "tokens_mean": 127.853125,
+   "tokens_max": 234,
+   "tokens_total": 40913
+  },
+  "bge-base": {
+   "n_pairs": 96,
+   "n_queries": 6,
+   "n_cands": 16,
+   "tokens_min": 55,
+   "tokens_mean": 153.95833333333334,
+   "tokens_max": 269,
+   "tokens_total": 14780
+  }
+ },
+ "fidelity": {
+  "jina-turbo": {
+   "sentence-transformers": {
+    "status": "error",
+    "error": "  File \"C:\\Users\\david\\.cache\\huggingface\\modules\\transformers_modules\\jinaai\\jina_hyphen_reranker_hyphen_v1_hyphen_turbo_hyphen_en\\b8c14f4e723d9e0aab4732a7b7b93741eeeb77c2\\configuration_bert.py\", line 22, in <module> /     from transformers.onnx import OnnxConfig / ModuleNotFoundError: No module named 'transformers.onnx'",
+    "rc": 1
+   },
+   "libembedding": {
+    "status": "ok",
+    "ref": "fastembed",
+    "pearson": 1.0,
+    "spearman": 0.9999999999999999,
+    "spearman_per_query_min": 1.0,
+    "top1_agreement": 1.0,
+    "identical_order_queries": 1.0,
+    "max_abs_diff": 0.0,
+    "relevant_at_top1": 0.7
+   },
+   "libembedding-gguf": {
+    "status": "ok",
+    "ref": "fastembed",
+    "pearson": 0.781389861738827,
+    "spearman": 0.8089546936884644,
+    "spearman_per_query_min": 0.4702108157653529,
+    "top1_agreement": 0.6,
+    "identical_order_queries": 0.0,
+    "max_abs_diff": 4.6593067944049835,
+    "relevant_at_top1": 0.7
+   },
+   "fastembed": {
+    "status": "ok",
+    "relevant_at_top1": 0.7
+   }
+  },
+  "bge-base": {
+   "libembedding": {
+    "status": "ok",
+    "ref": "sentence-transformers",
+    "pearson": 0.999999999999034,
+    "spearman": 0.9999999999999999,
+    "spearman_per_query_min": 1.0,
+    "top1_agreement": 1.0,
+    "identical_order_queries": 1.0,
+    "max_abs_diff": 9.5367431640625e-06,
+    "relevant_at_top1": 0.5
+   },
+   "libembedding-gguf": {
+    "status": "ok",
+    "ref": "sentence-transformers",
+    "pearson": 0.9886342037041451,
+    "spearman": 0.9691658640476415,
+    "spearman_per_query_min": 0.8851251840942561,
+    "top1_agreement": 1.0,
+    "identical_order_queries": 0.0,
+    "max_abs_diff": 1.1668744087219238,
+    "relevant_at_top1": 0.5
+   },
+   "fastembed": {
+    "status": "ok",
+    "ref": "sentence-transformers",
+    "pearson": 0.999999999999034,
+    "spearman": 0.9999999999999999,
+    "spearman_per_query_min": 1.0,
+    "top1_agreement": 1.0,
+    "identical_order_queries": 1.0,
+    "max_abs_diff": 9.5367431640625e-06,
+    "relevant_at_top1": 0.5
+   },
+   "sentence-transformers": {
+    "status": "ok",
+    "relevant_at_top1": 0.5
+   }
+  }
+ }
+}
