@@ -1,6 +1,86 @@
 # CHANGELOG
 
 
+## v2.0.0 (2026-12-05)
+
+### Bug Fixes
+
+- **image**: Follow each model's HF preprocessing recipe
+  ([`5cd956f`](https://github.com/dorel14/libembedding-ng/commit/5cd956f4ecae3efe814e7adcca29e55463acbf3c))
+
+- **image**: Run nomic-vision, keep dynamic INT8 CLIP batch-independent
+  ([`705ba17`](https://github.com/dorel14/libembedding-ng/commit/705ba1762a48ca45e951b7370825ebd2fd0833f4))
+
+- **reranker**: Refuse GGUF cross-encoders that need two token types
+  ([`9346b42`](https://github.com/dorel14/libembedding-ng/commit/9346b4236e4e908f1ffcba9638d2bc587be4f92a))
+
+### Chores
+
+- **release**: Sync version stamps to 2.0.0 [skip ci]
+  ([`9228692`](https://github.com/dorel14/libembedding-ng/commit/9228692b381894af9c2fb36e8c2a5a7695fb6206))
+
+### Continuous Integration
+
+- **asan**: Prefetch the bge-reranker-base GGUF
+  ([`7e00a49`](https://github.com/dorel14/libembedding-ng/commit/7e00a4982652dcdee120cbf15991af8c63ce722c))
+
+- **tests**: Check the CPU variant and MaxSim kernel under Intel SDE
+  ([`a4fe24e`](https://github.com/dorel14/libembedding-ng/commit/a4fe24e9c489e66249cae422f88a534789aabf56))
+
+### Documentation
+
+- Regenerate llm.txt / llm_full.txt [skip ci]
+  ([`2ed965f`](https://github.com/dorel14/libembedding-ng/commit/2ed965f9053808f801a6a60a46963bbbb52ec2a8))
+
+- **bench**: Image throughput and cold load time against competitors
+  ([`62660a0`](https://github.com/dorel14/libembedding-ng/commit/62660a0deaa2f8bbae93682223ef540646f23cda))
+
+- **bench**: Reranker nDCG/MRR on BEIR SciFact and NFCorpus
+  ([`b72dd4a`](https://github.com/dorel14/libembedding-ng/commit/b72dd4a5535f8a2fc58c27f74fc29705470ff872))
+
+- **bench**: Reranker throughput against FastEmbed and SentenceTransformers
+  ([`bb035eb`](https://github.com/dorel14/libembedding-ng/commit/bb035eb4839cdb4617a88251e284223b879f68fa))
+
+- **bench**: Version the T32 quiet-machine campaign, close the C1 point
+  ([`b72449e`](https://github.com/dorel14/libembedding-ng/commit/b72449ee1d193b6ccbfac8d7388a0d28138bee02))
+
+- **claude**: Roadmap state after #162 to #170, two new pitfalls
+  ([`fec9aa0`](https://github.com/dorel14/libembedding-ng/commit/fec9aa0eae6e2508d7f941653e7def0d9f92aab7))
+
+- **claude**: Update roadmap state after #157, #160 and GGUF packing
+  ([`c76b391`](https://github.com/dorel14/libembedding-ng/commit/c76b391525c1b596bdd7beb1afeaeaf6b567be8a))
+
+- **models**: Flag the image preprocessing change as breaking
+  ([`ef64d82`](https://github.com/dorel14/libembedding-ng/commit/ef64d823d0b59f12d06f61dbefece25bb642f3d3))
+
+### Performance Improvements
+
+- **gguf**: Pack up to 16 sequences per llama_encode
+  ([`24c3a99`](https://github.com/dorel14/libembedding-ng/commit/24c3a99cc23e3353b8c1a62fc9bb149ab5bda596))
+
+- **similarity**: AVX-512F kernel for lembed_maxsim, selected at run time
+  ([`91b23d7`](https://github.com/dorel14/libembedding-ng/commit/91b23d744acd9928afb00f27c41fc8006b519cb6))
+
+- **tokenizer**: Load BPE merges in linear time
+  ([`9a6e7cb`](https://github.com/dorel14/libembedding-ng/commit/9a6e7cbc929acbb06090d181ff57d575042fa6a1))
+
+### Refactoring
+
+- **tokenizer**: Walk added_tokens once
+  ([`0664a8c`](https://github.com/dorel14/libembedding-ng/commit/0664a8cb2c705ea173b5013f06a0265b897c2bba))
+
+### Testing
+
+- **models**: Raise jina-reranker-v1 baselines, add bge-small-zh
+  ([`8f81133`](https://github.com/dorel14/libembedding-ng/commit/8f8113305d17c50329f84aed74ee23403b9a0a94))
+
+- **similarity**: Log AVX-512 support in test_maxsim, tidy MaxSim comments
+  ([`e37f87c`](https://github.com/dorel14/libembedding-ng/commit/e37f87c5a150a86ffafda80b82bd6e36de572873))
+
+- **similarity**: Run the MaxSim bit-exact test once per kernel level
+  ([`ed467b7`](https://github.com/dorel14/libembedding-ng/commit/ed467b7eb1bb95e8c4d2b59d22734e40e802f366))
+
+
 ## v1.18.0 (2026-12-01)
 
 ### Bug Fixes

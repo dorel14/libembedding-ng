@@ -8,7 +8,7 @@
  * on white, PIL-style resize, centre crop, x / 255, (x - mean) / std.
  *
  * Auteur: David Orel
- * Version: 1.18.0
+ * Version: 2.0.0
  *
  * SPDX-License-Identifier: MIT
  */

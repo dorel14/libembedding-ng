@@ -1,6 +1,6 @@
 # libembedding-ng — Full Technical Documentation
 
-Version: 1.18.0
+Version: 2.0.0
 Source: https://github.com/dorel14/libembedding
 Site: https://dorel14.github.io/libembedding-ng/
 
@@ -857,7 +857,9 @@ Use `lembed_text_options_default_v2()` / `lembed_reranker_options_default_v2()` 
 
 ### Local Model Loading (`create_from_path`)
 
-Load models from a local directory containing `model.onnx` + `tokenizer.json`:
+Load models from a local directory containing `model.onnx` + `tokenizer.json`.
+The ONNX file may sit at the root of the directory or in an `onnx/` subfolder,
+as in HuggingFace repos and the library cache (text, sparse, reranker, image):
 
 ```c
 #include <libembedding/text_embedding.h>
@@ -867,7 +869,8 @@ opts.dim = 384;
 opts.pooling = LEMBED_POOLING_MEAN;
 
 lembed_text_embedding_t* embedder = NULL;
-/* dir_path must contain model.onnx, tokenizer.json, and optionally config.json */
+/* dir_path must contain model.onnx (or onnx/model.onnx), tokenizer.json,
+ * and optionally config.json */
 lembed_status_t s = lembed_text_embedding_create_from_path(
     "/path/to/model_dir", &opts, &embedder);
 
@@ -1541,7 +1544,7 @@ Based on comprehensive benchmarks (Intel i7-1065G7, Windows 11):
 
 - **Python bindings add ~13% overhead** compared to native C++ (4.4ms vs 3.9ms single-text)
 - **Request-level parallelism** (multiple ONNX sessions) significantly outperforms ORT intra-op threading on small Transformers
-- **Dynamic INT8 quantized models** may produce embeddings that vary slightly with batch composition (cosine ≈ 0.984 vs FP32 baseline)
+- **Dynamic INT8 quantized models** (`DynamicQuantizeLinear` in the graph) compute their int8 scale over the whole batch, so batching them would make a vector depend on its neighbours (cosine down to 0.970). They run one input per ONNX call instead: texts and reranker pairs since 1.17, images since 2.0
 - **ONNX Runtime memory** stabilizes after warmup (~70 MB) with no observable growth
 - **Throughput is strongly dependent on input length** - always interpret docs/s together with token counts
 
@@ -2938,6 +2941,44 @@ for m in libembedding.list_text_models():
 | `nomic-ai/nomic-embed-vision-v1.5` | 768 | Nomic embed vision v1.5 | Apache-2.0 |
 | `Xenova/clip-vit-base-patch32` | 512 | CLIP ViT-B/32 INT8 quantized | MIT |
 
+### Image preprocessing
+
+Each image model follows the recipe of its HuggingFace
+`preprocessor_config.json`, to the pixel:
+
+| Model | Resize | Crop | Mean / std |
+|-------|--------|------|------------|
+| CLIP ViT-B/32 (FP32 and INT8), Unicom B/16 and B/32 | shortest edge to 224, ratio kept | centre 224 | CLIP |
+| ResNet-50 | shortest edge to 256 (224 / `crop_pct` 0.875) | centre 224 | ImageNet |
+| Nomic embed vision v1.5 | exact 224 × 224, ratio not kept | centre 224 | CLIP |
+
+The filter is Pillow's bicubic (`resample: 3`), reproduced exactly; transparency
+is composited on white, as `transformers` does. On PNG files the vectors are
+those of the same ONNX file fed by the `transformers` image processor (cosine
+1.0000). JPEG files keep a small gap from the decoder (stb_image here, libjpeg
+in Pillow): cosine ≥ 0.9997 in FP32, 0.994 on the INT8 CLIP.
+
+A local folder (`create_from_path`) reads its own `preprocessor_config.json`
+(`image_mean`, `image_std`, `size`, `crop_size`, `crop_pct`, `resample`).
+Without that file, or when its recipe cannot be reproduced (non-square resize
+or crop, no crop), it keeps the former recipe: ImageNet mean and std, shortest
+edge to 224, stb filter.
+
+> **Breaking change in 2.0.0: image vectors change.** Up to 1.18.x, every model got the
+> ImageNet normalisation and a filter that differs from Pillow's (cosine 0.81
+> to 0.997 against the reference, depending on model and image). Image indexes
+> built with an earlier version must be rebuilt.
+
+The INT8 CLIP (`Xenova/clip-vit-base-patch32`) quantizes its activations at run
+time (`DynamicQuantizeLinear`): the scale is computed over the whole batch, so
+batching it would make an image's vector depend on its neighbours (cosine 0.98
+to 0.99 between a batch of 5 and the image alone). Since 2.0.0 such a model runs
+one image per ONNX call, whatever the batch size, and is labelled `dynamic`.
+
+nomic-embed-vision-v1.5 returns its unpooled hidden states; the library keeps the
+first (CLS) token of each image, as the model card does. It runs since 2.0.0
+(cosine ≥ 0.99995 against the reference).
+
 ---
 
 ## GGUF models (llama.cpp backend)
@@ -2958,7 +2999,7 @@ the llama.cpp backend. The registry below (`lembed_list_gguf_models()`, source:
 | `BGE-Reranker-Base` (reranker) | `BAAI/bge-reranker-base` | `sinjab/bge-reranker-base-Q4_K_M-GGUF` | Q4_K_M | — | ~219 MB | MIT (conversion tagged Apache-2.0) |
 | `BGE-Reranker-Large` (reranker) | `BAAI/bge-reranker-large` | `sinjab/bge-reranker-large-Q4_K_M-GGUF` | Q4_K_M | — | ~407 MB | MIT (conversion tagged Apache-2.0) |
 | `Qwen3-Reranker-0.6B` (reranker) | `Qwen/Qwen3-Reranker-0.6B` | `sinjab/Qwen3-Reranker-0.6B-Q4_K_M-GGUF` | Q4_K_M | — | ~396 MB | Apache-2.0 — **not supported yet** (decoder-only, `LEMBED_ERROR_UNSUPPORTED` at create), planned for 1.17 |
-| `Jina-Reranker-v1-Turbo-En` (reranker) | `jinaai/jina-reranker-v1-turbo-en` | `sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF` | Q8_0 | — | ~36 MB | Apache-2.0 |
+| `Jina-Reranker-v1-Turbo-En` (reranker) | `jinaai/jina-reranker-v1-turbo-en` | `sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF` | Q8_0 | — | ~36 MB | Apache-2.0 — **refused** (`LEMBED_ERROR_UNSUPPORTED` at create): the model needs two token types (query and document segments) and llama.cpp gives every token type 0, so its scores were wrong (Pearson 0.78 against ONNX). Use the ONNX model. |
 
 Any other GGUF file can still be loaded by path; the registry only records files that were checked.
 
@@ -4815,6 +4856,8 @@ This module provides native similarity functions operating on raw float arrays.
 `lembed_maxsim` returns the sum, over the `nq` query vectors, of the maximum dot product with the `nd` document vectors. Matrices are row-major (`dim` floats per row); L2-normalised inputs give the cosine MaxSim. `nq == 0` or `nd == 0` gives a score of 0. No state, re-entrant. Portable C kernel that compilers auto-vectorise: one temporary copy of the query is allocated and freed within the call (a scalar loop with the same results is used if that allocation fails). Deterministic accumulation order.
 
 On x86-64 an AVX2 kernel is selected **at run time** (CPUID: AVX2, plus OS support for the YMM state through OSXSAVE and `xgetbv`), even in binaries built without AVX2. It uses separate multiplies and adds (no FMA) in the same order as the portable kernel, so scores are **bit-identical** (the final sum is evaluated in strict order, including under MSVC `/fp:fast`; compared with earlier Windows DLL versions, scores may differ in the last bit, up to 3e-7 relative). This also holds when the consumer builds with FMA in the baseline (`-mfma`, `-march=native`, `x86-64-v3`): the MaxSim kernels turn floating-point contraction off locally. The one exception is Clang with `-ffp-contract=fast`, which ignores that pragma, so the last bit may differ there. Measured on an i7-1065G7 (Windows, MSVC Release, 1000 documents, 32 query vectors, median of 5 interleaved rounds, noisy machine): 2.0x to 3.1x on `lembed_maxsim_batch` depending on `dim` (96, 128) and document length (30 and 234 vectors), i.e. 1.6x to 2.0x the throughput of the numpy reference. Setting `LIBEMBEDDING_MAXSIM_SCALAR=1` in the environment (read on the first call) forces the portable kernel. On other architectures (including aarch64, where NEON is baseline) only the portable kernel is used: nothing was measured on ARM.
+
+An **AVX-512F** kernel (CPUID.7.0:EBX bit 16, plus OS support for the opmask and ZMM state: `xgetbv` bits 1, 2, 5, 6, 7) is preferred over AVX2 when available. Same operations in the same order, still no FMA, so scores are bit-identical; it processes four document rows at a time. Measured on an i7-1065G7 (which has a single 512-bit unit, so the gain is bounded; server CPUs with two units may do better, not measured): +6% to +15% over AVX2 in a single-process micro-benchmark, documents out of cache (median of 41 interleaved rounds, 5 shapes); end to end through Python the median ranges from -1% to +16% with ±50% round-to-round noise, so treat it as indicative. Setting `LIBEMBEDDING_MAXSIM_ISA=scalar|avx2|avx512` in the environment (read on the first call, like `LIBEMBEDDING_MAXSIM_SCALAR`) caps the kernel at that level, never above what the CPU supports; any other value is ignored. `LIBEMBEDDING_MAXSIM_SCALAR=1` wins over `LIBEMBEDDING_MAXSIM_ISA`.
 
 `lembed_maxsim_batch` scores one query against several concatenated documents: document `i` is rows `offsets[i]` to `offsets[i+1]-1` of `docs` (`offsets` has `num_docs + 1` entries, `offsets[0] == 0`, non-decreasing). No sorting, no top-K, no index. Returns `LEMBED_ERROR_INVALID_ARGUMENT` for a NULL output pointer, NULL `q`/`d` with a non-zero count, a negative count, `dim <= 0` or invalid offsets.
 
@@ -7312,6 +7355,47 @@ for m in libembedding.list_text_models():
 | `nomic-ai/nomic-embed-vision-v1.5` | 768 | Nomic embed vision v1.5 | Apache-2.0 |
 | `Xenova/clip-vit-base-patch32` | 512 | CLIP ViT-B/32 INT8 quantifié | MIT |
 
+### Prétraitement des images
+
+Chaque modèle d'image suit la recette de son `preprocessor_config.json`
+HuggingFace, au pixel près :
+
+| Modèle | Redimensionnement | Recadrage | Moyenne / écart type |
+|--------|-------------------|-----------|----------------------|
+| CLIP ViT-B/32 (FP32 et INT8), Unicom B/16 et B/32 | plus petit côté à 224, ratio conservé | centre 224 | CLIP |
+| ResNet-50 | plus petit côté à 256 (224 / `crop_pct` 0,875) | centre 224 | ImageNet |
+| Nomic embed vision v1.5 | 224 × 224 exact, ratio non conservé | centre 224 | CLIP |
+
+Le filtre est le bicubique de Pillow (`resample: 3`), reproduit à l'identique ;
+la transparence est composée sur fond blanc, comme dans `transformers`. Sur des
+PNG, les vecteurs sont ceux du même fichier ONNX alimenté par le processeur
+d'images de `transformers` (cosinus 1,0000). Les JPEG gardent un petit écart dû
+au décodeur (stb_image ici, libjpeg dans Pillow) : cosinus ≥ 0,9997 en FP32,
+0,994 sur le CLIP INT8.
+
+Un dossier local (`create_from_path`) lit son propre `preprocessor_config.json`
+(`image_mean`, `image_std`, `size`, `crop_size`, `crop_pct`, `resample`). Sans
+ce fichier, ou si sa recette n'est pas reproductible (redimensionnement ou
+recadrage non carré, pas de recadrage), il garde l'ancienne recette :
+moyenne et écart type ImageNet, plus petit côté à 224, filtre de stb.
+
+> **Rupture en 2.0.0 : les vecteurs d'image changent.** Jusqu'à la 1.18.x, tous
+> les modèles recevaient la normalisation ImageNet et un filtre différent de
+> celui de Pillow (cosinus de 0,81 à 0,997 contre la référence selon le modèle
+> et l'image). Les index d'images construits avec une version antérieure
+> doivent être recalculés.
+
+Le CLIP INT8 (`Xenova/clip-vit-base-patch32`) quantifie ses activations à
+l'exécution (`DynamicQuantizeLinear`) : l'échelle est calculée sur tout le lot,
+donc le traiter par lots rendrait le vecteur d'une image dépendant de ses
+voisines (cosinus 0,98 à 0,99 entre un lot de 5 et l'image seule). Depuis la
+2.0.0, un tel modèle passe une image par appel ONNX, quelle que soit la taille
+de lot, et il est étiqueté `dynamic`.
+
+nomic-embed-vision-v1.5 renvoie ses états cachés non poolés ; la bibliothèque
+garde le premier token (CLS) de chaque image, comme la carte du modèle. Il
+fonctionne depuis la 2.0.0 (cosinus ≥ 0,99995 contre la référence).
+
 ---
 
 ## Modèles GGUF (backend llama.cpp)
@@ -7333,7 +7417,7 @@ liste les fichiers vérifiés.
 | `BGE-Reranker-Base` (reranker) | `BAAI/bge-reranker-base` | `sinjab/bge-reranker-base-Q4_K_M-GGUF` | Q4_K_M | — | ~219 Mo | MIT (conversion étiquetée Apache-2.0) |
 | `BGE-Reranker-Large` (reranker) | `BAAI/bge-reranker-large` | `sinjab/bge-reranker-large-Q4_K_M-GGUF` | Q4_K_M | — | ~407 Mo | MIT (conversion étiquetée Apache-2.0) |
 | `Qwen3-Reranker-0.6B` (reranker) | `Qwen/Qwen3-Reranker-0.6B` | `sinjab/Qwen3-Reranker-0.6B-Q4_K_M-GGUF` | Q4_K_M | — | ~396 Mo | Apache-2.0 — **pas encore pris en charge** (décodeur seul, `LEMBED_ERROR_UNSUPPORTED` à la création), prévu en 1.17 |
-| `Jina-Reranker-v1-Turbo-En` (reranker) | `jinaai/jina-reranker-v1-turbo-en` | `sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF` | Q8_0 | — | ~36 Mo | Apache-2.0 |
+| `Jina-Reranker-v1-Turbo-En` (reranker) | `jinaai/jina-reranker-v1-turbo-en` | `sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF` | Q8_0 | — | ~36 Mo | Apache-2.0 — **refusé** (`LEMBED_ERROR_UNSUPPORTED` à la création) : le modèle a besoin de deux types de tokens (segments requête et document) et llama.cpp donne le type 0 à tous les tokens, d'où des scores faux (Pearson 0,78 contre ONNX). Utiliser le modèle ONNX. |
 
 Tout autre fichier GGUF reste chargeable par chemin ; le registre ne recense que des fichiers vérifiés.
 
@@ -9194,6 +9278,8 @@ Ce module fournit des fonctions de similarité natives opérant directement sur 
 `lembed_maxsim` renvoie la somme, sur les `nq` vecteurs de la requête, du produit scalaire maximal avec les `nd` vecteurs du document. Les matrices sont row-major (`dim` floats par ligne) ; des entrées normalisées L2 donnent le MaxSim cosinus. `nq == 0` ou `nd == 0` donne un score de 0. Aucun état, ré-entrant. Noyau C portable que le compilateur vectorise : une copie temporaire de la requête est allouée puis libérée dans l'appel (repli sur une boucle scalaire aux mêmes résultats si l'allocation échoue). Ordre d'accumulation déterministe.
 
 Sur x86-64, un noyau AVX2 est choisi **à l'exécution** (CPUID : AVX2, plus support OS de l'état YMM via OSXSAVE et `xgetbv`), même dans les binaires compilés sans AVX2. Il utilise des multiplications et additions séparées (pas de FMA) dans le même ordre que le noyau portable : les scores sont **identiques au bit près** (la somme finale est évaluée dans l'ordre strict, y compris sous MSVC `/fp:fast` ; par rapport aux versions précédentes de la DLL Windows, les scores peuvent différer du dernier bit, jusqu'à 3e-7 en relatif). C'est vrai aussi quand le consommateur compile avec FMA dans la base (`-mfma`, `-march=native`, `x86-64-v3`) : les noyaux MaxSim désactivent localement la contraction flottante. Seule exception : Clang avec `-ffp-contract=fast`, qui ignore ce pragma, donc le dernier bit peut alors différer. Mesuré sur i7-1065G7 (Windows, MSVC Release, 1000 documents, 32 vecteurs de requête, médiane de 5 tours entrelacés, machine bruitée) : de ×2,0 à ×3,1 sur `lembed_maxsim_batch` selon `dim` (96, 128) et la longueur des documents (30 et 234 vecteurs), soit ×1,6 à ×2,0 le débit de la référence numpy. `LIBEMBEDDING_MAXSIM_SCALAR=1` dans l'environnement (lu au premier appel) force le noyau portable. Sur les autres architectures (dont aarch64, où NEON est de base), le noyau portable reste seul utilisé : rien n'a été mesuré sur ARM.
+
+Un noyau **AVX-512F** (CPUID.7.0:EBX bit 16, plus support OS des états opmask et ZMM : `xgetbv` bits 1, 2, 5, 6, 7) passe avant l'AVX2 quand il est disponible. Mêmes opérations, même ordre, toujours sans FMA, donc scores identiques au bit près ; il traite quatre lignes de document à la fois. Mesuré sur i7-1065G7 (qui n'a qu'une unité 512 bits : le gain est borné, les CPU serveur à deux unités peuvent faire mieux, non mesuré) : +6 % à +15 % par rapport à l'AVX2 en micro-benchmark dans un seul processus, documents hors cache (médiane de 41 tours entrelacés, 5 formes) ; en bout en bout via Python la médiane va de -1 % à +16 % avec un bruit de ±50 % d'un tour à l'autre, donc à prendre comme indicatif. `LIBEMBEDDING_MAXSIM_ISA=scalar|avx2|avx512` dans l'environnement (lu au premier appel, comme `LIBEMBEDDING_MAXSIM_SCALAR`) plafonne le noyau à ce niveau, sans jamais dépasser ce que le CPU supporte ; toute autre valeur est ignorée. `LIBEMBEDDING_MAXSIM_SCALAR=1` l'emporte sur `LIBEMBEDDING_MAXSIM_ISA`.
 
 `lembed_maxsim_batch` score une requête contre plusieurs documents concaténés : le document `i` occupe les lignes `offsets[i]` à `offsets[i+1]-1` de `docs` (`offsets` a `num_docs + 1` entrées, `offsets[0] == 0`, croissantes). Ni tri, ni top-K, ni index. Retour `LEMBED_ERROR_INVALID_ARGUMENT` pour un pointeur de sortie NULL, un `q`/`d` NULL avec un compte non nul, un compte négatif, `dim <= 0` ou des offsets invalides.
 
@@ -12071,7 +12157,7 @@ Il n'y a **pas de paramètre `backend=`** sur `SparseTextEmbedding` ni `ImageEmb
 |---|---|
 | Python `TextEmbedding(nom)` | Nom finissant par `.gguf` (casse ignorée) : llama.cpp. Soit un fichier local existant, soit `<repo>/<fichier>.gguf` (téléchargé). Sinon : chemin local (existant, ou finissant par `.onnx` / `.json`) ou modèle du registre : ONNX Runtime. Un nom inconnu lève `ModelNotFoundError` (`python/src/libembedding/text_embedding.py`, `models.py`). |
 | C `lembed_text_embedding_create()` | Modèle du registre (énumération) : ONNX Runtime. |
-| C `lembed_text_embedding_create_from_path()` | Chemin finissant par `.gguf` (en minuscules exactement) : llama.cpp, via `lembed_text_embedding_create_from_gguf_path()`. Sinon répertoire ONNX contenant `model.onnx` et `tokenizer.json` (`config.json` facultatif) (`detail/text_embedding_impl.hpp`). |
+| C `lembed_text_embedding_create_from_path()` | Chemin finissant par `.gguf` (en minuscules exactement) : llama.cpp, via `lembed_text_embedding_create_from_gguf_path()`. Sinon répertoire ONNX contenant `model.onnx` (à la racine ou dans `onnx/`) et `tokenizer.json` (`config.json` facultatif) (`detail/text_embedding_impl.hpp`). |
 | C `..._create_from_gguf_path()` / `..._create_from_gguf_model()` | llama.cpp, explicitement. |
 
 ### Sparse
@@ -12622,6 +12708,42 @@ python benchmarks/quantization/bench_quality.py --models BAAI/bge-small-en-v1.5 
 ```
 
 Le script écrit `quality_results.json` et `quality_results.md` dans `benchmarks/quantization/` (option `--out`), avec les métadonnées de la machine.
+
+## Qualité des rerankers (BEIR SciFact et NFCorpus)
+
+Même question pour les rerankers : qu'apporte le reranking par rapport au premier étage, et que coûtent les fichiers GGUF et INT8 ? Premier étage : `BAAI/bge-small-en-v1.5` FP32 via libembedding, similarité cosinus exhaustive ; chaque reranker réordonne ensuite les mêmes candidats. Aucune mesure de temps dans ce tableau.
+
+Noter 100 candidats par requête avec un cross-encoder de taille base prend des heures par modèle et par jeu de données sur un CPU de portable : chaque reranker réordonne donc les **20 premiers** candidats, et bge-reranker-v2-m3 (568 M de paramètres) les **10 premiers** seulement. Avec 10 candidats, le Recall@10 ne peut pas bouger : seul l'ordre à l'intérieur du top 10 change.
+
+| Reranker | Format | Précision | Candidats | SciFact nDCG@10 | SciFact MRR@10 | SciFact Recall@10 | NFCorpus nDCG@10 | NFCorpus MRR@10 | NFCorpus Recall@10 |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|
+| premier étage seul (bge-small-en-v1.5) | ONNX | FP32 | | 0,7127 | 0,6822 | 0,8362 | 0,3438 | 0,5300 | 0,1620 |
+| bge-reranker-base | ONNX | FP32 | 20 | 0,7218 | 0,6918 | 0,8346 | 0,3335 | 0,5429 | 0,1591 |
+| bge-reranker-base | GGUF | Q4_K_M | 20 | 0,7070 | 0,6709 | 0,8354 | 0,3336 | 0,5444 | 0,1586 |
+| jina-reranker-v1-turbo-en | ONNX | FP32 | 20 | 0,7329 | 0,7089 | 0,8340 | 0,3577 | 0,5746 | 0,1668 |
+| jina-reranker-v1-turbo-en | ONNX | INT8 dynamique | 20 | 0,7320 | 0,7065 | 0,8373 | 0,3587 | 0,5789 | 0,1687 |
+| bge-reranker-v2-m3 | GGUF | Q4_K_M | 10 | 0,7341 | 0,7079 | 0,8362 | 0,3453 | 0,5393 | 0,1620 |
+| Qwen3-Reranker-0.6B | GGUF | Q4_K_M | | non pris en charge | | | | | |
+
+Ce que dit le tableau :
+
+- **Avec un bon premier étage, le gain est faible.** bge-small-en-v1.5 est déjà fort sur SciFact : jina v1 et bge-reranker-v2-m3 ajoutent environ 2 points de nDCG, bge-reranker-base 1 point. Sur NFCorpus, bge-reranker-base baisse le nDCG@10 d'un point tout en montant le MRR@10, jina v1 monte les deux, et bge-reranker-v2-m3 sur son top 10 reste au niveau du premier étage.
+- **ONNX FP32 égale PyTorch.** bge-reranker-base en ONNX contre le `CrossEncoder` de sentence-transformers sur les mêmes candidats SciFact : Spearman 1,0000 par requête, même nDCG@10 (0,7218). jina v1 n'a pas de ligne PyTorch : son code distant ne se charge plus avec la version de `transformers` installée.
+- **Le fichier GGUF Q4_K_M de bge-reranker-base perd un peu de fidélité de classement.** Spearman contre le modèle ONNX FP32 : 0,972 (SciFact) et 0,951 (NFCorpus). Sur SciFact cela coûte 1,5 point de nDCG et le place sous le premier étage ; sur NFCorpus les deux formats finissent à égalité.
+- **jina v1 INT8 dynamique garde le classement.** Spearman 0,991 et 0,985 contre FP32, nDCG@10 à 0,001 près.
+- **Qwen3-Reranker-0.6B est refusé** (`LEMBED_ERROR_UNSUPPORTED`) : c'est un modèle décodeur seul, et le chemin reranker llama.cpp ne sert que des encodeurs.
+
+Mesuré sur un i7-1065G7 (ONNX Runtime 1.31.0, llama.cpp v1.0.0), une seule exécution : un écart de l'ordre de 0,005 sur environ 300 requêtes n'est pas significatif.
+
+Reproduire (les jeux de données sont des dossiers BEIR, voir l'en-tête du script) :
+
+```powershell
+python benchmarks/reranking/bench_rerank_beir.py `
+    --cap onnx-jina-v1=20 onnx-jina-v1-int8=20 onnx-bge-base=20 gguf-bge-base=20 gguf-bge-v2-m3=10 `
+    --torch --torch-cap 20 --torch-datasets scifact
+```
+
+Le script écrit `results_beir.json` et `results_beir.md` dans `benchmarks/reranking/`, avec les métadonnées de la machine. Les scores sont mis en cache par requête (`--cache-dir`), donc une exécution interrompue reprend où elle s'était arrêtée.
 
 ## Mesurer
 
