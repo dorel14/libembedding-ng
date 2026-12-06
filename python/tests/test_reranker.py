@@ -133,3 +133,18 @@ def test_reranker_info_offline_missing():
 
     with pytest.raises(LembedError):
         Reranker("nonexistent-reranker-model", offline=True)
+
+
+@pytest.mark.network
+def test_reranker_info_reports_registry_quantization():
+    """Without a quantization override, info() keeps the registry tag."""
+    from libembedding import Reranker
+
+    with Reranker(
+        "jinaai/jina-reranker-v1-turbo-en-quantized", show_download_progress=False
+    ) as rr:
+        assert rr.info().quantization == "dynamic"
+    with Reranker(
+        "jinaai/jina-reranker-v1-turbo-en", show_download_progress=False
+    ) as rr:
+        assert rr.info().quantization == "none"
