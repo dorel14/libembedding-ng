@@ -3,7 +3,7 @@
  * llama.cpp backend implementation for embeddings.
  *
  * Author: David Orel
- * Version: 2.0.2
+ * Version: 2.0.3
  *
  * SPDX-License-Identifier: MIT
  */

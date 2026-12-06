@@ -1,7 +1,7 @@
 """High-level document reranker API.
 
 Auteur: David Orel
-Version: 2.0.2
+Version: 2.0.3
 """
 
 from __future__ import annotations
@@ -109,10 +109,18 @@ class Reranker(_NativeHandle):
         try:
             model_idx = resolve_reranker_model(model_name)
             opts.model = model_idx
-            v2_opts = ffi.new("lembed_reranker_options_v2_t *")
-            v2_opts.base = opts
-            v2_opts.quantization = quant_enum
-            check_status(lib.lembed_reranker_create_v2(v2_opts, ctx_ptr))
+            if quantization is None:
+                # The v2 entry point always treats its quantization field as
+                # an explicit override, so passing NONE there would replace
+                # the registry tag (e.g. DYNAMIC for the jina INT8 entry) and
+                # info().quantization would report "none". Without an
+                # override, use the entry point that keeps the registry tag.
+                check_status(lib.lembed_reranker_create(ffi.addressof(opts), ctx_ptr))
+            else:
+                v2_opts = ffi.new("lembed_reranker_options_v2_t *")
+                v2_opts.base = opts
+                v2_opts.quantization = quant_enum
+                check_status(lib.lembed_reranker_create_v2(v2_opts, ctx_ptr))
         except ModelNotFoundError:
             if backend_enum == _BACKEND_ONNX:
                 raise

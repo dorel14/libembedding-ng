@@ -1,6 +1,19 @@
 # CHANGELOG
 
 
+## v2.0.3 (2026-12-06)
+
+### Bug Fixes
+
+- **python**: Keep the registry quantization tag in Reranker.info()
+  ([`924ed0a`](https://github.com/dorel14/libembedding-ng/commit/924ed0a47260671fc36d2dfe298527b5ccf508fa))
+
+### Chores
+
+- **release**: Sync version stamps to 2.0.3 [skip ci]
+  ([`76f4b9a`](https://github.com/dorel14/libembedding-ng/commit/76f4b9a50dcaea5bb27a17afd1548b6449ce64b2))
+
+
 ## v2.0.2 (2026-12-06)
 
 ### Bug Fixes

@@ -1,6 +1,6 @@
 # libembedding-ng — Full Technical Documentation
 
-Version: 2.0.2
+Version: 2.0.3
 Source: https://github.com/dorel14/libembedding
 Site: https://dorel14.github.io/libembedding-ng/
 
