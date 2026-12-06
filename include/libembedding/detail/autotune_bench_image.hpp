@@ -7,7 +7,7 @@
  * resize step costs what it costs in production).
  *
  * Auteur: David Orel
- * Version: 2.0.0
+ * Version: 2.0.1
  *
  * SPDX-License-Identifier: MIT
  */

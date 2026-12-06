@@ -2,7 +2,7 @@
 
 > **Fork** : [dorel14/libembedding](https://github.com/dorel14/libembedding) (fork de [pacifio/libembedding](https://github.com/pacifio/libembedding))  
 > **License** : MIT  
-> **Version courante** : 2.0.0  
+> **Version courante** : 2.0.1  
 > **Dernière mise à jour** : 2026-09-16
 
 ---

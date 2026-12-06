@@ -1,7 +1,7 @@
 """Data types for libembedding results.
 
 Auteur: David Orel
-Version: 2.0.0
+Version: 2.0.1
 """
 
 from dataclasses import dataclass
