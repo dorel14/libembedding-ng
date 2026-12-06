@@ -109,7 +109,7 @@ La CI wheel exige une couverture Python ≥ 40 % (`--cov-fail-under=40`).
 - GPU (CUDA, DirectML, CoreML, TensorRT, Vulkan, Metal) : hors périmètre jusqu'après 1.x.
 - Ne jamais présumer qu'une quantification est plus rapide : mesurer.
 
-## 6. État de la roadmap (au 2026-12-03)
+## 6. État de la roadmap (au 2026-12-06)
 
 Le détail vit dans `.kilo/plans/roadmap.md` et `.kilo/plans/le11-corrections.md` ;
 cette section n'en est qu'un résumé.
@@ -170,8 +170,16 @@ bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revéri
 - **GGUF dense** : `llama_encode` prend 99,5 % du temps, l'écart est dans les noyaux
   ggml. Seul réglage retenu : 16 séquences par encode au lieu de 8 (campagne calme du
   2026-12-01, +5,0 % MiniLM et +6,8 % bge sur textes courts, textes longs inchangés).
-- **Prochaine release = 2.0.0** (rupture, #166) : les vecteurs d'image changent. Garder un
-  merge commit pour la PR `dev` → `main` (un squash perdrait le pied `BREAKING CHANGE:`).
+- **2.0.0 publiée le 2026-12-05** (#173, rupture #166 : les vecteurs d'image changent).
+  Une PR `dev` → `main` qui porte un `BREAKING CHANGE:` se merge en merge commit, jamais
+  en squash. Vérifier la version avant le merge : `semantic-release --noop version
+  --print` dans un clone temporaire, sur une branche `main` locale à ce clone.
+- **Train 2.0.x** (issues #174 à #177, intégration whoosh-NG) : 2.0.1 (#178,
+  `LembedClosedError` après `close()`, propriété `closed`, finaliseurs `weakref.finalize`),
+  2.0.2 (#179 et #180 : barre de téléchargement seulement sur un terminal par défaut,
+  `LIBEMBEDDING_NO_PROGRESS` / `HF_HUB_DISABLE_PROGRESS_BARS` ; doc de `embed_batched`).
+  Un nouveau fichier doit porter le tampon `Version:` de la version courante de `main`,
+  sinon le contrôle des tampons bloque la release (cas de #180).
 - **T25 en cours** (`.kilo/plans/t25-registry-fidelity.md`) : baselines rafraîchies (#162) ;
   prétraitement image selon la recette HF de chaque modèle, rééchantillonneur identique à
   Pillow (#164, cosinus de 0,81-0,94 à ≥ 0,9997, 1,0 sur PNG) ; nomic-vision fonctionne,
@@ -186,7 +194,15 @@ bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revéri
   après #165 (merges BPE en temps linéaire : jina 5,0 → 0,40 s, CLIP texte 8,5 → 0,93 s)
   et #169.
 
+- **T28** (#172) : nDCG/MRR des rerankers sur BEIR SciFact et NFCorpus
+  (`benchmarks/reranking/results_beir.md`). bge-reranker-base ONNX identique à PyTorch
+  (Spearman 1,0000) ; GGUF Q4_K_M −1,5 point de nDCG sur SciFact ; jina INT8 sans perte.
+  Qwen3-Reranker GGUF refusé (décodeur). Un long process qui charge torch et ORT ensemble
+  a calé (9 h pour 25 requêtes), non reproduit en process neuf : un process par modèle.
+
 Ouvert :
-- Qualité : T25 (gros modèles), T28.
+- Qualité : T25 (gros modèles, ~30 Go, sur accord) ; suite T28 sur la branche
+  `bench/t28-v2m3-exports` (exports bge-reranker-v2-m3 : Q8_0 gpustack mesuré en
+  qualité, test de vitesse sur machine calme à faire).
 - Perf, petits points : scan `DynamicQuantize` de 40 à 60 ms sur les petits fichiers
   quantifiés ; coût fixe d'environ 180 ms par `create` (environnement ORT).
