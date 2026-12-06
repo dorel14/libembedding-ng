@@ -1,6 +1,35 @@
 # CHANGELOG
 
 
+## v2.0.2 (2026-12-06)
+
+### Bug Fixes
+
+- **python**: Show the download progress bar only on a terminal by default
+  ([`4f64322`](https://github.com/dorel14/libembedding-ng/commit/4f643222e4621e8c6c7cd3bf9d1a9f45b92f67e1))
+
+- **python**: Stamp _progress.py at the current version
+  ([`91e0431`](https://github.com/dorel14/libembedding-ng/commit/91e0431a56d5e39a87c168cd708128efcf88d4db))
+
+### Chores
+
+- **release**: Sync version stamps to 2.0.2 [skip ci]
+  ([`59e93af`](https://github.com/dorel14/libembedding-ng/commit/59e93af779d89c11077f366d483163b73a45324c))
+
+### Documentation
+
+- Regenerate llm.txt / llm_full.txt [skip ci]
+  ([`52c3d6a`](https://github.com/dorel14/libembedding-ng/commit/52c3d6aa454d6fafccf8ea111e88bf27165c4a16))
+
+- **python**: Embed_batched yields one vector per text
+  ([`be27c33`](https://github.com/dorel14/libembedding-ng/commit/be27c339cf5f9ab34e3407891dec9312e70c2557))
+
+### Testing
+
+- **python**: Pin the shape of the vectors embed_batched yields
+  ([`ac5a6fe`](https://github.com/dorel14/libembedding-ng/commit/ac5a6fe0c5be76c5523fae3454cc592c8098fd0f))
+
+
 ## v2.0.1 (2026-12-06)
 
 ### Bug Fixes
