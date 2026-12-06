@@ -1,7 +1,7 @@
 """Native similarity functions operating on raw float arrays.
 
 Auteur: David Orel
-Version: 2.0.1
+Version: 2.0.2
 """
 
 from __future__ import annotations

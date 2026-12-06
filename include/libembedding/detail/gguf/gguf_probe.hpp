@@ -18,7 +18,7 @@
  * No semantics live here. What the keys *mean* belongs to gguf_spec.hpp.
  *
  * Auteur: David Orel
- * Version: 2.0.1
+ * Version: 2.0.2
  *
  * SPDX-License-Identifier: MIT
  */
