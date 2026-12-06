@@ -3,7 +3,7 @@
  * Inline factory for EmbeddingProvider (header-only)
  *
  * Author: David Orel
- * Version: 2.0.0
+ * Version: 2.0.1
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,6 +1,19 @@
 # CHANGELOG
 
 
+## v2.0.1 (2026-12-06)
+
+### Bug Fixes
+
+- **python**: Clear error after close() and a finalizer for native handles
+  ([`f7b8ca9`](https://github.com/dorel14/libembedding-ng/commit/f7b8ca9e644cca49d499ee7087a5caa79c4e161e))
+
+### Chores
+
+- **release**: Sync version stamps to 2.0.1 [skip ci]
+  ([`69fe37b`](https://github.com/dorel14/libembedding-ng/commit/69fe37b506c21f9ebe221c27929c684a870654c2))
+
+
 ## v2.0.0 (2026-12-05)
 
 ### Bug Fixes

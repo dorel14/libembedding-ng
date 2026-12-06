@@ -35,6 +35,7 @@ from .cache import EmbeddingCache, cache_config_default
 from .exceptions import (
     CacheMissError,
     GgufError,
+    LembedClosedError,
     LembedError,
     LlamaError,
     RouterBusyError,
@@ -181,6 +182,7 @@ __all__ = [
     "ImageEmbedding",
     "ImageTuningResult",
     "LateInteractionTextEmbedding",
+    "LembedClosedError",
     "LembedError",
     "LlamaError",
     "Metrics",

@@ -3,7 +3,7 @@
  * Model download C API
  *
  * Auteur: David Orel
- * Version: 2.0.0
+ * Version: 2.0.1
  *
  * SPDX-License-Identifier: MIT
  */
