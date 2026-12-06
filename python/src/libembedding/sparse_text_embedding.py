@@ -11,6 +11,7 @@ import warnings
 import numpy as np
 
 from ._binding import ffi, lib
+from ._lifecycle import _NativeHandle
 from ._status import check_status
 from .exceptions import ModelNotFoundError
 from .models import (
@@ -87,8 +88,11 @@ def _split_hf_resolve_url(url: str) -> tuple[str, str]:
     return head[len(prefix):], filename
 
 
-class SparseTextEmbedding:
+class SparseTextEmbedding(_NativeHandle):
     """Generate sparse vector embeddings (term weights) from text.
+
+    Release the model with :meth:`close` or a ``with`` block. Once closed,
+    methods that need the model raise ``LembedClosedError``.
 
     Two backends behind one API: ONNX Runtime from the model registry, and this
     library's own ggml runtime from a GGUF file. See :meth:`from_gguf` for the
@@ -327,7 +331,7 @@ class SparseTextEmbedding:
 
     def _finish(self, ctx_ptr, opts) -> None:
         """Adopt a freshly created context. Shared by the three constructors."""
-        self._ctx = ctx_ptr[0]
+        self._own(ctx_ptr[0], lib.lembed_sparse_text_embedding_free)
         self._batch_size = lib.lembed_sparse_text_embedding_desc(
             self._ctx
         ).batch_size
@@ -365,6 +369,7 @@ class SparseTextEmbedding:
         Returns:
             List of SparseEmbedding with indices (int32) and values (float32).
         """
+        ctx = self._check_open()
         n = len(texts)
         if n == 0:
             return []
@@ -397,7 +402,7 @@ class SparseTextEmbedding:
         # cffi releases the GIL for the duration of the C call on its own.
         check_status(
             lib.lembed_sparse_text_embedding_embed(
-                self._ctx, c_texts, n, bs, sparse_opts_ptr, result
+                ctx, c_texts, n, bs, sparse_opts_ptr, result
             )
         )
         try:
@@ -417,7 +422,7 @@ class SparseTextEmbedding:
 
     def info(self) -> ModelDesc:
         """Return runtime model descriptor."""
-        desc_ptr = lib.lembed_sparse_text_embedding_desc(self._ctx)
+        desc_ptr = lib.lembed_sparse_text_embedding_desc(self._check_open())
         return _desc_from_c(
             desc_ptr, backend=self.backend, effective_provider=self.provider
         )
@@ -429,7 +434,9 @@ class SparseTextEmbedding:
         ``"ggml-sparse"`` is the library's own ggml runtime for GGUF SPLADE
         models, not llama.cpp.
         """
-        return _c_string(lib.lembed_sparse_text_embedding_backend_name(self._ctx))
+        return _c_string(
+            lib.lembed_sparse_text_embedding_backend_name(self._check_open())
+        )
 
     @property
     def provider(self) -> str:
@@ -439,21 +446,22 @@ class SparseTextEmbedding:
         ``UnsupportedError`` at construction. ``"ggml-sparse"`` reports ``"cpu"``.
         """
         return _c_string(
-            lib.lembed_sparse_text_embedding_effective_provider(self._ctx)
+            lib.lembed_sparse_text_embedding_effective_provider(self._check_open())
         ).lower()
 
     @property
     def name(self) -> str:
         """Model name or local path."""
-        name_ptr = lib.lembed_sparse_text_embedding_model_name(self._ctx)
+        name_ptr = lib.lembed_sparse_text_embedding_model_name(self._check_open())
         return (
             ffi.string(name_ptr).decode("utf-8", errors="replace") if name_ptr else ""
         )
 
     def stats(self) -> Stats:
         """Return runtime usage statistics."""
+        ctx = self._check_open()
         s = ffi.new("lembed_stats_v2_t *")
-        lib.lembed_sparse_text_embedding_stats_v2(self._ctx, s)
+        lib.lembed_sparse_text_embedding_stats_v2(ctx, s)
         return Stats(
             texts_embedded=s.base.texts_embedded,
             batches_run=s.base.batches_run,
@@ -470,14 +478,9 @@ class SparseTextEmbedding:
         """
         check_status(
             lib.lembed_sparse_text_embedding_set_max_batch_tokens(
-                self._ctx, max_batch_tokens
+                self._check_open(), max_batch_tokens
             )
         )
-
-    def close(self) -> None:
-        if self._ctx is not None:
-            lib.lembed_sparse_text_embedding_free(self._ctx)
-            self._ctx = None
 
     def __enter__(self):
         return self

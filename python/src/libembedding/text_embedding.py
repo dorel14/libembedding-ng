@@ -12,6 +12,7 @@ from ._binding import (  # pyright: ignore[reportAttributeAccessIssue,reportMiss
     ffi,
     lib,
 )
+from ._lifecycle import _NativeHandle
 from ._status import check_status
 from .backend import _BACKEND_ENUM, _BACKEND_ONNX, backend_to_enum
 from .exceptions import LembedError, ModelNotFoundError, UnsupportedError
@@ -49,8 +50,11 @@ def _validate_output_dtype(dtype: str) -> str:
     return dtype
 
 
-class TextEmbedding:
+class TextEmbedding(_NativeHandle):
     """Generate dense vector embeddings from text.
+
+    Release the model with :meth:`close` or a ``with`` block. Once closed,
+    methods that need the model raise ``LembedClosedError``.
 
     Args:
         model_name: HuggingFace model code (e.g. "BAAI/bge-small-en-v1.5")
@@ -166,6 +170,7 @@ class TextEmbedding:
             ffi.new("char[]", cache_dir.encode("utf-8")) if cache_dir else ffi.NULL
         )
         self._ctx = None
+        self._finalizer = None
         self._dim = 0
         self._native_dim = 0
         self._truncate_dim: int | None = None
@@ -241,7 +246,7 @@ class TextEmbedding:
                         filename.encode("utf-8"), opts, ctx_ptr
                     )
                 )
-                self._ctx = ctx_ptr[0]
+                self._own(ctx_ptr[0], lib.lembed_text_embedding_free)
             else:
                 # Download from HuggingFace
                 ctx_ptr = ffi.new("lembed_text_embedding_t **")
@@ -250,7 +255,7 @@ class TextEmbedding:
                         repo.encode("utf-8"), filename.encode("utf-8"), opts, ctx_ptr
                     )
                 )
-                self._ctx = ctx_ptr[0]
+                self._own(ctx_ptr[0], lib.lembed_text_embedding_free)
         else:
             # Registry / directory model: ONNX Runtime by default
             if not _is_local_path(model_name):
@@ -318,7 +323,7 @@ class TextEmbedding:
                 opts.quantization = resolved_quant
                 ctx_ptr = ffi.new("lembed_text_embedding_t **")
                 check_status(lib.lembed_text_embedding_create_v2(opts, ctx_ptr))
-            self._ctx = ctx_ptr[0]
+            self._own(ctx_ptr[0], lib.lembed_text_embedding_free)
 
         self._native_dim = lib.lembed_text_embedding_dim(self._ctx)
         self._dim = self._native_dim
@@ -457,7 +462,7 @@ class TextEmbedding:
 
     def info(self) -> ModelDesc:
         """Get runtime model descriptor."""
-        desc_ptr = lib.lembed_text_embedding_desc_v2(self._ctx)
+        desc_ptr = lib.lembed_text_embedding_desc_v2(self._check_open())
         return _desc_from_c(
             desc_ptr.base,
             desc_ptr,
@@ -468,7 +473,7 @@ class TextEmbedding:
     @property
     def backend(self) -> str:
         """Runtime serving the model: ``"onnxruntime"`` or ``"llama.cpp"``."""
-        return _c_string(lib.lembed_text_embedding_backend_name(self._ctx))
+        return _c_string(lib.lembed_text_embedding_backend_name(self._check_open()))
 
     @property
     def provider(self) -> str:
@@ -480,7 +485,7 @@ class TextEmbedding:
         ``"gpu"`` when layers are offloaded to a ggml GPU device.
         """
         return _c_string(
-            lib.lembed_text_embedding_effective_provider(self._ctx)
+            lib.lembed_text_embedding_effective_provider(self._check_open())
         ).lower()
 
     @classmethod
@@ -516,6 +521,7 @@ class TextEmbedding:
             numpy array of shape (len(texts), dim).
         """
         _validate_output_dtype(dtype)
+        ctx = self._check_open()
         n = len(texts)
         if n == 0:
             return np.empty((0, self._dim), dtype=np.float32)
@@ -528,7 +534,7 @@ class TextEmbedding:
 
         result = ffi.new("lembed_embeddings_t *")
         bs = self._batch_size if batch_size is None else batch_size
-        check_status(lib.lembed_text_embedding_embed(self._ctx, c_texts, n, bs, result))
+        check_status(lib.lembed_text_embedding_embed(ctx, c_texts, n, bs, result))
 
         try:
             self._truncate_result(result)
@@ -562,6 +568,7 @@ class TextEmbedding:
             bytes containing the embeddings (no numpy overhead).
         """
         _validate_output_dtype(dtype)
+        ctx = self._check_open()
         n = len(texts)
         if n == 0:
             return b""
@@ -573,7 +580,7 @@ class TextEmbedding:
             c_texts[i] = c_strs[i]
 
         result = ffi.new("lembed_embeddings_t *")
-        check_status(lib.lembed_text_embedding_embed(self._ctx, c_texts, n, 0, result))
+        check_status(lib.lembed_text_embedding_embed(ctx, c_texts, n, 0, result))
 
         try:
             self._truncate_result(result)
@@ -605,11 +612,19 @@ class TextEmbedding:
         Yields:
             numpy array of shape (dim,) for each text.
         """
+        # Checked here, not in the generator: a closed model fails at the
+        # call, not at the first next().
         _validate_output_dtype(dtype)
+        self._check_open()
+        return self._embed_iter(texts, dtype, normalized)
+
+    def _embed_iter(self, texts: list[str], dtype: str, normalized: bool):
         n = len(texts)
         if n == 0:
             return
 
+        # Checked again: the model may have been closed before iteration.
+        ctx = self._check_open()
         c_texts = ffi.new("char*[]", n)
         c_strs = []
         for i, t in enumerate(texts):
@@ -617,7 +632,7 @@ class TextEmbedding:
             c_texts[i] = c_strs[i]
 
         result = ffi.new("lembed_embeddings_t *")
-        check_status(lib.lembed_text_embedding_embed(self._ctx, c_texts, n, 0, result))
+        check_status(lib.lembed_text_embedding_embed(ctx, c_texts, n, 0, result))
 
         try:
             self._truncate_result(result)
@@ -650,6 +665,7 @@ class TextEmbedding:
             callback: Called for each embedding with (array, dim, userdata).
             batch_size: Batch size override (None = use constructor default).
         """
+        ctx = self._check_open()
         n = len(texts)
         if n == 0:
             return
@@ -677,12 +693,13 @@ class TextEmbedding:
                 dim = truncate
             callback(arr, dim, userdata)
 
-        lib.lembed_text_embedding_embed_stream(self._ctx, c_texts, n, bs, cb, ffi.NULL)
+        lib.lembed_text_embedding_embed_stream(ctx, c_texts, n, bs, cb, ffi.NULL)
 
     def stats(self) -> Stats:
         """Get runtime statistics."""
+        ctx = self._check_open()
         result = ffi.new("lembed_stats_v2_t *")
-        lib.lembed_text_embedding_stats_v2(self._ctx, result)
+        lib.lembed_text_embedding_stats_v2(ctx, result)
         return Stats(
             texts_embedded=result.base.texts_embedded,
             batches_run=result.base.batches_run,
@@ -693,6 +710,12 @@ class TextEmbedding:
 
     def embed_batched(self, texts: list[str], batch_size: int | None = None):
         """Embed texts in batches, yielding numpy arrays."""
+        # Checked here so a closed model fails at the call; each batch goes
+        # through embed(), which checks again.
+        self._check_open()
+        return self._embed_batched(texts, batch_size)
+
+    def _embed_batched(self, texts: list[str], batch_size: int | None):
         n = len(texts)
         if n == 0:
             return
@@ -705,12 +728,6 @@ class TextEmbedding:
             batch = texts[i : i + bs]
             embeddings = self.embed(batch, batch_size=bs)
             yield from embeddings
-
-    def close(self) -> None:
-        """Release the underlying C resources."""
-        if self._ctx is not None:
-            lib.lembed_text_embedding_free(self._ctx)
-            self._ctx = None
 
     def __enter__(self):
         return self

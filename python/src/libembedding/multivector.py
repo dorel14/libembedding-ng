@@ -12,13 +12,14 @@ SPDX-License-Identifier: MIT
 
 from __future__ import annotations
 
-import contextlib
 from collections.abc import Iterator, Sequence
 
 import numpy as np
 
 from ._binding import ffi, lib
+from ._lifecycle import _NativeHandle
 from ._status import check_status
+from .exceptions import LembedClosedError
 from .models import _PROVIDER_MAP, _c_string, _desc_from_c, list_multivector_models
 from .types import ModelDesc, ModelInfo, Stats
 
@@ -28,13 +29,25 @@ _MODES = {
 }
 
 
+class _MultiVectorClosedError(LembedClosedError, ValueError):
+    """``LembedClosedError`` that is also a ``ValueError``.
+
+    Up to 2.0.0 a closed ``MultiVectorEmbedding`` raised ``ValueError``; this
+    keeps ``except ValueError`` working in a patch release.
+    """
+
+
 def _tri_state(value: bool | None) -> int:
     """None = follow the model (-1), otherwise 0 / 1."""
     return -1 if value is None else int(bool(value))
 
 
-class MultiVectorEmbedding:
+class MultiVectorEmbedding(_NativeHandle):
     """Per-token embeddings of a ColBERT-style ONNX model (late interaction).
+
+    Release the model with :meth:`close` or a ``with`` block. Once closed,
+    methods that need the model raise ``LembedClosedError`` (also a
+    ``ValueError`` here, as before 2.0.1).
 
     Args:
         model_dir: Local directory with the ONNX file (``model.onnx``,
@@ -74,7 +87,6 @@ class MultiVectorEmbedding:
         offline: bool = False,
         show_download_progress: bool = False,
     ):
-        self._mv = None
         if not isinstance(model_dir, (str, bytes)) and not hasattr(model_dir, "__fspath__"):
             raise TypeError("model_dir must be a path string")
         model_dir = str(model_dir) if not isinstance(model_dir, bytes) else model_dir.decode()
@@ -111,31 +123,28 @@ class MultiVectorEmbedding:
 
         mv_ptr = ffi.new("lembed_multivector_t **")
         check_status(lib.lembed_multivector_create(ffi.addressof(opts), mv_ptr))
-        self._mv = mv_ptr[0]
+        self._own(mv_ptr[0], lib.lembed_multivector_free)
+
+    _closed_error = _MultiVectorClosedError
 
     @staticmethod
     def list_supported_models() -> list[ModelInfo]:
         """Return the multi-vector models of the registry."""
         return list_multivector_models()
 
-    def _require_open(self):
-        if self._mv is None:
-            raise ValueError("MultiVectorEmbedding is closed")
-        return self._mv
-
     @property
     def dim(self) -> int:
         """Vector dimension."""
-        return int(lib.lembed_multivector_dim(self._require_open()))
+        return int(lib.lembed_multivector_dim(self._check_open()))
 
     @property
     def backend(self) -> str:
         """Runtime serving the model (``"onnxruntime"``)."""
-        return _c_string(lib.lembed_multivector_backend_name(self._require_open()))
+        return _c_string(lib.lembed_multivector_backend_name(self._check_open()))
 
     def _embed_native(self, texts: Sequence[str], mode: str):
         """Run the native embed call; the caller frees the result (None if empty)."""
-        mv = self._require_open()
+        mv = self._check_open()
         if isinstance(texts, (str, bytes)):
             raise TypeError("texts must be a list of strings, not a single string")
         c_mode = _MODES.get(mode)
@@ -218,16 +227,22 @@ class MultiVectorEmbedding:
 
     def query_embed(self, query: str | Sequence[str]) -> Iterator[np.ndarray]:
         """Embed one query or a list of queries (FastEmbed naming)."""
+        # Checked at the call, not at the first next(): embed() runs lazily.
+        self._check_open()
         queries = [query] if isinstance(query, str) else list(query)
-        yield from self.embed(queries, mode="query")
+        return self._iter_embed(queries, "query")
 
     def passage_embed(self, texts: Sequence[str]) -> Iterator[np.ndarray]:
         """Embed documents / passages (FastEmbed naming)."""
-        yield from self.embed(texts, mode="document")
+        self._check_open()
+        return self._iter_embed(texts, "document")
+
+    def _iter_embed(self, texts: Sequence[str], mode: str) -> Iterator[np.ndarray]:
+        yield from self.embed(texts, mode=mode)
 
     def info(self) -> ModelDesc:
         """Return runtime model descriptor."""
-        mv = self._require_open()
+        mv = self._check_open()
         return _desc_from_c(
             lib.lembed_multivector_desc(mv), backend=self.backend, effective_provider="cpu"
         )
@@ -235,29 +250,18 @@ class MultiVectorEmbedding:
     def stats(self) -> Stats:
         """Return runtime usage statistics."""
         s = ffi.new("lembed_stats_t *")
-        lib.lembed_multivector_stats(self._require_open(), s)
+        lib.lembed_multivector_stats(self._check_open(), s)
         return Stats(
             texts_embedded=s.texts_embedded,
             batches_run=s.batches_run,
             avg_latency_ms=s.avg_latency_ms,
         )
 
-    def close(self) -> None:
-        """Release the model. Idempotent."""
-        mv = getattr(self, "_mv", None)
-        if mv is not None:
-            self._mv = None
-            lib.lembed_multivector_free(mv)
-
     def __enter__(self):
         return self
 
     def __exit__(self, *args):
         self.close()
-
-    def __del__(self):
-        with contextlib.suppress(Exception):  # interpreter shutdown
-            self.close()
 
 
 LateInteractionTextEmbedding = MultiVectorEmbedding

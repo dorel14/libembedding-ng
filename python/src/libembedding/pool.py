@@ -8,6 +8,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import numpy as np
 
 from .autotune import _do_autotune
+from .exceptions import LembedClosedError
 from .text_embedding import TextEmbedding
 
 
@@ -15,7 +16,10 @@ class TextEmbeddingPool:
     """Multi-worker text embedding pool for maximum throughput.
 
     Creates multiple TextEmbedding instances and distributes work across
-    them using threads.
+    them using threads. The pool owns no native handle itself: each worker is
+    a ``TextEmbedding`` with its own finalizer. Release them with
+    :meth:`close` or a ``with`` block; once closed, :meth:`embed` raises
+    ``LembedClosedError``.
 
     Args:
         model_name: Same as TextEmbedding.
@@ -72,6 +76,7 @@ class TextEmbeddingPool:
 
         self._n_workers = n_workers
         self._dim = 0
+        self._closed = False
 
         self._workers: list[TextEmbedding] = []
         for i in range(n_workers):
@@ -104,8 +109,18 @@ class TextEmbeddingPool:
         """Number of worker sessions."""
         return self._n_workers
 
+    @property
+    def closed(self) -> bool:
+        """True once :meth:`close` has run."""
+        return self._closed
+
+    def _check_open(self) -> None:
+        if self._closed:
+            raise LembedClosedError(f"{type(self).__name__} is closed")
+
     def embed(self, texts: list[str]) -> np.ndarray:
         """Embed texts using all workers."""
+        self._check_open()
         n = len(texts)
         if n == 0:
             return np.empty((0, self._dim), dtype=np.float32)
@@ -136,7 +151,14 @@ class TextEmbeddingPool:
         return np.concatenate(results, axis=0)
 
     def close(self) -> None:
-        """Release all worker sessions."""
+        """Release all worker sessions. Idempotent.
+
+        Each worker's ``close()`` runs its finalizer, which frees a handle at
+        most once, so closing the pool twice, or a worker being collected
+        later, never frees twice. The finalizers are a safety net for a pool
+        that is never closed, not a replacement for ``close()`` or ``with``.
+        """
+        self._closed = True
         for worker in self._workers:
             worker.close()
 
