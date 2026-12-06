@@ -1,7 +1,7 @@
 """Default for the ``show_download_progress`` option.
 
 Auteur: David Orel
-Version: 2.0.0
+Version: 2.0.1
 
 SPDX-License-Identifier: MIT
 """
