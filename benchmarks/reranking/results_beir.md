@@ -5,9 +5,9 @@ carry no timing. Same first-stage candidates for every reranker.
 
 ### BEIR scifact test (5183 docs, 300 queries)
 
-First stage: `BAAI/bge-small-en-v1.5` FP32, top 100 by cosine. Ceiling of a reranker given N candidates: Recall@20 = 0.8730, Recall@100 = 0.9417.
+First stage: `BAAI/bge-small-en-v1.5` FP32, top 100 by cosine. Ceiling of a reranker given N candidates: Recall@20 = 0.8730, Recall@100 = 0.9417. Spearman columns: mean per-query rank correlation of the scores; the reference file is the ONNX FP32 row of the same model, or its first registry row when there is no ONNX FP32 one.
 
-| Reranker | Format | Precision | Candidates | nDCG@10 | MRR@10 | Recall@10 | Spearman vs PyTorch | Spearman vs ONNX FP32 |
+| Reranker | Format | Precision | Candidates | nDCG@10 | MRR@10 | Recall@10 | Spearman vs PyTorch | Spearman vs reference file |
 |---|---|---|---:|---:|---:|---:|---:|---:|
 | first stage only (BAAI/bge-small-en-v1.5) | ONNX | FP32 | 100 | 0.7127 | 0.6822 | 0.8362 | | |
 | BAAI/bge-reranker-base | ONNX | FP32 | 20 | 0.7218 | 0.6918 | 0.8346 | 1.0000 | n/a |
@@ -16,14 +16,17 @@ First stage: `BAAI/bge-small-en-v1.5` FP32, top 100 by cosine. Ceiling of a rera
 | BAAI/bge-reranker-base | GGUF | Q4_K_M | 20 | 0.7070 | 0.6709 | 0.8354 | 0.9724 | 0.9724 |
 | BAAI/bge-reranker-v2-m3 | GGUF | Q4_K_M | 10 | 0.7341 | 0.7079 | 0.8362 | n/a | n/a |
 | Qwen/Qwen3-Reranker-0.6B | GGUF | Q4_K_M | | not run: Unsupported operation: decoder-only (causal) GGUF rerankers such as Qwen3-Reranker are not supported yet | | | | |
+| BAAI/bge-reranker-v2-m3 (non-registry, export licence not stated) | ONNX | INT8 (onnx-community) | 10 | 0.7378 | 0.7131 | 0.8362 | n/a | 0.9198 |
+| BAAI/bge-reranker-v2-m3 (non-registry, export licence not stated) | ONNX | FP16 (onnx-community) | 10 | 0.7377 | 0.7137 | 0.8362 | n/a | 0.9252 |
+| BAAI/bge-reranker-v2-m3 (non-registry, Apache-2.0) | GGUF | Q8_0 (gpustack) | 10 | 0.7386 | 0.7136 | 0.8362 | n/a | 0.9537 |
 | BAAI/bge-reranker-base (PyTorch reference) | PyTorch | FP32 | 20 | 0.7218 | 0.6918 | 0.8346 | 1.0000 | |
 | jinaai/jina-reranker-v1-turbo-en (PyTorch reference) | PyTorch | FP32 | | not run: ModuleNotFoundError: No module named 'transformers.onnx' | | | | |
 
 ### BEIR nfcorpus test (3633 docs, 323 queries)
 
-First stage: `BAAI/bge-small-en-v1.5` FP32, top 100 by cosine. Ceiling of a reranker given N candidates: Recall@20 = 0.2004, Recall@100 = 0.3110.
+First stage: `BAAI/bge-small-en-v1.5` FP32, top 100 by cosine. Ceiling of a reranker given N candidates: Recall@20 = 0.2004, Recall@100 = 0.3110. Spearman columns: mean per-query rank correlation of the scores; the reference file is the ONNX FP32 row of the same model, or its first registry row when there is no ONNX FP32 one.
 
-| Reranker | Format | Precision | Candidates | nDCG@10 | MRR@10 | Recall@10 | Spearman vs PyTorch | Spearman vs ONNX FP32 |
+| Reranker | Format | Precision | Candidates | nDCG@10 | MRR@10 | Recall@10 | Spearman vs PyTorch | Spearman vs reference file |
 |---|---|---|---:|---:|---:|---:|---:|---:|
 | first stage only (BAAI/bge-small-en-v1.5) | ONNX | FP32 | 100 | 0.3438 | 0.5300 | 0.1620 | | |
 | BAAI/bge-reranker-base | ONNX | FP32 | 20 | 0.3335 | 0.5429 | 0.1591 | n/a | n/a |
@@ -39,14 +42,17 @@ Informative only. BEIR scifact test (5183 docs, 300 queries): the first 2 querie
 
 | Reranker | Format | Precision | Median pairs/s | Runs (pairs/s) | Peak RSS (MB) |
 |---|---|---|---:|---|---:|
-| BAAI/bge-reranker-v2-m3 | GGUF | Q4_K_M | 0.90 | 0.82, 0.90, 0.91 | 539 |
+| BAAI/bge-reranker-v2-m3 | GGUF | Q4_K_M | 0.92 | 0.93, 0.92, 0.92 | 540 |
+| BAAI/bge-reranker-v2-m3 (non-registry, Apache-2.0) | GGUF | Q8_0 (gpustack) | 0.52 | 0.53, 0.52, 0.52 | 538 |
+| BAAI/bge-reranker-v2-m3 (non-registry, export licence not stated) | ONNX | INT8 (onnx-community) | 1.74 | 1.74, 1.74, 1.75 | 1428 |
+| BAAI/bge-reranker-v2-m3 (non-registry, export licence not stated) | ONNX | FP16 (onnx-community) | 0.65 | 0.65, 0.66, 0.65 | 3466 |
 
 ## Run metadata
 
 | Field | Value |
 |---|---|
-| git commit | 6d4c42cd (dirty) |
-| timestamp | 2026-12-05T12:38:18Z |
+| git commit | d9cd051e (dirty) |
+| timestamp | 2026-12-06T19:57:24Z |
 | libembedding_version | 1.11.2 |
 | python | 3.12.10 |
 | machine | AMD64 |
@@ -59,7 +65,7 @@ Informative only. BEIR scifact test (5183 docs, 300 queries): the first 2 querie
 | onnxruntime_version | 1.31.0 |
 | llama_cpp_build | llama.cpp enabled |
 | ggml_cpu_features | SSE3 SSSE3 AVX AVX2 F16C FMA BMI2 AVX512 AVX512_VNNI LLAMAFILE OPENMP REPACK |
-| libembedding_dll_version | 1.18.0 |
+| libembedding_dll_version | 2.0.3 |
 | threads | 0 |
 | batch | 32 |
 | warmup | 1 |

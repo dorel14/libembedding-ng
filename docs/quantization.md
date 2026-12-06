@@ -140,6 +140,22 @@ Ce que dit le tableau :
 - **jina v1 INT8 dynamique garde le classement.** Spearman 0,991 et 0,985 contre FP32, nDCG@10 à 0,001 près.
 - **Qwen3-Reranker-0.6B est refusé** (`LEMBED_ERROR_UNSUPPORTED`) : c'est un modèle décodeur seul, et le chemin reranker llama.cpp ne sert que des encodeurs.
 
+#### Autres fichiers de bge-reranker-v2-m3
+
+Trois exports hors registry, comparés au fichier Q4_K_M du registry sur SciFact (top 10). Vitesse : 64 paires fixes, lot de 32, un sous-processus par fichier, médiane de 3 passes sur machine calme.
+
+| Fichier | Format | nDCG@10 | MRR@10 | Spearman vs Q4_K_M | Paires/s | RSS max (Mo) |
+|---|---|---:|---:|---:|---:|---:|
+| registry (smarttasks), Q4_K_M | GGUF | 0,7341 | 0,7079 | — | 0,92 | 540 |
+| gpustack, Q8_0 (Apache-2.0) | GGUF | 0,7386 | 0,7136 | 0,954 | 0,52 | 538 |
+| onnx-community, INT8 dynamique | ONNX | 0,7378 | 0,7131 | 0,920 | 1,74 | 1428 |
+| onnx-community, FP16 | ONNX | 0,7377 | 0,7137 | 0,925 | 0,65 | 3466 |
+
+- Les trois fichiers gagnent environ 0,004 de nDCG@10 sur Q4_K_M. C'est sous le bruit d'une seule exécution sur 300 requêtes.
+- Q8_0 est 1,8× plus lent que Q4_K_M, sans gain mesurable.
+- Le fichier INT8 d'onnx-community est 1,9× plus rapide mais prend 2,6× la mémoire, et son dépôt n'indique aucune licence. FP16 est plus lent que Q4_K_M et prend 6,4× la mémoire.
+- Le registry garde le fichier Q4_K_M.
+
 Mesuré sur un i7-1065G7 (ONNX Runtime 1.31.0, llama.cpp v1.0.0), une seule exécution : un écart de l'ordre de 0,005 sur environ 300 requêtes n'est pas significatif.
 
 Reproduire (les jeux de données sont des dossiers BEIR, voir l'en-tête du script) :

@@ -36,8 +36,10 @@ detailed history is in [CHANGELOG.md](CHANGELOG.md).
    - Validate every registry model against its reference (a fidelity matrix:
      embeddings against ONNX or PyTorch, Recall@K).
    - Reranker nDCG and MRR on BEIR: done for SciFact and NFCorpus (T28,
-     `benchmarks/reranking/results_beir.md`). Left: bge-reranker-v2-m3 in ONNX and on
-     the full 100 candidates, and a reranker path for decoder-only models (Qwen3).
+     `benchmarks/reranking/results_beir.md`). Other bge-reranker-v2-m3 files (ONNX
+     INT8 and FP16, GGUF Q8_0) compared: none justifies a registry change. Left:
+     bge-reranker-v2-m3 on the full 100 candidates, and a reranker path for
+     decoder-only models (Qwen3).
 3. **Small and optional**
    - Report a loaded model's memory in `info()`, only if it needs no ABI change.
 
