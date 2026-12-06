@@ -63,7 +63,7 @@ TextEmbedding(
 |--------|------|-------------|
 | `embed(texts, batch_size=None)` | `np.ndarray` | Embed les textes. Retourne un tableau de forme `(n, dim)` en `float32`. L2-normalisé. |
 | `embed_stream(texts, callback, batch_size=None)` | `None` | Embed en streaming — appelle `callback(array, dim, userdata)` pour chaque embedding |
-| `embed_batched(texts, batch_size=None)` | `Generator` | Embed en lots, génère un tableau par lot |
+| `embed_batched(texts, batch_size=None)` | `Generator` | Calcule par lots de `batch_size` textes (mémoire bornée) et génère **un vecteur `(dim,)` par texte**, comme `embed_iter`, jamais un tableau `(n, dim)` par lot |
 | `dim` | `int` (property) | Dimension des vecteurs renvoyés (`truncate_dim` s'il est défini) |
 | `native_dim` | `int` (property) | Dimension produite par le modèle, avant troncature |
 | `truncate_dim` | `int \| None` (property) | Taille de troncature Matryoshka, `None` si les vecteurs sont complets |

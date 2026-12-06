@@ -714,7 +714,14 @@ class TextEmbedding(_NativeHandle):
         )
 
     def embed_batched(self, texts: list[str], batch_size: int | None = None):
-        """Embed texts in batches, yielding numpy arrays."""
+        """Embed texts in batches of ``batch_size``, yielding one vector per text.
+
+        Each slice of ``batch_size`` texts goes through one :meth:`embed`
+        call, which bounds peak memory on large inputs. The generator then
+        yields the vectors of that slice one by one: every item is a
+        ``(dim,)`` array, never a ``(batch, dim)`` matrix, exactly like
+        :meth:`embed_iter`. ``batch_size`` defaults to the instance's.
+        """
         # Checked here so a closed model fails at the call; each batch goes
         # through embed(), which checks again.
         self._check_open()
