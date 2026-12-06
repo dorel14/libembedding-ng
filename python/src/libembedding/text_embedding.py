@@ -13,6 +13,7 @@ from ._binding import (  # pyright: ignore[reportAttributeAccessIssue,reportMiss
     lib,
 )
 from ._lifecycle import _NativeHandle
+from ._progress import resolve_show_progress
 from ._status import check_status
 from .backend import _BACKEND_ENUM, _BACKEND_ONNX, backend_to_enum
 from .exceptions import LembedError, ModelNotFoundError, UnsupportedError
@@ -63,7 +64,10 @@ class TextEmbedding(_NativeHandle):
         threads: Number of threads for inference.
         batch_size: Batch size for inference.
         offline: If True, skip downloads (use cache only).
-        show_download_progress: If True, show download progress bar.
+        show_download_progress: If True, show download progress bar. None
+            (default) shows it only when stderr is a terminal and neither
+            ``LIBEMBEDDING_NO_PROGRESS`` nor ``HF_HUB_DISABLE_PROGRESS_BARS``
+            is set to a true value ("1", "true", "yes", "on").
         cache_dir: Custom cache directory.
         max_length: Maximum sequence length.
         dim: Embedding dimension (0 = auto).
@@ -102,7 +106,7 @@ class TextEmbedding(_NativeHandle):
         threads: int = 0,
         batch_size: int = 256,
         offline: bool = False,
-        show_download_progress: bool = True,
+        show_download_progress: bool | None = None,
         cache_dir: str | None = None,
         max_length: int = 0,
         dim: int = 0,
@@ -121,6 +125,7 @@ class TextEmbedding(_NativeHandle):
                 f"Unknown backend '{backend}'. Use: {list(_BACKEND_ENUM.keys())}"
             )
         backend_enum = backend_to_enum(backend)
+        show_download_progress = resolve_show_progress(show_download_progress)
         if truncate_dim is not None and (
             isinstance(truncate_dim, bool) or not isinstance(truncate_dim, int)
         ):
@@ -709,7 +714,14 @@ class TextEmbedding(_NativeHandle):
         )
 
     def embed_batched(self, texts: list[str], batch_size: int | None = None):
-        """Embed texts in batches, yielding numpy arrays."""
+        """Embed texts in batches of ``batch_size``, yielding one vector per text.
+
+        Each slice of ``batch_size`` texts goes through one :meth:`embed`
+        call, which bounds peak memory on large inputs. The generator then
+        yields the vectors of that slice one by one: every item is a
+        ``(dim,)`` array, never a ``(batch, dim)`` matrix, exactly like
+        :meth:`embed_iter`. ``batch_size`` defaults to the instance's.
+        """
         # Checked here so a closed model fails at the call; each batch goes
         # through embed(), which checks again.
         self._check_open()

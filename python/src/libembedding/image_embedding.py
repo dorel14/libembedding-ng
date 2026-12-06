@@ -12,6 +12,7 @@ import numpy as np
 
 from ._binding import ffi, lib
 from ._lifecycle import _NativeHandle
+from ._progress import resolve_show_progress
 from ._status import check_status
 from .exceptions import ModelNotFoundError
 from .models import (
@@ -39,7 +40,10 @@ class ImageEmbedding(_NativeHandle):
         threads: Number of threads (0 = auto).
         batch_size: Internal batch size (default 32).
         offline: If True, use cached models only (default False).
-        show_download_progress: Show download progress bar.
+        show_download_progress: Show download progress bar. None (default)
+            shows it only when stderr is a terminal and neither
+            ``LIBEMBEDDING_NO_PROGRESS`` nor ``HF_HUB_DISABLE_PROGRESS_BARS``
+            is set to a true value.
         dim: Output dimension for local models without config.json (0 = auto).
         num_threads: Deprecated; use ``threads``.
     """
@@ -54,7 +58,7 @@ class ImageEmbedding(_NativeHandle):
         threads: int = 0,
         batch_size: int = 30,
         offline: bool = False,
-        show_download_progress: bool = True,
+        show_download_progress: bool | None = None,
         dim: int = 0,
         num_threads: int | None = None,
     ):
@@ -76,7 +80,7 @@ class ImageEmbedding(_NativeHandle):
         opts.num_threads = threads
         opts.batch_size = batch_size
         opts.offline = int(offline)
-        opts.show_download_progress = int(show_download_progress)
+        opts.show_download_progress = int(resolve_show_progress(show_download_progress))
         opts.dim = dim
 
         ctx_ptr = ffi.new("lembed_image_embedding_t **")

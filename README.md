@@ -1148,7 +1148,17 @@ The library allocates output buffers internally. Always free them with the match
 | `ORT_DISABLE_TELEMETRY` | ONNX Runtime telemetry. libembedding sets it to `1` when unset; set it to `0` to keep ORT's telemetry |
 | `LIBEMBEDDING_VERBOSE` | `1` prints diagnostics on stderr (autotune progress, auto model selection, cache cleanup dry runs); silent by default |
 | `LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES` | `1` loads the registry models whose licence is not MIT-compatible (`jina-reranker-v2-base-multilingual`, CC-BY-NC-4.0; `embeddinggemma-300m`, Gemma), refused by default |
+| `LIBEMBEDDING_NO_PROGRESS` | Python only. `1`, `true`, `yes` or `on` hides the download progress bar when `show_download_progress` is left to its default (`None`) |
+| `HF_HUB_DISABLE_PROGRESS_BARS` | Python only. Same effect as `LIBEMBEDDING_NO_PROGRESS`, honoured for consistency with the HuggingFace tools |
 | `ONNXRUNTIME_ROOT` | Path to ONNX Runtime installation (for CMake) |
+
+**Download progress bar (Python).** Since 2.0.2, `show_download_progress`
+defaults to `None` in every Python class that downloads models
+(`TextEmbedding`, `SparseTextEmbedding`, `ImageEmbedding`, `Reranker`,
+`MultiVectorEmbedding`, `TextEmbeddingPool`): the bar shows only when
+`sys.stderr` is a terminal and neither variable above is set to a true value,
+so a library, a service or CI no longer print it. Pass `True` or `False` to
+force the choice. The C API default (`show_download_progress = 1`) is unchanged.
 
 **No telemetry.** libembedding sends nothing anywhere. ONNX Runtime 1.31 does:
 its official Linux and macOS builds, bundled in the wheels, report a hashed

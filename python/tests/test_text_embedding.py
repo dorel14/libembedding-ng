@@ -238,6 +238,26 @@ def test_text_embedding_batched(bge_small):
     model.close()
 
 
+def test_embed_batched_yields_one_vector_per_text(bge_small):
+    """embed_batched computes in batches but yields one (dim,) vector per text.
+
+    Pins the documented contract (#176): batch_size only bounds how many texts
+    go to one embed() call; the generator never yields an (n, dim) array, and
+    the vectors are those embed() returns, in input order, including for a
+    short last batch.
+    """
+    model = bge_small()
+    texts = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta"]
+    out = list(model.embed_batched(texts, batch_size=3))
+    assert len(out) == len(texts)
+    for vec in out:
+        assert isinstance(vec, np.ndarray)
+        assert vec.shape == (model.dim,)
+    np.testing.assert_allclose(np.stack(out), model.embed(texts), atol=1e-5)
+    assert list(model.embed_batched([], batch_size=3)) == []
+    model.close()
+
+
 @pytest.mark.parametrize("separators", ["native", "mixed"])
 def test_text_embedding_gguf_local_path_is_not_downloaded(tmp_path, separators):
     """A GGUF path must take the local-file branch, never the download one.

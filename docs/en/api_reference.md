@@ -19,7 +19,7 @@ TextEmbedding(
     threads=0,
     batch_size=256,
     offline=False,
-    show_download_progress=True,
+    show_download_progress=None,
     cache_dir=None,
     max_length=0,
     dim=0,
@@ -43,7 +43,7 @@ TextEmbedding(
 | `threads` | `int` | `0` | Number of threads (`0` = auto) |
 | `batch_size` | `int` | `256` | Internal batch size for inference |
 | `offline` | `bool` | `False` | `True` = use cache only, never download |
-| `show_download_progress` | `bool` | `True` | Show download progress bar |
+| `show_download_progress` | `bool \| None` | `None` | Download progress bar. `True` / `False` force the choice. `None` shows it only when `sys.stderr` is a terminal and neither `LIBEMBEDDING_NO_PROGRESS` nor `HF_HUB_DISABLE_PROGRESS_BARS` is set to `1`, `true`, `yes` or `on` (case-insensitive), so a library, a service or CI stay quiet. Before 2.0.2 the default was `True`. Same default for `SparseTextEmbedding`, `ImageEmbedding`, `Reranker`, `MultiVectorEmbedding` and `TextEmbeddingPool` (only the pool's first worker shows the bar). |
 | `cache_dir` | `str \| None` | `None` | Model cache directory (`None` = `~/.cache/libembedding`) |
 | `max_length` | `int` | `0` | Max token length (`0` = model default) |
 | `dim` | `int` | `0` | Embedding dimension for local models without `config.json` |
@@ -62,7 +62,7 @@ TextEmbedding(
 |--------|------|-------------|
 | `embed(texts, batch_size=None)` | `np.ndarray` | Embed texts. Returns array of shape `(n, dim)` with `float32` dtype. L2-normalized. |
 | `embed_stream(texts, callback, batch_size=None)` | `None` | Embed as a stream — calls `callback(array, dim, userdata)` for each embedding |
-| `embed_batched(texts, batch_size=None)` | `Generator` | Embed in batches, yielding an array per batch |
+| `embed_batched(texts, batch_size=None)` | `Generator` | Computes in batches of `batch_size` texts (bounded memory) and yields **one `(dim,)` vector per text**, like `embed_iter`, never one `(n, dim)` array per batch |
 | `dim` | `int` (property) | Dimension of the returned vectors (`truncate_dim` when set) |
 | `native_dim` | `int` (property) | Dimension produced by the model, before truncation |
 | `truncate_dim` | `int \| None` (property) | Matryoshka truncation size, `None` when vectors are kept whole |
@@ -129,7 +129,7 @@ SparseTextEmbedding(
     threads=0,
     batch_size=None,
     offline=False,
-    show_download_progress=True,
+    show_download_progress=None,
     top_terms=0,
     min_weight=0.0,
     storage_format="dict",  # "dict" or "index_order"
@@ -190,7 +190,7 @@ ImageEmbedding(
     threads=0,
     batch_size=30,
     offline=False,
-    show_download_progress=True,
+    show_download_progress=None,
     dim=0,
     num_threads=None,  # deprecated
 )
@@ -242,11 +242,13 @@ MultiVectorEmbedding(
     model_dir, *, provider="cpu", threads=0, batch_size=0,
     query_maxlen=None, doc_maxlen=None, normalize=True,
     query_expansion=None, attend_to_expansion=None,
-    cache_dir=None, offline=False, show_download_progress=False,
+    cache_dir=None, offline=False, show_download_progress=None,
 )
 ```
 
-`cache_dir` / `offline` / `show_download_progress`: registry models only.
+`cache_dir` / `offline` / `show_download_progress`: registry models only
+(`show_download_progress=None`: same rule as `TextEmbedding`, bar shown on a terminal
+only; the default was `False` before 2.0.2).
 `MultiVectorEmbedding.list_supported_models()` lists the registry.
 `query_maxlen` / `doc_maxlen`: length overrides (model defaults: 32 / 300).
 `query_expansion`: pad queries with `[MASK]` (`None` = on).
@@ -319,7 +321,7 @@ Reranker(
     threads=0,
     batch_size=256,
     offline=False,
-    show_download_progress=True,
+    show_download_progress=None,
     backend="auto",
     quantization=None,
     cache_size=0,
@@ -396,7 +398,7 @@ class TextEmbeddingPool:
     batch_size: int = 256
     provider: str = "cpu"
     offline: bool = False
-    show_download_progress: bool = True
+    show_download_progress: bool | None = None  # None = terminal only
     cache_dir: str | None = None
     max_length: int = 0
     dim: int = 0
