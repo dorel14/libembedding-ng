@@ -20,7 +20,7 @@ TextEmbedding(
     threads=0,
     batch_size=256,
     offline=False,
-    show_download_progress=True,
+    show_download_progress=None,
     cache_dir=None,
     max_length=0,
     dim=0,
@@ -44,7 +44,7 @@ TextEmbedding(
 | `threads` | `int` | `0` | Nombre de threads (`0` = auto) |
 | `batch_size` | `int` | `256` | Taille de batch interne pour l'inférence |
 | `offline` | `bool` | `False` | `True` = utilise uniquement le cache, pas de téléchargement |
-| `show_download_progress` | `bool` | `True` | Affiche la barre de progression de téléchargement |
+| `show_download_progress` | `bool \| None` | `None` | Barre de progression du téléchargement. `True` / `False` forcent le choix. `None` l'affiche seulement si `sys.stderr` est un terminal et si ni `LIBEMBEDDING_NO_PROGRESS` ni `HF_HUB_DISABLE_PROGRESS_BARS` ne valent `1`, `true`, `yes` ou `on` (casse ignorée) : une bibliothèque, un service ou la CI restent silencieux. Avant la 2.0.2, le défaut était `True`. Même défaut pour `SparseTextEmbedding`, `ImageEmbedding`, `Reranker`, `MultiVectorEmbedding` et `TextEmbeddingPool` (seul le premier worker du pool affiche la barre). |
 | `cache_dir` | `str \| None` | `None` | Répertoire de cache des modèles (`None` = `~/.cache/libembedding`) |
 | `max_length` | `int` | `0` | Longueur max en tokens (`0` = défaut du modèle) |
 | `dim` | `int` | `0` | Dimension de l'embedding pour modèles locaux sans `config.json` |
@@ -130,7 +130,7 @@ SparseTextEmbedding(
     threads=0,
     batch_size=None,
     offline=False,
-    show_download_progress=True,
+    show_download_progress=None,
     top_terms=0,
     min_weight=0.0,
     storage_format="dict",  # "dict" ou "index_order"
@@ -191,7 +191,7 @@ ImageEmbedding(
     threads=0,
     batch_size=30,
     offline=False,
-    show_download_progress=True,
+    show_download_progress=None,
     dim=0,
     num_threads=None,  # déprécié
 )
@@ -242,7 +242,7 @@ Reranker(
     threads=0,
     batch_size=256,
     offline=False,
-    show_download_progress=True,
+    show_download_progress=None,
     backend="auto",
     quantization=None,
     cache_size=0,
@@ -324,11 +324,13 @@ MultiVectorEmbedding(
     model_dir, *, provider="cpu", threads=0, batch_size=0,
     query_maxlen=None, doc_maxlen=None, normalize=True,
     query_expansion=None, attend_to_expansion=None,
-    cache_dir=None, offline=False, show_download_progress=False,
+    cache_dir=None, offline=False, show_download_progress=None,
 )
 ```
 
-`cache_dir` / `offline` / `show_download_progress` : modèles du registre uniquement.
+`cache_dir` / `offline` / `show_download_progress` : modèles du registre uniquement
+(`show_download_progress=None` : même règle que `TextEmbedding`, barre affichée sur un
+terminal seulement ; le défaut était `False` avant la 2.0.2).
 `MultiVectorEmbedding.list_supported_models()` liste le registre.
 `query_maxlen` / `doc_maxlen` : surcharge des longueurs (défaut modèle : 32 / 300).
 `query_expansion` : padding des requêtes avec `[MASK]` (`None` = activé).
@@ -399,7 +401,7 @@ class TextEmbeddingPool:
     batch_size: int = 256
     provider: str = "cpu"
     offline: bool = False
-    show_download_progress: bool = True
+    show_download_progress: bool | None = None  # None = terminal seulement
     cache_dir: str | None = None
     max_length: int = 0
     dim: int = 0
