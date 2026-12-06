@@ -3,7 +3,7 @@
  * SPLADE and BGE-M3 sparse embedding postprocessing
  *
  * Auteur: David Orel
- * Version: 2.0.2
+ * Version: 2.0.3
  *
  * SPDX-License-Identifier: MIT
  */

@@ -1,7 +1,7 @@
 """High-level sparse text embedding API.
 
 Auteur: David Orel
-Version: 2.0.2
+Version: 2.0.3
 """
 
 from __future__ import annotations
