@@ -178,6 +178,17 @@ static void part_a2_walker() {
     ASSERT(onnx_file_uses_dynamic_quantization(trunc.string()),
            "truncated file falls back to the byte search");
 
+    /* A two-byte tag (field 20) cut by the end of its graph message: the
+     * graph holds 0xA0 only, 0x01 sits after it. */
+    const std::string straddle_graph = pb_node("MatMul") + std::string(1, '\xA0');
+    const std::string straddle = pb_int(1, 8) + pb_field(7, straddle_graph) + std::string(1, '\x01');
+    ASSERT(!onnx_bytes_use_dynamic_quantization(straddle.data(), straddle.size()),
+           "in memory: tag straddling its message end falls back, no marker");
+    {
+        lembed::detail::OnnxQuantWalker w(straddle.data(), straddle.size());
+        ASSERT(w.run() == OnnxGraphScan::unparsable, "walk: tag straddling its message end");
+    }
+
     fs::remove_all(dir, ec);
 }
 

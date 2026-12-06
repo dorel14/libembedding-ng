@@ -110,7 +110,7 @@ public:
         while (pos_ < size_) {
             uint64_t field = 0;
             int wire = 0;
-            if (!tag(field, wire)) return OnnxGraphScan::unparsable;
+            if (!tag(size_, field, wire)) return OnnxGraphScan::unparsable;
             if (wire != 2) {
                 if (!skip_scalar(wire, size_)) return OnnxGraphScan::unparsable;
                 continue;
@@ -129,6 +129,8 @@ public:
             if (!ok) return OnnxGraphScan::unparsable;
             if (found_) return OnnxGraphScan::found;
         }
+        /* Strict on purpose: trailing bytes mean this is not a plain ONNX
+         * file, and the byte search then decides (same answer, slower). */
         if (!saw_graph || pos_ != size_) return OnnxGraphScan::unparsable;
         return OnnxGraphScan::not_found;
     }
@@ -168,9 +170,10 @@ private:
         return false;
     }
 
-    bool tag(uint64_t& field, int& wire) {
+    /* limit is the end of the enclosing message: a tag may not straddle it. */
+    bool tag(uint64_t limit, uint64_t& field, int& wire) {
         uint64_t v = 0;
-        if (!varint(size_, v)) return false;
+        if (!varint(limit, v)) return false;
         field = v >> 3;
         wire = (int)(v & 7);
         return field != 0;
@@ -210,7 +213,7 @@ private:
         while (pos_ < end && !found_) {
             uint64_t field = 0;
             int wire = 0;
-            if (!tag(field, wire)) return false;
+            if (!tag(end, field, wire)) return false;
             if (wire != 2) {
                 if (!skip_scalar(wire, end)) return false;
                 continue;
@@ -250,8 +253,11 @@ private:
         });
     }
 
-    /* Prefix match, like the byte search: DynamicQuantizeLinear,
-     * DynamicQuantizeMatMul and DynamicQuantizeLSTM all count. */
+    /* Prefix match on the op type: DynamicQuantizeLinear,
+     * DynamicQuantizeMatMul and DynamicQuantizeLSTM all count. The byte
+     * search matches the marker anywhere, but every ONNX and ORT op that
+     * contains it starts with it, so both agree on real graphs (checked on
+     * the 41 cached models). */
     bool op_type(uint64_t end) {
         const size_t n = sizeof(kDynamicQuantMarker) - 1;
         if (end - pos_ >= n) {
