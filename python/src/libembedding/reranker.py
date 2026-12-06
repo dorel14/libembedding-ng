@@ -9,6 +9,7 @@ from __future__ import annotations
 import warnings
 
 from ._binding import ffi, lib
+from ._lifecycle import _NativeHandle
 from ._status import check_status
 from .backend import _BACKEND_ONNX, backend_to_enum
 from .exceptions import ModelNotFoundError
@@ -24,8 +25,11 @@ from .models import (
 from .types import ModelDesc, RerankerTuningResult, RerankResult, Stats
 
 
-class Reranker:
+class Reranker(_NativeHandle):
     """Score and sort documents by relevance to a query.
+
+    Release the model with :meth:`close` or a ``with`` block. Once closed,
+    methods that need the model raise ``LembedClosedError``.
 
     Args:
         model_name: Model name (e.g. "BAAI/bge-reranker-base") or local
@@ -128,7 +132,7 @@ class Reranker:
                     )
                 )
 
-        self._ctx = ctx_ptr[0]
+        self._own(ctx_ptr[0], lib.lembed_reranker_free)
         self._batch_size = batch_size
 
     @staticmethod
@@ -170,6 +174,7 @@ class Reranker:
         Returns:
             List of RerankResult sorted by score (descending).
         """
+        ctx = self._check_open()
         n = len(documents)
         if n == 0:
             return []
@@ -183,7 +188,7 @@ class Reranker:
 
         result = ffi.new("lembed_rerank_results_t *")
         check_status(
-            lib.lembed_reranker_rerank(self._ctx, c_query, c_docs, n, bs, result)
+            lib.lembed_reranker_rerank(ctx, c_query, c_docs, n, bs, result)
         )
 
         try:
@@ -196,7 +201,7 @@ class Reranker:
 
     def info(self) -> ModelDesc:
         """Return runtime model descriptor."""
-        desc_ptr = lib.lembed_reranker_desc_v2(self._ctx)
+        desc_ptr = lib.lembed_reranker_desc_v2(self._check_open())
         return _desc_from_c(
             desc_ptr.base,
             desc_ptr,
@@ -211,7 +216,7 @@ class Reranker:
         With ``backend="auto"`` a model without ONNX files may be served by
         its GGUF counterpart; this is where that switch shows.
         """
-        return _c_string(lib.lembed_reranker_backend_name(self._ctx))
+        return _c_string(lib.lembed_reranker_backend_name(self._check_open()))
 
     @property
     def provider(self) -> str:
@@ -221,21 +226,22 @@ class Reranker:
         ``UnsupportedError`` at construction. llama.cpp reports ``"cpu"``.
         """
         return _c_string(
-            lib.lembed_reranker_effective_provider(self._ctx)
+            lib.lembed_reranker_effective_provider(self._check_open())
         ).lower()
 
     @property
     def name(self) -> str:
         """Model name or local path."""
-        name_ptr = lib.lembed_reranker_model_name(self._ctx)
+        name_ptr = lib.lembed_reranker_model_name(self._check_open())
         return (
             ffi.string(name_ptr).decode("utf-8", errors="replace") if name_ptr else ""
         )
 
     def stats(self) -> Stats:
         """Return runtime usage statistics."""
+        ctx = self._check_open()
         s = ffi.new("lembed_stats_v2_t *")
-        lib.lembed_reranker_stats_v2(self._ctx, s)
+        lib.lembed_reranker_stats_v2(ctx, s)
         return Stats(
             texts_embedded=s.base.texts_embedded,
             batches_run=s.base.batches_run,
@@ -243,11 +249,6 @@ class Reranker:
             cache_hits=s.cache_hits,
             cache_misses=s.cache_misses,
         )
-
-    def close(self) -> None:
-        if self._ctx is not None:
-            lib.lembed_reranker_free(self._ctx)
-            self._ctx = None
 
     def __enter__(self):
         return self

@@ -11,6 +11,7 @@ import warnings
 import numpy as np
 
 from ._binding import ffi, lib
+from ._lifecycle import _NativeHandle
 from ._status import check_status
 from .exceptions import ModelNotFoundError
 from .models import (
@@ -24,8 +25,11 @@ from .models import (
 from .types import ImageTuningResult, ModelDesc, Stats
 
 
-class ImageEmbedding:
+class ImageEmbedding(_NativeHandle):
     """Generate dense vector embeddings from images.
+
+    Release the model with :meth:`close` or a ``with`` block. Once closed,
+    methods that need the model raise ``LembedClosedError``.
 
     Args:
         model_name: Model name (e.g. "openai/clip-vit-base-patch32") or local
@@ -93,7 +97,7 @@ class ImageEmbedding:
             else:
                 raise
 
-        self._ctx = ctx_ptr[0]
+        self._own(ctx_ptr[0], lib.lembed_image_embedding_free)
         self._dim = lib.lembed_image_embedding_dim(self._ctx)
         self._batch_size = batch_size
 
@@ -113,7 +117,7 @@ class ImageEmbedding:
 
     def info(self) -> ModelDesc:
         """Return runtime model descriptor."""
-        desc_ptr = lib.lembed_image_embedding_desc(self._ctx)
+        desc_ptr = lib.lembed_image_embedding_desc(self._check_open())
         return _desc_from_c(
             desc_ptr, backend=self.backend, effective_provider=self.provider
         )
@@ -121,7 +125,7 @@ class ImageEmbedding:
     @property
     def backend(self) -> str:
         """Runtime serving the model: always ``"onnxruntime"``."""
-        return _c_string(lib.lembed_image_embedding_backend_name(self._ctx))
+        return _c_string(lib.lembed_image_embedding_backend_name(self._check_open()))
 
     @property
     def provider(self) -> str:
@@ -131,13 +135,13 @@ class ImageEmbedding:
         ``UnsupportedError`` at construction.
         """
         return _c_string(
-            lib.lembed_image_embedding_effective_provider(self._ctx)
+            lib.lembed_image_embedding_effective_provider(self._check_open())
         ).lower()
 
     @property
     def name(self) -> str:
         """Model name or local path."""
-        name_ptr = lib.lembed_image_embedding_model_name(self._ctx)
+        name_ptr = lib.lembed_image_embedding_model_name(self._check_open())
         return (
             ffi.string(name_ptr).decode("utf-8", errors="replace") if name_ptr else ""
         )
@@ -150,6 +154,7 @@ class ImageEmbedding:
         Returns:
             numpy array of shape (len(paths), dim) with dtype float32.
         """
+        ctx = self._check_open()
         n = len(paths)
         if n == 0:
             return np.empty((0, self._dim), dtype=np.float32)
@@ -162,7 +167,7 @@ class ImageEmbedding:
 
         result = ffi.new("lembed_embeddings_t *")
         check_status(
-            lib.lembed_image_embedding_embed_files(self._ctx, c_paths, n, bs, result)
+            lib.lembed_image_embedding_embed_files(ctx, c_paths, n, bs, result)
         )
 
         try:
@@ -180,6 +185,7 @@ class ImageEmbedding:
         Returns:
             numpy array of shape (len(images), dim) with dtype float32.
         """
+        ctx = self._check_open()
         n = len(images)
         if n == 0:
             return np.empty((0, self._dim), dtype=np.float32)
@@ -198,7 +204,7 @@ class ImageEmbedding:
         result = ffi.new("lembed_embeddings_t *")
         check_status(
             lib.lembed_image_embedding_embed_bytes(
-                self._ctx, c_data, c_sizes, n, bs, result
+                ctx, c_data, c_sizes, n, bs, result
             )
         )
 
@@ -211,8 +217,9 @@ class ImageEmbedding:
 
     def stats(self) -> Stats:
         """Return runtime usage statistics."""
+        ctx = self._check_open()
         s = ffi.new("lembed_stats_v2_t *")
-        lib.lembed_image_embedding_stats_v2(self._ctx, s)
+        lib.lembed_image_embedding_stats_v2(ctx, s)
         return Stats(
             texts_embedded=s.base.texts_embedded,
             batches_run=s.base.batches_run,
@@ -220,12 +227,6 @@ class ImageEmbedding:
             cache_hits=s.cache_hits,
             cache_misses=s.cache_misses,
         )
-
-    def close(self) -> None:
-        """Release the underlying C resources."""
-        if self._ctx is not None:
-            lib.lembed_image_embedding_free(self._ctx)
-            self._ctx = None
 
     def __enter__(self):
         return self

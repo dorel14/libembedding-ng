@@ -63,6 +63,19 @@ class GgufError(LembedError):
     pass
 
 
+class LembedClosedError(LembedError, RuntimeError):
+    """The object was closed: its native handle is released.
+
+    Raised by any method that needs the model after ``close()`` (or after the
+    ``with`` block), instead of an opaque cffi error. Also a ``RuntimeError``,
+    so code that catches that keeps working.
+    """
+
+    def __init__(self, message: str = "object is closed", detail: str = ""):
+        # No native status behind this error: 0 is LEMBED_OK, so use -1.
+        super().__init__(-1, message, detail)
+
+
 class RouterBusyError(LembedError):
     """The router queue is full: the request was rejected without waiting.
 
