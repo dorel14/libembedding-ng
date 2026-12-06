@@ -18,7 +18,7 @@
  * amortised per text.
  *
  * Auteur: David Orel
- * Version: 2.0.1
+ * Version: 2.0.2
  *
  * SPDX-License-Identifier: MIT
  */

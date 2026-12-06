@@ -14,7 +14,7 @@
  * python/tests/model_reference.py mirrors this table for its PIL reference.
  *
  * Auteur: David Orel
- * Version: 2.0.1
+ * Version: 2.0.2
  *
  * SPDX-License-Identifier: MIT
  */
