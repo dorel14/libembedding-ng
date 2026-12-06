@@ -10,6 +10,7 @@ import warnings
 
 from ._binding import ffi, lib
 from ._lifecycle import _NativeHandle
+from ._progress import resolve_show_progress
 from ._status import check_status
 from .backend import _BACKEND_ONNX, backend_to_enum
 from .exceptions import ModelNotFoundError
@@ -40,7 +41,10 @@ class Reranker(_NativeHandle):
         threads: Number of threads (0 = auto).
         batch_size: Internal batch size (default 256).
         offline: If True, use cached models only (default False).
-        show_download_progress: Show download progress bar.
+        show_download_progress: Show download progress bar. None (default)
+            shows it only when stderr is a terminal and neither
+            ``LIBEMBEDDING_NO_PROGRESS`` nor ``HF_HUB_DISABLE_PROGRESS_BARS``
+            is set to a true value.
         backend: Backend to use ("auto", "onnx", or "llama"). "auto" tries
             ONNX Runtime and falls back to the GGUF equivalent only when the
             ONNX files are not found. This option exists on the reranker only.
@@ -61,7 +65,7 @@ class Reranker(_NativeHandle):
         threads: int = 0,
         batch_size: int = 256,
         offline: bool = False,
-        show_download_progress: bool = True,
+        show_download_progress: bool | None = None,
         backend: str = "auto",
         num_threads: int | None = None,
         quantization: str | None = None,
@@ -94,7 +98,7 @@ class Reranker(_NativeHandle):
         opts.num_threads = threads
         opts.batch_size = batch_size
         opts.offline = int(offline)
-        opts.show_download_progress = int(show_download_progress)
+        opts.show_download_progress = int(resolve_show_progress(show_download_progress))
         opts.backend = backend_to_enum(backend)
         opts.cache_size = cache_size
 

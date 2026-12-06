@@ -134,7 +134,8 @@ TextEmbedding(
     threads=0,  # 0 = auto
     batch_size=256,  # internal batch size for embedding
     offline=False,  # True = use cache only, never download
-    show_download_progress=True,
+    show_download_progress=None,  # None = only on a terminal, unless LIBEMBEDDING_NO_PROGRESS
+    # or HF_HUB_DISABLE_PROGRESS_BARS is 1/true/yes/on; True/False force the choice
     dim=0,  # embedding dim for local models without config.json
     pooling="mean",  # "cls" or "mean" for local models
     num_threads=0,  # deprecated, use threads

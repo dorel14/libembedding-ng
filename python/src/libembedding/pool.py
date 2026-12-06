@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import numpy as np
 
+from ._progress import resolve_show_progress
 from .autotune import _do_autotune
 from .exceptions import LembedClosedError
 from .text_embedding import TextEmbedding
@@ -28,6 +29,8 @@ class TextEmbeddingPool:
         batch_size: Internal batch size per worker.
         provider: Same as TextEmbedding.
         offline: Same as TextEmbedding.
+        show_download_progress: Same as TextEmbedding; only the first worker
+            shows the bar.
         autotune: If True, auto-tune workers/threads/batch.
         autotune_texts: Optional list of texts for autotune benchmark.
         cache_size: Size of LRU embedding cache per worker (0 = disabled).
@@ -44,7 +47,7 @@ class TextEmbeddingPool:
         batch_size: int = 256,
         provider: str = "cpu",
         offline: bool = False,
-        show_download_progress: bool = True,
+        show_download_progress: bool | None = None,
         cache_dir: str | None = None,
         max_length: int = 0,
         dim: int = 0,
@@ -78,6 +81,9 @@ class TextEmbeddingPool:
         self._dim = 0
         self._closed = False
 
+        # Resolve None once: `None and i == 0` would stay None for every
+        # worker, and each would then show its own bar on a terminal.
+        show_progress = resolve_show_progress(show_download_progress)
         self._workers: list[TextEmbedding] = []
         for i in range(n_workers):
             worker = TextEmbedding(
@@ -86,7 +92,7 @@ class TextEmbeddingPool:
                 threads=threads_per_worker,
                 batch_size=batch_size,
                 offline=offline,
-                show_download_progress=(show_download_progress and i == 0),
+                show_download_progress=(show_progress and i == 0),
                 cache_dir=cache_dir,
                 max_length=max_length,
                 dim=dim,

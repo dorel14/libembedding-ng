@@ -167,6 +167,8 @@ model = TextEmbedding(
 | `LIBEMBEDDING_DOWNLOAD_STALL_TIMEOUT` | Secondes sans aucun octet reçu avant d'abandonner un téléchargement et de le relancer (30 par défaut ; 3 tentatives au plus) |
 | `ORT_DISABLE_TELEMETRY` | Télémétrie d'ONNX Runtime : libembedding la met à `1` si elle est absente (aucune donnée envoyée à Microsoft) ; `0` conserve la télémétrie d'ORT |
 | `LIBEMBEDDING_VERBOSE` | `1` affiche les diagnostics sur stderr (progression de l'autotune, sélection automatique du modèle, simulation du nettoyage du cache) ; silencieux par défaut |
+| `LIBEMBEDDING_NO_PROGRESS` | Python uniquement. `1`, `true`, `yes` ou `on` masque la barre de progression du téléchargement quand `show_download_progress` garde son défaut (`None`, barre affichée seulement si stderr est un terminal) |
+| `HF_HUB_DISABLE_PROGRESS_BARS` | Python uniquement. Même effet que `LIBEMBEDDING_NO_PROGRESS`, respecté par cohérence avec les outils HuggingFace |
 | `LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES` | `1` charge les modèles du registre dont la licence n'est pas compatible MIT (`jina-reranker-v2-base-multilingual`, CC-BY-NC-4.0 ; `embeddinggemma-300m`, Gemma), refusés par défaut |
 
 ```bash
@@ -414,7 +416,7 @@ Pour des performances optimales :
 2. **Ajustez `batch_size`** — augmentez jusqu'à saturation mémoire
 3. **Essayez CoreML sur Apple** — `provider="coreml"` (mesurez : le gain dépend du modèle)
 4. **Activez la quantification** — choisissez les modèles `_Q` pour diviser la taille sur disque par 2 à 4 (l'effet sur le débit dépend du modèle : mesurez-le, voir [Performance](performance_tuning.html#quantification--fp32-vs-int8))
-5. **Désactivez la progression** — `show_download_progress=False` pour les scripts
+5. **Progression du téléchargement** — par défaut (`show_download_progress=None`), la barre ne s'affiche que si stderr est un terminal ; `LIBEMBEDDING_NO_PROGRESS=1` ou `HF_HUB_DISABLE_PROGRESS_BARS=1` la coupent aussi en interactif, `show_download_progress=False` la coupe toujours
 
 ## Scheduler de batching dynamique (llama.cpp)
 

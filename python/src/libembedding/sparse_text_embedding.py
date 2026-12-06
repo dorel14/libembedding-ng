@@ -12,6 +12,7 @@ import numpy as np
 
 from ._binding import ffi, lib
 from ._lifecycle import _NativeHandle
+from ._progress import resolve_show_progress
 from ._status import check_status
 from .exceptions import ModelNotFoundError
 from .models import (
@@ -49,7 +50,7 @@ def _build_options(
     threads: int,
     batch_size: int | None,
     offline: bool,
-    show_download_progress: bool,
+    show_download_progress: bool | None,
     top_terms: int,
     min_weight: float,
     storage_format: str,
@@ -70,7 +71,7 @@ def _build_options(
     opts.num_threads = threads
     opts.batch_size = 0 if batch_size is None else batch_size
     opts.offline = int(offline)
-    opts.show_download_progress = int(show_download_progress)
+    opts.show_download_progress = int(resolve_show_progress(show_download_progress))
     opts.top_k = top_terms
     opts.min_weight = min_weight
     opts.storage_format = _storage_format(storage_format)
@@ -110,7 +111,10 @@ class SparseTextEmbedding(_NativeHandle):
         batch_size: Internal batch size (default is backend-specific: 256 for
             ONNX and 16 for GGUF).
         offline: If True, use cached models only (default False).
-        show_download_progress: Show download progress bar.
+        show_download_progress: Show download progress bar. None (default)
+            shows it only when stderr is a terminal and neither
+            ``LIBEMBEDDING_NO_PROGRESS`` nor ``HF_HUB_DISABLE_PROGRESS_BARS``
+            is set to a true value.
         top_terms: Max number of terms to keep per document (0 = all).
         min_weight: Minimum weight threshold for pruning (0.0 = no pruning).
         storage_format: Output format - "dict" (default, sorted by weight desc),
@@ -131,7 +135,7 @@ class SparseTextEmbedding(_NativeHandle):
         threads: int = 0,
         batch_size: int | None = None,
         offline: bool = False,
-        show_download_progress: bool = True,
+        show_download_progress: bool | None = None,
         top_terms: int = 0,
         min_weight: float = 0.0,
         storage_format: str = "dict",
@@ -243,7 +247,7 @@ class SparseTextEmbedding(_NativeHandle):
             threads=threads,
             batch_size=batch_size,
             offline=kwargs.pop("offline", False),
-            show_download_progress=kwargs.pop("show_download_progress", True),
+            show_download_progress=kwargs.pop("show_download_progress", None),
             top_terms=top_terms,
             min_weight=min_weight,
             storage_format=storage_format,
@@ -306,7 +310,7 @@ class SparseTextEmbedding(_NativeHandle):
             threads=threads,
             batch_size=batch_size,
             offline=kwargs.pop("offline", False),
-            show_download_progress=kwargs.pop("show_download_progress", True),
+            show_download_progress=kwargs.pop("show_download_progress", None),
             top_terms=top_terms,
             min_weight=min_weight,
             storage_format=storage_format,

@@ -18,6 +18,7 @@ import numpy as np
 
 from ._binding import ffi, lib
 from ._lifecycle import _NativeHandle
+from ._progress import resolve_show_progress
 from ._status import check_status
 from .exceptions import LembedClosedError
 from .models import _PROVIDER_MAP, _c_string, _desc_from_c, list_multivector_models
@@ -58,7 +59,10 @@ class MultiVectorEmbedding(_NativeHandle):
             cache on first use. An existing directory always wins.
         cache_dir: Model cache directory (registry models only).
         offline: Use the cache only, never download (registry models only).
-        show_download_progress: Print a progress bar while downloading.
+        show_download_progress: Print a progress bar while downloading. None
+            (default) prints it only when stderr is a terminal and neither
+            ``LIBEMBEDDING_NO_PROGRESS`` nor ``HF_HUB_DISABLE_PROGRESS_BARS``
+            is set to a true value.
         provider: Execution provider (``"cpu"``).
         threads: Number of threads (0 = auto).
         batch_size: Internal batch size (0 = 32).
@@ -85,7 +89,7 @@ class MultiVectorEmbedding(_NativeHandle):
         attend_to_expansion: bool | None = None,
         cache_dir: str | None = None,
         offline: bool = False,
-        show_download_progress: bool = False,
+        show_download_progress: bool | None = None,
     ):
         if not isinstance(model_dir, (str, bytes)) and not hasattr(model_dir, "__fspath__"):
             raise TypeError("model_dir must be a path string")
@@ -119,7 +123,7 @@ class MultiVectorEmbedding(_NativeHandle):
         )
         opts.cache_dir = cache_buf
         opts.offline = int(bool(offline))
-        opts.show_download_progress = int(bool(show_download_progress))
+        opts.show_download_progress = int(resolve_show_progress(show_download_progress))
 
         mv_ptr = ffi.new("lembed_multivector_t **")
         check_status(lib.lembed_multivector_create(ffi.addressof(opts), mv_ptr))

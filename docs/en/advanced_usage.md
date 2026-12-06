@@ -165,6 +165,8 @@ model = TextEmbedding(
 | `LIBEMBEDDING_DOWNLOAD_STALL_TIMEOUT` | Seconds without any byte received before a download is aborted and retried (default 30; up to 3 attempts) |
 | `ORT_DISABLE_TELEMETRY` | ONNX Runtime telemetry: libembedding sets it to `1` when unset (nothing sent to Microsoft); `0` keeps ORT's telemetry |
 | `LIBEMBEDDING_VERBOSE` | `1` prints diagnostics on stderr (autotune progress, auto model selection, cache cleanup dry runs); silent by default |
+| `LIBEMBEDDING_NO_PROGRESS` | Python only. `1`, `true`, `yes` or `on` hides the download progress bar when `show_download_progress` is left to its default (`None`, bar shown only when stderr is a terminal) |
+| `HF_HUB_DISABLE_PROGRESS_BARS` | Python only. Same effect as `LIBEMBEDDING_NO_PROGRESS`, honoured for consistency with the HuggingFace tools |
 | `LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES` | `1` loads the registry models whose licence is not MIT-compatible (`jina-reranker-v2-base-multilingual`, CC-BY-NC-4.0; `embeddinggemma-300m`, Gemma), refused by default |
 
 ```bash
@@ -408,7 +410,7 @@ For optimal performance:
 2. **Tune `batch_size`** — increase until memory saturation
 3. **Try CoreML on Apple** — `provider="coreml"` (benchmark it: the gain depends on the model)
 4. **Enable quantization** — choose `_Q` models to cut on-disk size by 2-4x (throughput effect is model-dependent: benchmark it, see [Performance](performance_tuning.html#quantization-fp32-vs-int8))
-5. **Disable progress** — `show_download_progress=False` for scripts
+5. **Download progress** — by default (`show_download_progress=None`) the bar only shows when stderr is a terminal; `LIBEMBEDDING_NO_PROGRESS=1` or `HF_HUB_DISABLE_PROGRESS_BARS=1` also silence it in interactive use, `show_download_progress=False` always does
 
 ## Dynamic batching scheduler (llama.cpp)
 
