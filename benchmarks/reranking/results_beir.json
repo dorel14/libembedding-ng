@@ -3,9 +3,9 @@
     "cpu_features": "AVX,FMA,AVX2,AVX512F",
     "cpu_model": "Intel(R) Core(TM) i7-1065G7 CPU @ 1.30GHz",
     "ggml_cpu_features": "SSE3 SSSE3 AVX AVX2 F16C FMA BMI2 AVX512 AVX512_VNNI LLAMAFILE OPENMP REPACK",
-    "git_commit": "6d4c42cd",
+    "git_commit": "d9cd051e",
     "git_dirty": true,
-    "libembedding_dll_version": "1.18.0",
+    "libembedding_dll_version": "2.0.3",
     "libembedding_version": "1.11.2",
     "llama_cpp_build": "llama.cpp enabled",
     "logical_cores": 8,
@@ -15,7 +15,7 @@
     "physical_cores": 4,
     "python": "3.12.10",
     "ram_mb": 16124,
-    "timestamp": "2026-12-05T12:38:18Z"
+    "timestamp": "2026-12-06T19:57:24Z"
   },
   "results": {
     "quality": {
@@ -78,7 +78,8 @@
             "ndcg@10": 0.35866170458341257,
             "precision": "INT8 dynamic",
             "recall@10": 0.16868879479843557,
-            "spearman_vs_onnx": 0.98533618485602
+            "ref_key": "onnx-jina-v1",
+            "spearman_vs_ref": 0.98533618485602
           },
           {
             "cap": 20,
@@ -95,7 +96,8 @@
             "ndcg@10": 0.33360585794997255,
             "precision": "Q4_K_M",
             "recall@10": 0.15856780124032624,
-            "spearman_vs_onnx": 0.9512842291973865
+            "ref_key": "onnx-bge-base",
+            "spearman_vs_ref": 0.9512842291973865
           },
           {
             "cap": 10,
@@ -187,7 +189,8 @@
             "ndcg@10": 0.7320370918275058,
             "precision": "INT8 dynamic",
             "recall@10": 0.8373333333333333,
-            "spearman_vs_onnx": 0.9908270676691731
+            "ref_key": "onnx-jina-v1",
+            "spearman_vs_ref": 0.9908270676691731
           },
           {
             "cap": 20,
@@ -204,7 +207,8 @@
             "ndcg@10": 0.7069995917183144,
             "precision": "Q4_K_M",
             "recall@10": 0.835388888888889,
-            "spearman_vs_onnx": 0.9724060150375938,
+            "ref_key": "onnx-bge-base",
+            "spearman_vs_ref": 0.9724060150375938,
             "spearman_vs_torch": 0.9724060150375938
           },
           {
@@ -232,6 +236,66 @@
             "label": "Qwen/Qwen3-Reranker-0.6B",
             "model": "~\\.cache\\libembedding\\models--sinjab-Qwen3-Reranker-0.6B-Q4_K_M-GGUF\\Qwen3-Reranker-0.6B-Q4_K_M.gguf",
             "precision": "Q4_K_M"
+          },
+          {
+            "cap": 10,
+            "format": "ONNX",
+            "info": {
+              "backend": "onnxruntime",
+              "max_length": 8194,
+              "pairs_scored": 3000,
+              "quantization": "none",
+              "runs": 3000
+            },
+            "key": "oc-int8",
+            "label": "BAAI/bge-reranker-v2-m3 (non-registry, export licence not stated)",
+            "model": "C:/Users/david/.cache/libembedding/t28-extra/oc-int8",
+            "mrr@10": 0.7130992063492063,
+            "ndcg@10": 0.7378147197121273,
+            "precision": "INT8 (onnx-community)",
+            "recall@10": 0.8362222222222222,
+            "ref_key": "gguf-bge-v2-m3",
+            "spearman_vs_ref": 0.9198383838383838
+          },
+          {
+            "cap": 10,
+            "format": "ONNX",
+            "info": {
+              "backend": "onnxruntime",
+              "max_length": 8194,
+              "pairs_scored": 3000,
+              "quantization": "none",
+              "runs": 2919
+            },
+            "key": "oc-fp16",
+            "label": "BAAI/bge-reranker-v2-m3 (non-registry, export licence not stated)",
+            "model": "C:/Users/david/.cache/libembedding/t28-extra/oc-fp16",
+            "mrr@10": 0.713734126984127,
+            "ndcg@10": 0.7376506477609055,
+            "precision": "FP16 (onnx-community)",
+            "recall@10": 0.8362222222222222,
+            "ref_key": "gguf-bge-v2-m3",
+            "spearman_vs_ref": 0.925212121212121
+          },
+          {
+            "cap": 10,
+            "format": "GGUF",
+            "info": {
+              "backend": "llama.cpp",
+              "max_length": 512,
+              "pairs_scored": 2850,
+              "quantization": "none",
+              "runs": 285
+            },
+            "key": "gpustack-q8",
+            "label": "BAAI/bge-reranker-v2-m3 (non-registry, Apache-2.0)",
+            "model": "C:/Users/david/.cache/libembedding/t28-extra/gpustack/bge-reranker-v2-m3-Q8_0.gguf",
+            "mrr@10": 0.7135899470899472,
+            "ndcg@10": 0.7386271119178637,
+            "precision": "Q8_0 (gpustack)",
+            "recall@10": 0.8362222222222222,
+            "ref_key": "gguf-bge-v2-m3",
+            "spearman_vs_ref": 0.9536969696969697
           }
         ],
         "torch_failed": [
@@ -259,14 +323,59 @@
           "format": "GGUF",
           "key": "gguf-bge-v2-m3",
           "label": "BAAI/bge-reranker-v2-m3",
-          "median_pairs_per_s": 0.9042267395121365,
+          "median_pairs_per_s": 0.924136186190282,
           "pairs": 64,
-          "peak_rss_mb": 539.3671875,
+          "peak_rss_mb": 539.609375,
           "precision": "Q4_K_M",
           "runs_pairs_per_s": [
-            0.8153625692538321,
-            0.9042267395121365,
-            0.912465219730952
+            0.9307194759377174,
+            0.924136186190282,
+            0.9240994377692701
+          ]
+        },
+        {
+          "backend": "llama.cpp",
+          "format": "GGUF",
+          "key": "gpustack-q8",
+          "label": "BAAI/bge-reranker-v2-m3 (non-registry, Apache-2.0)",
+          "median_pairs_per_s": 0.5235826574308068,
+          "pairs": 64,
+          "peak_rss_mb": 538.4765625,
+          "precision": "Q8_0 (gpustack)",
+          "runs_pairs_per_s": [
+            0.5256333885203525,
+            0.5235826574308068,
+            0.5155635056590987
+          ]
+        },
+        {
+          "backend": "onnxruntime",
+          "format": "ONNX",
+          "key": "oc-int8",
+          "label": "BAAI/bge-reranker-v2-m3 (non-registry, export licence not stated)",
+          "median_pairs_per_s": 1.7420498404890086,
+          "pairs": 64,
+          "peak_rss_mb": 1428.46875,
+          "precision": "INT8 (onnx-community)",
+          "runs_pairs_per_s": [
+            1.7410496960600936,
+            1.7420498404890086,
+            1.7524676133716148
+          ]
+        },
+        {
+          "backend": "onnxruntime",
+          "format": "ONNX",
+          "key": "oc-fp16",
+          "label": "BAAI/bge-reranker-v2-m3 (non-registry, export licence not stated)",
+          "median_pairs_per_s": 0.649308237453956,
+          "pairs": 64,
+          "peak_rss_mb": 3465.8984375,
+          "precision": "FP16 (onnx-community)",
+          "runs_pairs_per_s": [
+            0.6462672712179306,
+            0.660620953411506,
+            0.649308237453956
           ]
         }
       ]

@@ -22,7 +22,8 @@ Protocol, identical for every reranker:
    checkpoint on the Hugging Face hub. The report gives the reference
    nDCG@10 and, per libembedding row of the same model, the mean Spearman
    correlation of the scores within each query. Rows of a GGUF or quantized
-   file also get the mean Spearman against the ONNX FP32 row of the same model.
+   file also get the mean Spearman against the ONNX FP32 row of the same model
+   (or, without one, against the model's first registry row).
 
 Metrics follow BEIR (pytrec_eval): nDCG@10 with linear gains (NFCorpus has
 graded judgements, SciFact binary), MRR@10, Recall@k over the judged relevant
@@ -100,6 +101,7 @@ class Spec:
     model: str  # registry name or local path
     backend: str  # Reranker(backend=...)
     torch_ref: str = ""  # Hugging Face id of the PyTorch reference, if any
+    base: str = ""  # model name of a non-registry (--extra) row; "" = registry row
 
 
 def _gguf(repo_dir: str, file: str) -> str:
@@ -265,6 +267,11 @@ def score_libembedding(spec: Spec, ds: Dataset, cands: dict[str, list[str]],
                     rate = pairs / max(time.perf_counter() - t0, 1e-9)
                     print(f"    {spec.key}: {n}/{len(todo)} queries (~{rate:.1f} pairs/s)",
                           flush=True)
+            # As many runs as pairs means one pair per run (dynamic int8 graph, T46).
+            st = rr.stats()
+            state["info"]["pairs_scored"] = int(st.texts_embedded)
+            state["info"]["runs"] = int(st.batches_run)
+            write_json(cache, state)
     return {q: state["scores"][q] for q in ds.query_ids}, state["info"]
 
 
@@ -438,12 +445,15 @@ def results_md(results: dict) -> str:
             "",
             (
                 f"First stage: `{ds['first_stage_model']}` FP32, top {depth} by cosine. "
-                f"Ceiling of a reranker given N candidates: {ceilings}."
+                f"Ceiling of a reranker given N candidates: {ceilings}. "
+                "Spearman columns: mean per-query rank correlation of the scores; the "
+                "reference file is the ONNX FP32 row of the same model, or its first "
+                "registry row when there is no ONNX FP32 one."
             ),
             "",
             (
                 "| Reranker | Format | Precision | Candidates | nDCG@10 | MRR@10 | Recall@10 "
-                "| Spearman vs PyTorch | Spearman vs ONNX FP32 |"
+                "| Spearman vs PyTorch | Spearman vs reference file |"
             ),
             "|---|---|---|---:|---:|---:|---:|---:|---:|",
         ]
@@ -462,7 +472,7 @@ def results_md(results: dict) -> str:
             lines.append(
                 f"| {row['label']} | {row['format']} | {row['precision']} | {row['cap']} "
                 f"| {fmt(row['ndcg@10'])} | {fmt(row['mrr@10'])} | {fmt(row['recall@10'])} "
-                f"| {fmt(row.get('spearman_vs_torch'))} | {fmt(row.get('spearman_vs_onnx'))} |"
+                f"| {fmt(row.get('spearman_vs_torch'))} | {fmt(row.get('spearman_vs_ref'))} |"
             )
         for row in ds.get("torch_rows", []):
             lines.append(
@@ -497,9 +507,10 @@ def main() -> int:
     ap.add_argument("--depth", type=int, default=100, help="first-stage candidates per query")
     ap.add_argument("--rerankers", nargs="+", default=[s.key for s in SPECS],
                     choices=[s.key for s in SPECS])
-    ap.add_argument("--extra", nargs="*", default=[], metavar="KEY=LABEL|FORMAT|PRECISION|PATH",
+    ap.add_argument("--extra", nargs="*", default=[],
+                    metavar="KEY=MODEL|FORMAT|PRECISION|PATH[|NOTE]",
                     help="extra reranker from a local ONNX folder or GGUF file "
-                         "(non-registry candidate), e.g. "
+                         "(non-registry candidate, NOTE defaults to 'non-registry'), e.g. "
                          "'m3-q8=BAAI/bge-reranker-v2-m3|GGUF|Q8_0|C:/m/model.gguf'")
     ap.add_argument("--cap", nargs="*", default=[], metavar="KEY=N",
                     help="rerank only the top N candidates for this reranker")
@@ -513,6 +524,8 @@ def main() -> int:
     ap.add_argument("--out", type=Path,
                     default=Path(__file__).resolve().parent / "results_beir",
                     help="output path without extension (writes .json and .md)")
+    ap.add_argument("--extra-datasets", nargs="*", default=[],
+                    help="datasets that get the --extra rows (default: all)")
     ap.add_argument("--speed", nargs="*", default=[], metavar="KEY",
                     help="also time these rerankers on 64 fixed pairs of the first "
                          "dataset (quiet machine only; one subprocess each)")
@@ -525,12 +538,14 @@ def main() -> int:
     for item in args.extra:
         key, _, rest = item.partition("=")
         parts = rest.split("|")
-        if not key or key in SPEC_BY_KEY or len(parts) != 4:
+        if not key or key in SPEC_BY_KEY or len(parts) not in (4, 5):
             ap.error(f"bad --extra {item!r}")
-        label, fmt_, precision, path = parts
+        name, fmt_, precision, path = parts[:4]
+        note = parts[4] if len(parts) == 5 else "non-registry"
         # "auto": a local folder goes through create_from_path; "llama" for a .gguf.
         backend = "llama" if path.lower().endswith(".gguf") else "auto"
-        SPEC_BY_KEY[key] = Spec(key, f"{label} (non-registry)", fmt_, precision, path, backend)
+        SPEC_BY_KEY[key] = Spec(key, f"{name} ({note})", fmt_, precision, path, backend,
+                                base=name)
         args.rerankers.append(key)
 
     caps = {}
@@ -588,9 +603,12 @@ def main() -> int:
                 entry["torch_rows"].append(row)
                 print(f"  torch {ref}: ndcg@10={row['ndcg@10']:.4f}", flush=True)
         scores_by_key: dict[str, dict[str, list[float]]] = {}
-        onnx_ref: dict[str, str] = {}  # model label -> key of its ONNX FP32 row
+        onnx_ref: dict[str, str] = {}  # model name -> key of its ONNX FP32 row
+        registry_ref: dict[str, str] = {}  # model name -> key of its first registry row
         for key in args.rerankers:
             spec = SPEC_BY_KEY[key]
+            if spec.base and args.extra_datasets and name not in args.extra_datasets:
+                continue  # non-registry rows only on the datasets asked for
             cap = min(caps.get(key, args.depth), args.depth)
             # Local paths are reported relative to the home folder.
             shown = spec.model.replace(str(Path.home()), "~")
@@ -608,13 +626,18 @@ def main() -> int:
             row.update(metrics(rerank_order(cands, sc), ds.qrels))
             if spec.torch_ref in torch_scores:
                 row["spearman_vs_torch"] = mean_spearman(sc, torch_scores[spec.torch_ref])
-            # Same model's ONNX FP32 row, if it ran earlier: does this file keep its ranking?
-            ref_key = onnx_ref.get(spec.label.replace(" (non-registry)", ""))
+            # Does this file keep the ranking of the same model's reference row
+            # (ONNX FP32, else the registry entry), if that row ran earlier?
+            base = spec.base or spec.label
+            ref_key = onnx_ref.get(base) or registry_ref.get(base)
             if ref_key and ref_key != key:
-                row["spearman_vs_onnx"] = mean_spearman(sc, scores_by_key[ref_key])
+                row["spearman_vs_ref"] = mean_spearman(sc, scores_by_key[ref_key])
+                row["ref_key"] = ref_key
             scores_by_key[key] = sc
             if spec.fmt == "ONNX" and spec.precision == "FP32":
-                onnx_ref.setdefault(spec.label, key)
+                onnx_ref.setdefault(base, key)
+            if not spec.base:  # registry row
+                registry_ref.setdefault(base, key)
             entry["rows"].append(row)
             print(f"  {key}: ndcg@10={row['ndcg@10']:.4f} mrr@10={row['mrr@10']:.4f} "
                   f"recall@10={row['recall@10']:.4f} "

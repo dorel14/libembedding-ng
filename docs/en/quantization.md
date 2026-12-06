@@ -139,6 +139,22 @@ What the table says:
 - **jina v1 INT8 dynamic keeps the ranking.** Spearman 0.991 and 0.985 against FP32, nDCG@10 within 0.001.
 - **Qwen3-Reranker-0.6B is refused** (`LEMBED_ERROR_UNSUPPORTED`): it is a decoder-only model and the llama.cpp reranker path only serves encoders.
 
+#### Other bge-reranker-v2-m3 files
+
+Three exports outside the registry, compared with the registry Q4_K_M file on SciFact (top 10). Speed: 64 fixed pairs, batch 32, one subprocess per file, median of 3 runs on a quiet machine.
+
+| File | Format | nDCG@10 | MRR@10 | Spearman vs Q4_K_M | Pairs/s | Peak RSS (MB) |
+|---|---|---:|---:|---:|---:|---:|
+| registry (smarttasks), Q4_K_M | GGUF | 0.7341 | 0.7079 | — | 0.92 | 540 |
+| gpustack, Q8_0 (Apache-2.0) | GGUF | 0.7386 | 0.7136 | 0.954 | 0.52 | 538 |
+| onnx-community, INT8 dynamic | ONNX | 0.7378 | 0.7131 | 0.920 | 1.74 | 1428 |
+| onnx-community, FP16 | ONNX | 0.7377 | 0.7137 | 0.925 | 0.65 | 3466 |
+
+- The three files gain about 0.004 nDCG@10 over Q4_K_M. That is below the noise of a single run over 300 queries.
+- Q8_0 is 1.8× slower than Q4_K_M for no measurable gain.
+- The onnx-community INT8 file is 1.9× faster but takes 2.6× the memory, and its repository states no licence. FP16 is slower than Q4_K_M and takes 6.4× the memory.
+- The registry keeps the Q4_K_M file.
+
 Measured on an i7-1065G7 (ONNX Runtime 1.31.0, llama.cpp v1.0.0), single run: a difference around 0.005 over about 300 queries is not significant.
 
 Reproduce (the datasets are BEIR folders, see the script header):
