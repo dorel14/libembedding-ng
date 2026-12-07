@@ -40,7 +40,12 @@ static void check_ids(const char* name, const std::vector<int>& got, const std::
  * ids: 0 a, 1 b, 2 c, 3 a</w>, 4 b</w>, 5 c</w>, 6 ab</w>, 7 U+00C3, 8 U+00A9</w>,
  *      9 U+00C3U+00A9</w>, 10 1</w>, 11 2</w>, 12 ', 13 s</w>, 14 's</w>,
  *      15 <|endoftext|> (unk and sep), 16 <|startoftext|> (cls). */
-static std::string make_json() {
+/* pair_merges: the same merges serialised as ["a", "b"] pairs, the format of
+ * tokenizers >= 0.20 (ModernBERT), instead of "a b" strings. */
+static std::string make_json(bool pair_merges = false) {
+    const std::string merges = pair_merges
+        ? "\"merges\":[[\"a\",\"b</w>\"],[\"\xC3\x83\",\"\xC2\xA9</w>\"],[\"'\",\"s</w>\"]]}}"
+        : "\"merges\":[\"a b</w>\",\"\xC3\x83 \xC2\xA9</w>\",\"' s</w>\"]}}";
     return std::string(
         "{\"normalizer\":{\"type\":\"Sequence\",\"normalizers\":[{\"type\":\"NFC\"},"
         "{\"type\":\"Replace\",\"pattern\":{\"Regex\":\"\\\\s+\"},\"content\":\" \"},{\"type\":\"Lowercase\"}]},"
@@ -56,13 +61,14 @@ static std::string make_json() {
         "\"end_of_word_suffix\":\"</w>\",\"fuse_unk\":false,"
         "\"vocab\":{\"a\":0,\"b\":1,\"c\":2,\"a</w>\":3,\"b</w>\":4,\"c</w>\":5,\"ab</w>\":6,"
         "\"\xC3\x83\":7,\"\xC2\xA9</w>\":8,\"\xC3\x83\xC2\xA9</w>\":9,\"1</w>\":10,\"2</w>\":11,"
-        "\"'\":12,\"s</w>\":13,\"'s</w>\":14,\"<|endoftext|>\":15,\"<|startoftext|>\":16},"
-        "\"merges\":[\"a b</w>\",\"\xC3\x83 \xC2\xA9</w>\",\"' s</w>\"]}}");
+        "\"'\":12,\"s</w>\":13,\"'s</w>\":14,\"<|endoftext|>\":15,\"<|startoftext|>\":16},") +
+        merges;
 }
 
-static std::vector<int> enc(const std::string& text, int max_length = 1 << 20) {
+static std::vector<int> enc(const std::string& text, int max_length = 1 << 20,
+                            bool pair_merges = false) {
     lembed::detail::TokenizerWrapper tok;
-    tok.load_from_blob(make_json(), max_length);
+    tok.load_from_blob(make_json(pair_merges), max_length);
     return tok.encode(text);
 }
 
@@ -89,6 +95,13 @@ int main() {
     /* Truncation keeps the closing special token. */
     check_ids("truncation keeps last token", enc("a b c", 3), {16, 3, 15});
     check_ids("no truncation", enc("a b c", 5), {16, 3, 4, 5, 15});
+
+    /* Merges serialised as pairs give the same ids (ModernBERT tokenized byte
+     * by byte before the pair form was read). */
+    const int big = 1 << 20;
+    check_ids("pair merges: merge with suffix", enc("ab", big, true), {16, 6, 15});
+    check_ids("pair merges: non-ascii bytes", enc("\xC3\xA9", big, true), {16, 9, 15});
+    check_ids("pair merges: contraction", enc("a's", big, true), {16, 3, 14, 15});
 
     printf("%s: %d passed, %d failed\n", g_fail == 0 ? "PASS" : "FAIL", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;
