@@ -407,9 +407,23 @@ public:
                     int i = 0;
                     cJSON* m = nullptr;
                     cJSON_ArrayForEach(m, merges) {
-                        if (m->valuestring) {
-                            bpe_merges_.push_back(m->valuestring);
-                            bpe_ranks_[m->valuestring] = i;
+                        /* Two serialisations: "a b" (older tokenizers) and
+                         * ["a", "b"] (tokenizers >= 0.20, e.g. ModernBERT).
+                         * Before the pair form was read, ModernBERT got no
+                         * merge at all and tokenized byte by byte. */
+                        std::string merge;
+                        if (cJSON_IsString(m) && m->valuestring) {
+                            merge = m->valuestring;
+                        } else if (cJSON_IsArray(m) && cJSON_GetArraySize(m) == 2) {
+                            const cJSON* a = m->child;
+                            const cJSON* b = a ? a->next : nullptr;
+                            if (cJSON_IsString(a) && cJSON_IsString(b)) {
+                                merge = std::string(a->valuestring) + " " + b->valuestring;
+                            }
+                        }
+                        if (!merge.empty()) {
+                            bpe_ranks_[merge] = i;
+                            bpe_merges_.push_back(std::move(merge));
                         }
                         i++;
                     }
