@@ -101,15 +101,16 @@ static const lembed_gguf_model_info_t lembed__gguf_models[] = {
       0, 600, 396, 0.0f, 4 },
 
     /* edge: Jina-Reranker-v1-Turbo-En — tiny edge reranker GGUF. Kept listed,
-     * but loading it is refused (llama_require_single_segment_reranker): the
-     * model needs two token types and llama.cpp hardcodes type 0, so its
-     * scores were wrong (Pearson 0.78 against ONNX). An AUTO fallback to it
-     * reports the missing ONNX model with that reason. */
+     * but loading it is refused (llama_require_single_segment_reranker): its
+     * scores were wrong (Pearson 0.78 against ONNX), because llama.cpp
+     * tokenizes it with GPT-2 byte-level splitting instead of the model's
+     * Whitespace BPE tokenizer. An AUTO fallback to it reports the missing
+     * ONNX model with that reason. */
     { "Jina-Reranker-v1-Turbo-En",
       "https://huggingface.co/sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF/resolve/main/jina-reranker-v1-turbo-en-Q8_0.gguf",
       "jinaai/jina-reranker-v1-turbo-en",
       "Edge tiny reranker GGUF (Q8_0), ~36 MB, 6-layer JinaBERT; not usable: "
-      "needs two token types, which llama.cpp cannot pass",
+      "llama.cpp tokenizes it differently from its own tokenizer",
       0, 38, 36, 0.0f, 4 },
 };
 

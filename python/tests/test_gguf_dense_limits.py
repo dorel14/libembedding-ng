@@ -103,8 +103,8 @@ def test_causal_gguf_reranker_is_refused():
     not JINA_RERANKER_GGUF.is_file(), reason="jina-reranker-v1-turbo GGUF not in local cache"
 )
 def test_two_segment_gguf_reranker_is_refused():
-    """llama.cpp hardcodes BERT token type 0, so a cross-encoder trained with
-    two segments (jina v1 turbo) scored pairs at Pearson 0.78 against ONNX."""
+    """jina v1 turbo GGUF scored pairs at Pearson 0.78 against ONNX: llama.cpp
+    tokenizes it with GPT-2 byte-level splitting, not its Whitespace BPE."""
     with pytest.raises(UnsupportedError) as info:
         Reranker(str(JINA_RERANKER_GGUF), offline=True, show_download_progress=False)
     assert "two token types" in str(info.value)
