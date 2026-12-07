@@ -216,7 +216,7 @@ def test_gguf_text_reports_llamacpp():
 def test_reranker_auto_falling_back_to_gguf_reports_llamacpp():
     """backend="auto" with a name the ONNX registry does not know: the
     reranker is served by llama.cpp, and says so. (bge-reranker-base: the jina
-    v1 GGUF is refused, it needs two token types.)"""
+    v1 GGUF is refused, llama.cpp cannot score it faithfully.)"""
     model = Reranker(
         _gguf_path("BGE-Reranker-Base"),
         backend="auto",

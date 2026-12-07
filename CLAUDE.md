@@ -90,8 +90,11 @@ La CI wheel exige une couverture Python ≥ 40 % (`--cov-fail-under=40`).
   boucle est quadratique (5 s pour charger les 39k merges BPE de jina avant #165). Toujours
   parcourir avec `cJSON_ArrayForEach`.
 - **llama.cpp et paires BERT** : le graphe BERT donne le type de token 0 à tout le monde
-  (`src/models/bert.cpp`) ; un cross-encoder à deux segments (jina v1) ne peut pas être
-  fidèle en GGUF, il est refusé (#168).
+  (`src/models/bert.cpp`) ; les cross-encoders GGUF qui déclarent deux types sont refusés
+  (#168). Pour jina v1, la vraie cause est ailleurs : son tokenizer HF (`RobertaProcessing`)
+  met déjà tout en type 0, mais llama.cpp le découpe façon GPT-2 (niveau octet) au lieu de
+  son BPE `Whitespace`. Passer le type 1 via `llama_batch.embd` a été essayé : Pearson 0,85
+  seulement (2026-12-07).
 
 ## 5. Garde-fous de périmètre
 
@@ -185,9 +188,11 @@ bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revéri
   Pillow (#164, cosinus de 0,81-0,94 à ≥ 0,9997, 1,0 sur PNG) ; nomic-vision fonctionne,
   clip int8 étiqueté `DYNAMIC` et une image par run, `create_from_path` accepte
   `onnx/model.onnx` (#167). Reste : les gros modèles (~30 Go, sur accord).
-- **Reranker GGUF à deux types de tokens refusé** (#168) : llama.cpp code en dur le type 0
-  pour BERT (`bert.cpp`), donc jina-reranker-v1-turbo GGUF donnait Pearson 0,78. Correctif
-  possible plus tard : passer nos propres embeddings d'entrée (`llama_batch.embd`).
+- **Reranker GGUF à deux types de tokens refusé** (#168) : jina-reranker-v1-turbo GGUF
+  donnait Pearson 0,78. Cause revue le 2026-12-07 : la tokenisation de llama.cpp (GPT-2
+  byte-level au lieu du BPE `Whitespace`), pas les types de tokens. Le refus reste ; seul
+  vrai correctif possible : tokeniser avec notre BPE HF-exact construit depuis le vocabulaire
+  GGUF (non décidé).
 - **Benchmarks concurrentiels complétés** (`benchmarks/competitive/results.md`) : reranker
   +93 % (jina) et +75 % (bge) face à FastEmbed au lot 32 (#163) ; image à égalité avec
   FastEmbed, RSS 3 à 27 % plus bas (#170) ; chargement à froid sans piège quadratique
