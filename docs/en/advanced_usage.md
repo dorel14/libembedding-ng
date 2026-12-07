@@ -260,7 +260,7 @@ Python nor the `tokenizers` package.
 | WordPiece, `<s>`/`</s>` | all-mpnet-base-v2 | identical to HF, 0/54 |
 | Unigram (SentencePiece, `nmt_nfkc`) | multilingual-e5, paraphrase-multilingual, bge-m3, bge-reranker | identical to HF, 0/54 (precompiled charsmap, WhitespaceSplit + Metaspace, Viterbi, unk fusion, byte fallback); embeddings at cosine 1.000 from the reference. Reranker pairs: not covered yet |
 | Byte-level BPE (`Split` + `ByteLevel`, `</w>` suffix) | CLIP text | identical to HF, 0/54; embeddings at cosine 1.000 from the reference (before: min 0.29, mean 0.76). NFC limited to Latin (letters + U+0300-036F diacritics), Unicode 15.0 tables for `\p{L}`/`\p{N}` |
-| Byte-level BPE, others (ModernBERT, GPT-2) | ModernBERT | recognised when the JSON uses the same building blocks, otherwise falls back to the legacy path; not measured |
+| Byte-level BPE, others (ModernBERT, GPT-2) | ModernBERT, jina-embeddings-v2-base-code | embeddings at cosine 1.000 from the reference. BPE merges are read in both forms, `"a b"` and `["a", "b"]` (tokenizers >= 0.20); before 2.0.4, ModernBERT lost all its merges (mean cosine 0.70) |
 
 Normalisation coverage (strip accents + lowercase), checked codepoint by codepoint up
 to U+2FFFF: Latin (Latin-1, Extended-A/B, Extended Additional including Vietnamese),

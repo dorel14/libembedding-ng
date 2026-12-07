@@ -175,8 +175,104 @@
    "mean": 1.0,
    "en_core_min": 1.0
   },
+  "text|sentence-transformers/all-mpnet-base-v2|onnx/model.onnx": {
+   "family": "wordpiece",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
+  "text|BAAI/bge-large-en-v1.5|onnx/model.onnx": {
+   "family": "wordpiece",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
+  "text|BAAI/bge-large-en-v1.5|model_optimized.onnx": {
+   "family": "wordpiece",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
+  "text|nomic-ai/nomic-embed-text-v1|onnx/model.onnx": {
+   "family": "wordpiece",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
+  "text|sentence-transformers/paraphrase-multilingual-mpnet-base-v2|onnx/model.onnx": {
+   "family": "unigram",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
+  "text|BAAI/bge-large-zh-v1.5|onnx/model.onnx": {
+   "family": "wordpiece",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
+  "text|BAAI/bge-m3|onnx/model.onnx": {
+   "family": "unigram",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
+  "text|lightonai/modernbert-embed-large|onnx/model.onnx": {
+   "family": "bpe-bytelevel",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
+  "text|intfloat/multilingual-e5-base|onnx/model.onnx": {
+   "family": "unigram",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
+  "text|intfloat/multilingual-e5-large|model.onnx": {
+   "family": "unigram",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
+  "text|mixedbread-ai/mxbai-embed-large-v1|onnx/model.onnx": {
+   "family": "wordpiece",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
+  "text|Alibaba-NLP/gte-large-en-v1.5|onnx/model.onnx": {
+   "family": "wordpiece",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
+  "text|jinaai/jina-embeddings-v2-base-code|onnx/model.onnx": {
+   "family": "bpe-bytelevel",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
+  "text|jinaai/jina-embeddings-v2-base-en|model.onnx": {
+   "family": "wordpiece",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
+  "text|snowflake/snowflake-arctic-embed-l|onnx/model.onnx": {
+   "family": "wordpiece",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
   "sparse|prithivida/Splade_PP_en_v1|model.onnx": {
    "family": "wordpiece",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
+  "sparse|BAAI/bge-m3|onnx/model.onnx": {
+   "family": "unigram",
    "min": 1.0,
    "mean": 1.0,
    "en_core_min": 1.0
@@ -187,6 +283,14 @@
   },
   "reranker|jinaai/jina-reranker-v1-turbo-en-quantized|onnx/model_quantized.onnx": {
    "family": "bpe-other",
+   "pearson": 1.0
+  },
+  "reranker|BAAI/bge-reranker-base|onnx/model.onnx": {
+   "family": "unigram",
+   "pearson": 1.0
+  },
+  "reranker|BAAI/bge-reranker-v2-m3|model.onnx": {
+   "family": "unigram",
    "pearson": 1.0
   },
   "image|openai/clip-vit-base-patch32|model.onnx": {
