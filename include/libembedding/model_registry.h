@@ -2,7 +2,7 @@
  * libembedding - C Header-Only Embedding Library
  * model_registry.h - Model registry query API
  *
- * Auteur: David Orel
+ * Auteur: Adib Mohsin (pacifio/libembedding), David Orel
  * Version: 2.0.4
  *
  * SPDX-License-Identifier: MIT
