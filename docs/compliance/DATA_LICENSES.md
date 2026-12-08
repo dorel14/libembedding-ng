@@ -32,5 +32,6 @@ Documentation, not legal advice.
 The committed benchmark results contain metrics only, not the data.
 
 Reuters-21578 was committed in `benchmarks/datas/` from November 2026 to version
-2.0.4 and removed afterwards because of its conflicting terms. Download it from UCI
-to reproduce those runs.
+2.0.4, as two files: `reuters21578.txt` (the stories) and `reuters_clean.txt` (the
+same stories, cleaned, used by the sparse GGUF runs). Both were removed afterwards
+because of the conflicting terms. Download the set from UCI to reproduce those runs.
