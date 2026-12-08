@@ -314,21 +314,30 @@ WordPiece de la PR #62 (0 écart d'ids avec HF sur le corpus).
 Statut selon le cosinus minimal : **validé** >= 0,999, **dégradé** 0,99 à 0,999,
 **cassé** < 0,99. Mesuré le 2026-11-22, après les tokenizers Unigram (PR #68),
 BPE byte-level (PR #79) et BPE `Whitespace` (PR #97) ; les variantes quantifiées sont
-dans la même ligne.
+dans la même ligne. Les modèles plus gros (jusqu'à 2,3 Go) ont été mesurés le
+2026-12-07 ; leurs baselines sont dans `python/tests/data/model_baselines.json`.
 
 | Modèle | Famille de tokenizer | Cosinus min / moyen (tous) | Anglais min | Statut |
 |---|---|---|---|---|
 | all-MiniLM-L6-v2, L12-v2 | WordPiece | 1,000 / 1,000 | 1,000 | validé |
 | bge-small-en-v1.5, bge-base-en-v1.5 | WordPiece | 1,000 / 1,000 | 1,000 | validé |
 | nomic-embed-text-v1.5 | WordPiece | 1,000 / 1,000 | 1,000 | validé |
-| mxbai-embed-large-v1 (quantifié) | WordPiece | 1,000 / 1,000 | 1,000 | validé |
-| gte-base-en-v1.5, gte-large-en-v1.5 (quantifié) | WordPiece | 1,000 / 1,000 | 1,000 | validé |
+| nomic-embed-text-v1 | WordPiece | 1,000 / 1,000 | 1,000 | validé |
+| mxbai-embed-large-v1 (FP32 et quantifié) | WordPiece | 1,000 / 1,000 | 1,000 | validé |
+| gte-base-en-v1.5, gte-large-en-v1.5 (FP32 et quantifié) | WordPiece | 1,000 / 1,000 | 1,000 | validé |
 | snowflake-arctic-embed-xs / s / m / m-long / l | WordPiece | 1,000 / 1,000 | 1,000 | validé |
+| all-mpnet-base-v2 | WordPiece | 1,000 / 1,000 | 1,000 | validé |
+| bge-large-en-v1.5 (FP32 et optimisé), bge-small-zh-v1.5, bge-large-zh-v1.5 | WordPiece | 1,000 / 1,000 | 1,000 | validé |
+| jina-embeddings-v2-base-en | WordPiece | 1,000 / 1,000 | 1,000 | validé |
 | Splade_PP_en_v1 (sparse, cosinus des vecteurs) | WordPiece | 1,000 / 1,000 | 1,000 | validé |
-| paraphrase-multilingual-MiniLM-L12-v2 | Unigram (SentencePiece) | 1,000 / 1,000 | 1,000 | validé |
-| multilingual-e5-small | Unigram (SentencePiece) | 1,000 / 1,000 | 1,000 | validé |
+| paraphrase-multilingual-MiniLM-L12-v2, paraphrase-multilingual-mpnet-base-v2 | Unigram (SentencePiece) | 1,000 / 1,000 | 1,000 | validé |
+| multilingual-e5-small / base / large | Unigram (SentencePiece) | 1,000 / 1,000 | 1,000 | validé |
+| bge-m3 (dense et sparse) | Unigram (SentencePiece) | 1,000 / 1,000 | 1,000 | validé |
 | clip-vit-base-patch32 (texte) | BPE byte-level | 1,000 / 1,000 | 1,000 | validé |
+| jina-embeddings-v2-base-code | BPE byte-level | 1,000 / 1,000 | 1,000 | validé |
+| modernbert-embed-large | BPE byte-level | 1,000 / 1,000 | 1,000 | validé depuis 2.0.4 (avant : moyenne 0,70, les fusions BPE écrites en paires `["a", "b"]` étaient ignorées) |
 | jina-reranker-v1-turbo-en (reranker, Pearson des scores ; quantifié 0,99996) | BPE (non byte-level, `Whitespace`) | 1,000 | n/d | validé |
+| bge-reranker-base, bge-reranker-v2-m3 (reranker, Pearson des scores) | Unigram (SentencePiece) | 1,000 | n/d | validé |
 
 Lecture : **tous les modèles mesurés reproduisent la référence** sur tout le corpus
 multilingue, quelle que soit la famille de tokenizer (WordPiece, Unigram, BPE byte-level,
@@ -336,12 +345,9 @@ BPE `Whitespace`). Le reranker (ONNX et GGUF) encode une vraie paire, comme HF (
 la construit depuis les tokens spéciaux du vocabulaire) ; sa référence est le logit brut
 sur 8 paires, dont russe et chinois.
 
-Non mesurés (absents du cache local ou de plus de 560 Mo ; la famille vient de
-l'architecture, pas du `tokenizer.json`) : all-mpnet-base-v2, bge-large-en-v1.5,
-bge-small/large-zh-v1.5, nomic-embed-text-v1 et jina-embeddings-v2 (WordPiece), bge-m3,
-multilingual-e5-base/large, paraphrase-multilingual-mpnet-base-v2 et les rerankers XLM-R
-(Unigram), modernbert-embed-large (BPE byte-level), embeddinggemma-300m (SentencePiece),
-les modèles d'image et les modèles GGUF. Ils sont **non validés**.
+Non mesurés ici : embeddinggemma-300m et jina-reranker-v2-base-multilingual, dont la
+licence n'est pas compatible MIT (le téléchargement est refusé), et les modèles GGUF.
+Les modèles d'image ont leurs propres baselines dans le même fichier.
 
 ## Obtention des informations de modèle
 

@@ -328,20 +328,30 @@ of PR #62 (0 id mismatches against HF on the corpus).
 Status on the minimum cosine: **validated** >= 0.999, **degraded** 0.99 to 0.999,
 **broken** < 0.99. Measured on 2026-11-22, after the Unigram (PR #68), byte-level BPE
 (PR #79) and `Whitespace` BPE (PR #97) tokenizers; quantized siblings in the same row.
+The larger models (up to 2.3 GB) were measured on 2026-12-07; their baselines are in
+`python/tests/data/model_baselines.json`.
 
 | Model | Tokenizer family | Min / mean cosine (all) | English min | Status |
 |---|---|---|---|---|
 | all-MiniLM-L6-v2, L12-v2 | WordPiece | 1.000 / 1.000 | 1.000 | validated |
 | bge-small-en-v1.5, bge-base-en-v1.5 | WordPiece | 1.000 / 1.000 | 1.000 | validated |
 | nomic-embed-text-v1.5 | WordPiece | 1.000 / 1.000 | 1.000 | validated |
-| mxbai-embed-large-v1 (quantized) | WordPiece | 1.000 / 1.000 | 1.000 | validated |
-| gte-base-en-v1.5, gte-large-en-v1.5 (quantized) | WordPiece | 1.000 / 1.000 | 1.000 | validated |
+| nomic-embed-text-v1 | WordPiece | 1.000 / 1.000 | 1.000 | validated |
+| mxbai-embed-large-v1 (FP32 and quantized) | WordPiece | 1.000 / 1.000 | 1.000 | validated |
+| gte-base-en-v1.5, gte-large-en-v1.5 (FP32 and quantized) | WordPiece | 1.000 / 1.000 | 1.000 | validated |
 | snowflake-arctic-embed-xs / s / m / m-long / l | WordPiece | 1.000 / 1.000 | 1.000 | validated |
+| all-mpnet-base-v2 | WordPiece | 1.000 / 1.000 | 1.000 | validated |
+| bge-large-en-v1.5 (FP32 and optimized), bge-small-zh-v1.5, bge-large-zh-v1.5 | WordPiece | 1.000 / 1.000 | 1.000 | validated |
+| jina-embeddings-v2-base-en | WordPiece | 1.000 / 1.000 | 1.000 | validated |
 | Splade_PP_en_v1 (sparse, cosine of the vectors) | WordPiece | 1.000 / 1.000 | 1.000 | validated |
-| paraphrase-multilingual-MiniLM-L12-v2 | Unigram (SentencePiece) | 1.000 / 1.000 | 1.000 | validated |
-| multilingual-e5-small | Unigram (SentencePiece) | 1.000 / 1.000 | 1.000 | validated |
+| paraphrase-multilingual-MiniLM-L12-v2, paraphrase-multilingual-mpnet-base-v2 | Unigram (SentencePiece) | 1.000 / 1.000 | 1.000 | validated |
+| multilingual-e5-small / base / large | Unigram (SentencePiece) | 1.000 / 1.000 | 1.000 | validated |
+| bge-m3 (dense and sparse) | Unigram (SentencePiece) | 1.000 / 1.000 | 1.000 | validated |
 | clip-vit-base-patch32 (text) | BPE byte-level | 1.000 / 1.000 | 1.000 | validated |
+| jina-embeddings-v2-base-code | BPE byte-level | 1.000 / 1.000 | 1.000 | validated |
+| modernbert-embed-large | BPE byte-level | 1.000 / 1.000 | 1.000 | validated since 2.0.4 (before: mean 0.70, BPE merges written as `["a", "b"]` pairs were ignored) |
 | jina-reranker-v1-turbo-en (reranker, Pearson of the scores; quantized 0.99996) | BPE (not byte-level, `Whitespace`) | 1.000 | n/a | validated |
+| bge-reranker-base, bge-reranker-v2-m3 (reranker, Pearson of the scores) | Unigram (SentencePiece) | 1.000 | n/a | validated |
 
 Reading: **every measured model matches the reference** on the whole multilingual
 corpus, whatever the tokenizer family (WordPiece, Unigram, byte-level BPE, `Whitespace`
@@ -349,12 +359,9 @@ BPE). The reranker (ONNX and GGUF) encodes a real pair, like HF (GGUF builds it 
 the vocabulary's special tokens); its reference is the raw logit over 8 pairs,
 Russian and Chinese included.
 
-Not measured (not in the local cache or over 560 MB; the family comes from the
-architecture, not from the `tokenizer.json`): all-mpnet-base-v2, bge-large-en-v1.5,
-bge-small/large-zh-v1.5, nomic-embed-text-v1 and jina-embeddings-v2 (WordPiece),
-bge-m3, multilingual-e5-base/large, paraphrase-multilingual-mpnet-base-v2 and the
-XLM-R rerankers (Unigram), modernbert-embed-large (byte-level BPE), embeddinggemma-300m
-(SentencePiece), the image models and the GGUF models. These are **not validated**.
+Not measured here: embeddinggemma-300m and jina-reranker-v2-base-multilingual, whose
+licences are not MIT-compatible (the download is refused), and the GGUF models. The
+image models have their own baselines in the same file.
 
 ## Querying model information
 

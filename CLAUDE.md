@@ -183,11 +183,15 @@ bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revéri
   `LIBEMBEDDING_NO_PROGRESS` / `HF_HUB_DISABLE_PROGRESS_BARS` ; doc de `embed_batched`).
   Un nouveau fichier doit porter le tampon `Version:` de la version courante de `main`,
   sinon le contrôle des tampons bloque la release (cas de #180).
-- **T25 en cours** (`.kilo/plans/t25-registry-fidelity.md`) : baselines rafraîchies (#162) ;
+- **T25 clos** (`.kilo/plans/t25-registry-fidelity.md`) : baselines rafraîchies (#162) ;
   prétraitement image selon la recette HF de chaque modèle, rééchantillonneur identique à
   Pillow (#164, cosinus de 0,81-0,94 à ≥ 0,9997, 1,0 sur PNG) ; nomic-vision fonctionne,
   clip int8 étiqueté `DYNAMIC` et une image par run, `create_from_path` accepte
-  `onnx/model.onnx` (#167). Reste : les gros modèles (~30 Go, sur accord).
+  `onnx/model.onnx` (#167). Gros modèles mesurés le 2026-12-07 (18 baselines, tous à
+  cosinus ou Pearson 1,0). Ils ont révélé que ModernBERT tokenisait octet par octet :
+  les merges BPE écrits en paires `["a", "b"]` (tokenizers >= 0.20) étaient ignorés,
+  corrigé en 2.0.4 (#186). embeddinggemma et jina-reranker-v2 restent bloqués par le
+  garde-fou de licence (voulu).
 - **Reranker GGUF à deux types de tokens refusé** (#168) : jina-reranker-v1-turbo GGUF
   donnait Pearson 0,78. Cause revue le 2026-12-07 : la tokenisation de llama.cpp (GPT-2
   byte-level au lieu du BPE `Whitespace`), pas les types de tokens. Le refus reste ; seul
@@ -206,8 +210,8 @@ bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revéri
   a calé (9 h pour 25 requêtes), non reproduit en process neuf : un process par modèle.
 
 Ouvert :
-- Qualité : T25 (gros modèles, ~30 Go, sur accord) ; suite T28 sur la branche
-  `bench/t28-v2m3-exports` (exports bge-reranker-v2-m3 : Q8_0 gpustack mesuré en
-  qualité, test de vitesse sur machine calme à faire).
-- Perf, petits points : scan `DynamicQuantize` de 40 à 60 ms sur les petits fichiers
-  quantifiés ; coût fixe d'environ 180 ms par `create` (environnement ORT).
+- Suite T28 close (#183) : le registry garde Q4_K_M pour bge-reranker-v2-m3 (Q8_0
+  plus lent, INT8 ONNX 2,6 fois plus de RSS). Scan `DynamicQuantize` remplacé par un
+  parcours du graphe protobuf (#184). Coût fixe d'environ 180 ms par `create` : c'est la
+  session ORT elle-même (optimisation du graphe), clos sans correctif.
+- Rien d'ouvert en qualité ni en perf à cette date.
