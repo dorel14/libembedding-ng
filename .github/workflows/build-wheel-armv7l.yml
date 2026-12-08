@@ -164,6 +164,8 @@ jobs:
           required = ["LICENSE", "licenses/THIRD_PARTY_NOTICES.md", "licenses/onnxruntime.LICENSE",
                       "licenses/onnxruntime.ThirdPartyNotices.txt", "licenses/llama.cpp.LICENSE",
                       "licenses/cJSON.LICENSE", "licenses/stb.LICENSE",
+                      "licenses/llama.cpp-extra.LICENSE", "licenses/Pillow.LICENSE",
+                      "licenses/Unicode.LICENSE",
                       "licenses/curl.COPYING", "licenses/mbedtls.LICENSE"]
           forbidden = ["libcurl", "libssl", "libcrypto", "libgnutls"]
           failed = False

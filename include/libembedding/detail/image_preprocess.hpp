@@ -7,6 +7,12 @@
  * recipes the steps match transformers' image processors: alpha composited
  * on white, PIL-style resize, centre crop, x / 255, (x - mean) / std.
  *
+ * The resampler and the alpha compositing follow Pillow's
+ * src/libImaging/Resample.c and AlphaComposite.c (MIT-CMU licence,
+ * Copyright 1997-2011 Secret Labs AB, 1995-2011 Fredrik Lundh and
+ * contributors, 2010 Jeffrey 'Alex' Clark and contributors). The full notice
+ * is in python/licenses/Pillow.LICENSE, shipped in every wheel.
+ *
  * Auteur: David Orel
  * Version: 2.0.4
  *

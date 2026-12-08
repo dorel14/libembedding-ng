@@ -366,7 +366,10 @@ criterion was fidelity.
     25.5 / 26.1 / 26.4 / 24.0 documents/s, 276 / 325 / 415 / 596 MiB.
   - 96 Reuters stories (`reuters_clean.txt`, long), batch 16: no budget
     1.51 documents/s and 2,208 MiB; budget 512 / 1024 / 2048: 1.83 / 1.61 /
-    1.63 documents/s, 358 / 481 / 728 MiB.
+    1.63 documents/s, 358 / 481 / 728 MiB. That corpus is no longer in the
+    repository (conflicting licence terms, see
+    `docs/compliance/DATA_LICENSES.md`): reproduce with the UCI
+    Reuters-21578 set, downloaded separately.
 
   512 gives the best throughput on both profiles and bounds memory.
 

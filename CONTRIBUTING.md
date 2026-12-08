@@ -35,7 +35,7 @@ Run from the repository root before opening a PR.
 | V0 | re-read every file you touch | - |
 | V2 | `cmake -S . -B build` then `cmake --build build --config Debug` | 0 error, 0 new project warning (ignore `third_party/`) |
 | V3 | `ctest --test-dir build -C Debug --timeout 120` | all green, without editing `PATH` |
-| V4 | `cd python; pytest tests/ -q` | 0 failure; coverage >= 40 % in CI |
+| V4 | `cd python; pytest tests/ -q` | 0 failure; coverage >= 75 % in CI |
 | V4b | `pytest tests/ -q -m "not network"` | passes offline |
 | V5 | `ruff check python/src python/tests`; `pyright python/src`; `python scripts/sync_version.py --check` | all green |
 | Docs | `python scripts/generate_llm_docs.py` | only if `README.md`, `docs/`, `examples/` or the script changed |
@@ -58,6 +58,33 @@ files you meant to change.
 - New files carry `SPDX-License-Identifier: MIT` and a header with author and version.
 - Docs are bilingual: update `docs/` (FR) and `docs/en/` (EN) for any user-visible
   feature.
+
+## Licensing of contributions (DCO)
+
+libembedding-ng is under the MIT licence, and contributions are accepted under that
+same licence. Every commit must be signed off under the
+[Developer Certificate of Origin](DCO.md): `git commit -s` adds the line
+`Signed-off-by: Your Name <you@example.com>`, which certifies that you have the right
+to submit the change under the project's licence.
+
+Declare in the pull request any material you did not write yourself:
+
+- code copied or adapted from another project (name, URL, licence, and keep its
+  copyright notice);
+- code ported from another language or library (as `image_preprocess.hpp` follows
+  Pillow), even when rewritten;
+- data files (corpora, images, fixtures): origin and licence. Third-party text whose
+  licence does not allow redistribution stays out of the repository; benchmarks
+  download it at run time instead;
+- model files, tokenizers or vocabularies: never commit them. Models are referenced in
+  the registry and downloaded from their official repository, and a new registry entry
+  needs an MIT-compatible licence documented in
+  [docs/compliance/MODEL_LICENSES.md](docs/compliance/MODEL_LICENSES.md);
+- generated code: the generator and its inputs.
+
+If your employer may own your work, make sure you are allowed to contribute it.
+A licence text required by new bundled code goes in `python/licenses/`, with a row in
+`python/licenses/THIRD_PARTY_NOTICES.md`.
 
 ## Public C API rule
 
@@ -99,4 +126,6 @@ A PR is mergeable when:
       `llm.txt` / `llm_full.txt` regenerated when required.
 - [ ] No version bump, no `CHANGELOG.md` edit, no secret, no change outside the
       intended files.
+- [ ] Commits are signed off (`git commit -s`), and third-party code, data or
+      models are declared with their origin and licence.
 - [ ] CI is green.
