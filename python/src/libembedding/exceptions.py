@@ -1,7 +1,7 @@
 """Exception hierarchy mapped from lembed_status_t.
 
 Auteur: David Orel
-Version: 2.0.3
+Version: 2.0.4
 """
 
 

@@ -1,6 +1,19 @@
 # CHANGELOG
 
 
+## v2.0.4 (2026-12-08)
+
+### Bug Fixes
+
+- **tokenizer**: Read BPE merges written as pairs
+  ([`3364cf7`](https://github.com/dorel14/libembedding-ng/commit/3364cf73185480edaf807185bf4f469f362fd461))
+
+### Chores
+
+- **release**: Sync version stamps to 2.0.4 [skip ci]
+  ([`7b8deaa`](https://github.com/dorel14/libembedding-ng/commit/7b8deaa4b43630da435246e0e5890e8c317e604f))
+
+
 ## v2.0.3 (2026-12-06)
 
 ### Bug Fixes

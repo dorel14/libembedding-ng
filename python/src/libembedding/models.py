@@ -1,7 +1,7 @@
 """Model name resolution and registry queries.
 
 Auteur: David Orel
-Version: 2.0.3
+Version: 2.0.4
 """
 
 import os
