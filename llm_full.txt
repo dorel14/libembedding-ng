@@ -3011,7 +3011,7 @@ the llama.cpp backend. The registry below (`lembed_list_gguf_models()`, source:
 | `BGE-Reranker-Base` (reranker) | `BAAI/bge-reranker-base` | `sinjab/bge-reranker-base-Q4_K_M-GGUF` | Q4_K_M | — | ~219 MB | MIT (conversion tagged Apache-2.0) |
 | `BGE-Reranker-Large` (reranker) | `BAAI/bge-reranker-large` | `sinjab/bge-reranker-large-Q4_K_M-GGUF` | Q4_K_M | — | ~407 MB | MIT (conversion tagged Apache-2.0) |
 | `Qwen3-Reranker-0.6B` (reranker) | `Qwen/Qwen3-Reranker-0.6B` | `sinjab/Qwen3-Reranker-0.6B-Q4_K_M-GGUF` | Q4_K_M | — | ~396 MB | Apache-2.0 — **not supported yet** (decoder-only, `LEMBED_ERROR_UNSUPPORTED` at create), planned for 1.17 |
-| `Jina-Reranker-v1-Turbo-En` (reranker) | `jinaai/jina-reranker-v1-turbo-en` | `sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF` | Q8_0 | — | ~36 MB | Apache-2.0 — **refused** (`LEMBED_ERROR_UNSUPPORTED` at create): the model needs two token types (query and document segments) and llama.cpp gives every token type 0, so its scores were wrong (Pearson 0.78 against ONNX). Use the ONNX model. |
+| `Jina-Reranker-v1-Turbo-En` (reranker) | `jinaai/jina-reranker-v1-turbo-en` | `sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF` | Q8_0 | — | ~36 MB | Apache-2.0 — **refused** (`LEMBED_ERROR_UNSUPPORTED` at create): its scores were wrong (Pearson 0.78 against ONNX) because llama.cpp tokenizes it with GPT-2 byte-level splitting, while the model's own tokenizer is a Whitespace BPE. Use the ONNX model. |
 
 Any other GGUF file can still be loaded by path; the registry only records files that were checked.
 
@@ -7433,7 +7433,7 @@ liste les fichiers vérifiés.
 | `BGE-Reranker-Base` (reranker) | `BAAI/bge-reranker-base` | `sinjab/bge-reranker-base-Q4_K_M-GGUF` | Q4_K_M | — | ~219 Mo | MIT (conversion étiquetée Apache-2.0) |
 | `BGE-Reranker-Large` (reranker) | `BAAI/bge-reranker-large` | `sinjab/bge-reranker-large-Q4_K_M-GGUF` | Q4_K_M | — | ~407 Mo | MIT (conversion étiquetée Apache-2.0) |
 | `Qwen3-Reranker-0.6B` (reranker) | `Qwen/Qwen3-Reranker-0.6B` | `sinjab/Qwen3-Reranker-0.6B-Q4_K_M-GGUF` | Q4_K_M | — | ~396 Mo | Apache-2.0 — **pas encore pris en charge** (décodeur seul, `LEMBED_ERROR_UNSUPPORTED` à la création), prévu en 1.17 |
-| `Jina-Reranker-v1-Turbo-En` (reranker) | `jinaai/jina-reranker-v1-turbo-en` | `sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF` | Q8_0 | — | ~36 Mo | Apache-2.0 — **refusé** (`LEMBED_ERROR_UNSUPPORTED` à la création) : le modèle a besoin de deux types de tokens (segments requête et document) et llama.cpp donne le type 0 à tous les tokens, d'où des scores faux (Pearson 0,78 contre ONNX). Utiliser le modèle ONNX. |
+| `Jina-Reranker-v1-Turbo-En` (reranker) | `jinaai/jina-reranker-v1-turbo-en` | `sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF` | Q8_0 | — | ~36 Mo | Apache-2.0 — **refusé** (`LEMBED_ERROR_UNSUPPORTED` à la création) : ses scores étaient faux (Pearson 0,78 contre ONNX), car llama.cpp le découpe en tokens à la manière de GPT-2 (niveau octet), alors que son propre tokenizer est un BPE découpé sur les espaces. Utiliser le modèle ONNX. |
 
 Tout autre fichier GGUF reste chargeable par chemin ; le registre ne recense que des fichiers vérifiés.
 
@@ -12750,6 +12750,22 @@ Ce que dit le tableau :
 - **Le fichier GGUF Q4_K_M de bge-reranker-base perd un peu de fidélité de classement.** Spearman contre le modèle ONNX FP32 : 0,972 (SciFact) et 0,951 (NFCorpus). Sur SciFact cela coûte 1,5 point de nDCG et le place sous le premier étage ; sur NFCorpus les deux formats finissent à égalité.
 - **jina v1 INT8 dynamique garde le classement.** Spearman 0,991 et 0,985 contre FP32, nDCG@10 à 0,001 près.
 - **Qwen3-Reranker-0.6B est refusé** (`LEMBED_ERROR_UNSUPPORTED`) : c'est un modèle décodeur seul, et le chemin reranker llama.cpp ne sert que des encodeurs.
+
+#### Autres fichiers de bge-reranker-v2-m3
+
+Trois exports hors registry, comparés au fichier Q4_K_M du registry sur SciFact (top 10). Vitesse : 64 paires fixes, lot de 32, un sous-processus par fichier, médiane de 3 passes sur machine calme.
+
+| Fichier | Format | nDCG@10 | MRR@10 | Spearman vs Q4_K_M | Paires/s | RSS max (Mo) |
+|---|---|---:|---:|---:|---:|---:|
+| registry (smarttasks), Q4_K_M | GGUF | 0,7341 | 0,7079 | — | 0,92 | 540 |
+| gpustack, Q8_0 (Apache-2.0) | GGUF | 0,7386 | 0,7136 | 0,954 | 0,52 | 538 |
+| onnx-community, INT8 dynamique | ONNX | 0,7378 | 0,7131 | 0,920 | 1,74 | 1428 |
+| onnx-community, FP16 | ONNX | 0,7377 | 0,7137 | 0,925 | 0,65 | 3466 |
+
+- Les trois fichiers gagnent environ 0,004 de nDCG@10 sur Q4_K_M. C'est sous le bruit d'une seule exécution sur 300 requêtes.
+- Q8_0 est 1,8× plus lent que Q4_K_M, sans gain mesurable.
+- Le fichier INT8 d'onnx-community est 1,9× plus rapide mais prend 2,6× la mémoire, et son dépôt n'indique aucune licence. FP16 est plus lent que Q4_K_M et prend 6,4× la mémoire.
+- Le registry garde le fichier Q4_K_M.
 
 Mesuré sur un i7-1065G7 (ONNX Runtime 1.31.0, llama.cpp v1.0.0), une seule exécution : un écart de l'ordre de 0,005 sur environ 300 requêtes n'est pas significatif.
 
