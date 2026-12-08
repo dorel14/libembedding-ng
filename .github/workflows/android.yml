@@ -17,6 +17,9 @@ on:
     branches: [dev, main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   ONNXRUNTIME_VERSION: "1.31.0"
   ANDROID_API: "24"
@@ -127,7 +130,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Run unit tests on the emulator
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 30
           arch: x86_64

@@ -2,7 +2,7 @@
  * libembedding - C/C++ Embedding Library (header-only on Linux/macOS, shared lib/DLL on Windows)
  * types.h - Core types, opaque handles, enums, output structures
  *
- * Auteur: David Orel
+ * Auteur: Adib Mohsin (pacifio/libembedding), David Orel
  * Version: 2.0.4
  *
  * SPDX-License-Identifier: MIT

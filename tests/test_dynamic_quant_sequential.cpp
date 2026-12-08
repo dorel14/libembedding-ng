@@ -8,7 +8,9 @@
  * batch_strategy the caller asked for.
  *
  * Part A needs no model: the byte detector, including a marker split across two
- * read chunks. Part B uses the dynamic int8 variant of all-MiniLM-L6-v2 from the
+ * read chunks. Part A2 checks the protobuf walk on synthetic models; part D,
+ * opt-in through LEMBED_T46_SCAN_DIR, compares it with the byte search on real
+ * files. Part B uses the dynamic int8 variant of all-MiniLM-L6-v2 from the
  * local cache and is skipped when it is absent. Part C does the same for the
  * int8 jina-reranker-v1-turbo-en: one pair per run, same score alone or among
  * other pairs. Never downloads.
@@ -25,10 +27,14 @@
 #include <libembedding/libembedding.h>
 #include <libembedding/detail/onnx_quant_detect.hpp>
 
+#include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -87,6 +93,148 @@ static void part_a_detector() {
     ASSERT(onnx_file_uses_dynamic_quantization((dir / "missing.onnx").string()),
            "unreadable file counts as quantized");
     fs::remove_all(dir, ec);
+}
+
+/* Minimal protobuf encoder for the walker tests. */
+static std::string pb_varint(uint64_t v) {
+    std::string s;
+    while (v >= 0x80) {
+        s.push_back((char)((v & 0x7F) | 0x80));
+        v >>= 7;
+    }
+    s.push_back((char)v);
+    return s;
+}
+static std::string pb_field(uint64_t field, const std::string& payload) {
+    return pb_varint((field << 3) | 2) + pb_varint(payload.size()) + payload;
+}
+static std::string pb_int(uint64_t field, uint64_t v) {
+    return pb_varint(field << 3) + pb_varint(v);
+}
+/* One GraphProto.node entry (field 1) with inputs, outputs, name and op_type. */
+static std::string pb_node(const std::string& op) {
+    return pb_field(1, pb_field(1, "x") + pb_field(2, "y") + pb_field(3, "n") + pb_field(4, op));
+}
+static std::string pb_model(const std::string& graph, const std::string& extra = "") {
+    return pb_int(1, 8) + pb_field(2, "pytorch") + pb_field(7, graph) + extra;
+}
+
+/* Part A2: the protobuf walk reads op types only, so weight bytes that
+ * happen to spell the marker no longer count, and nodes after a large
+ * initializer, in a subgraph or in a local function are still found. */
+static void part_a2_walker() {
+    using lembed::detail::OnnxGraphScan;
+    using lembed::detail::onnx_graph_scan_dynamic_quantization;
+    std::error_code ec;
+    const fs::path dir = fs::temp_directory_path() / "lembed_t46_walk";
+    fs::create_directories(dir, ec);
+    const std::string marker = "DynamicQuantizeLinear";
+    /* 3 MiB of raw weights containing the marker: past the seek threshold. */
+    const std::string weights = std::string((size_t)3 << 20, '\x01') + marker;
+    const std::string init = pb_field(5, pb_field(8, "w") + pb_field(9, weights));
+
+    const fs::path fp32 = dir / "fp32.onnx";
+    write_file(fp32, pb_model(init + pb_node("MatMul") + pb_node("Add") + pb_field(2, "g")));
+    ASSERT(onnx_graph_scan_dynamic_quantization(fp32.string()) == OnnxGraphScan::not_found,
+           "walk: FP32 graph with the marker inside its weights");
+    ASSERT(!onnx_file_uses_dynamic_quantization(fp32.string()),
+           "marker inside weights is not a dynamic op");
+    const std::string fp32_mem = pb_model(init + pb_node("MatMul"));
+    ASSERT(!onnx_bytes_use_dynamic_quantization(fp32_mem.data(), fp32_mem.size()),
+           "in memory: marker inside weights is not a dynamic op");
+    const std::string dyn_mem = pb_model(init + pb_node("DynamicQuantizeLinear"));
+    ASSERT(onnx_bytes_use_dynamic_quantization(dyn_mem.data(), dyn_mem.size()),
+           "in memory: dynamic node after a large initializer");
+
+    const fs::path late = dir / "late_node.onnx";
+    write_file(late, pb_model(init + pb_node("MatMul") + pb_node("DynamicQuantizeMatMul")));
+    ASSERT(onnx_graph_scan_dynamic_quantization(late.string()) == OnnxGraphScan::found,
+           "walk: dynamic node after a large initializer");
+
+    /* If node whose then_branch attribute (field 6) holds the dynamic op. */
+    const std::string sub = pb_node(marker) + pb_field(2, "then");
+    const std::string if_node = pb_field(4, "If") + pb_field(5, pb_field(1, "then_branch") +
+                                                                pb_field(6, sub));
+    const fs::path nested = dir / "subgraph.onnx";
+    write_file(nested, pb_model(pb_field(1, if_node) + init));
+    ASSERT(onnx_graph_scan_dynamic_quantization(nested.string()) == OnnxGraphScan::found,
+           "walk: dynamic node in a subgraph attribute");
+
+    /* Model-local function (ModelProto.functions = 25, FunctionProto.node = 7). */
+    const std::string fn = pb_field(1, "f") + pb_field(7, pb_field(4, marker));
+    const fs::path func = dir / "function.onnx";
+    write_file(func, pb_model(pb_node("f"), pb_field(25, fn)));
+    ASSERT(onnx_graph_scan_dynamic_quantization(func.string()) == OnnxGraphScan::found,
+           "walk: dynamic node in a local function");
+
+    /* A length running past the end of the file is unparsable, and the byte
+     * search still sees the marker written after it. */
+    const std::string broken = pb_model(pb_node("MatMul")) + pb_varint((25 << 3) | 2) +
+                               pb_varint(1000) + marker;
+    const fs::path trunc = dir / "truncated.onnx";
+    write_file(trunc, broken);
+    ASSERT(onnx_graph_scan_dynamic_quantization(trunc.string()) == OnnxGraphScan::unparsable,
+           "walk: truncated message is unparsable");
+    ASSERT(onnx_file_uses_dynamic_quantization(trunc.string()),
+           "truncated file falls back to the byte search");
+
+    /* A two-byte tag (field 20) cut by the end of its graph message: the
+     * graph holds 0xA0 only, 0x01 sits after it. */
+    const std::string straddle_graph = pb_node("MatMul") + std::string(1, '\xA0');
+    const std::string straddle = pb_int(1, 8) + pb_field(7, straddle_graph) + std::string(1, '\x01');
+    ASSERT(!onnx_bytes_use_dynamic_quantization(straddle.data(), straddle.size()),
+           "in memory: tag straddling its message end falls back, no marker");
+    {
+        lembed::detail::OnnxQuantWalker w(straddle.data(), straddle.size());
+        ASSERT(w.run() == OnnxGraphScan::unparsable, "walk: tag straddling its message end");
+    }
+
+    fs::remove_all(dir, ec);
+}
+
+/* Part D (opt-in): LEMBED_T46_SCAN_DIR=<dir> compares the walk with the byte
+ * search on every .onnx file under <dir> and prints both timings. Reads every
+ * byte of every file, so it is off by default. */
+static void part_d_scan_dir() {
+    const char* root = std::getenv("LEMBED_T46_SCAN_DIR");
+    if (!root || !*root) return;
+    using clock = std::chrono::steady_clock;
+    std::error_code ec;
+    for (fs::recursive_directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec)) {
+        if (!it->is_regular_file(ec) || it->path().extension() != ".onnx") continue;
+        const std::string p = it->path().string();
+        const auto t0 = clock::now();
+        const auto walk = lembed::detail::onnx_graph_scan_dynamic_quantization(p);
+        const auto t1 = clock::now();
+        const bool bytes = lembed::detail::onnx_file_bytes_use_dynamic_quantization(p);
+        const auto t2 = clock::now();
+        const double ms_walk = std::chrono::duration<double, std::milli>(t1 - t0).count();
+        const double ms_bytes = std::chrono::duration<double, std::milli>(t2 - t1).count();
+        const char* w = walk == lembed::detail::OnnxGraphScan::found       ? "found"
+                        : walk == lembed::detail::OnnxGraphScan::not_found ? "none"
+                                                                           : "unparsable";
+        printf("file: walk %-10s %8.2f ms | bytes %-5s %8.2f ms | %s\n", w, ms_walk,
+               bytes ? "found" : "none", ms_bytes, p.c_str());
+        if (walk != lembed::detail::OnnxGraphScan::unparsable) {
+            ASSERT((walk == lembed::detail::OnnxGraphScan::found) == bytes,
+                   "walk and byte search agree on a real model");
+        }
+
+        /* create_from_path scans the file once it is in memory. */
+        std::ifstream in(p, std::ios::binary);
+        const std::string blob((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        const auto t3 = clock::now();
+        const bool mem_walk = onnx_bytes_use_dynamic_quantization(blob.data(), blob.size());
+        const auto t4 = clock::now();
+        const bool mem_bytes =
+            lembed::detail::onnx_bytes_contain_dynamic_quant_marker(blob.data(), blob.size());
+        const auto t5 = clock::now();
+        printf("mem:  walk %-10s %8.2f ms | bytes %-5s %8.2f ms\n", mem_walk ? "found" : "none",
+               std::chrono::duration<double, std::milli>(t4 - t3).count(),
+               mem_bytes ? "found" : "none",
+               std::chrono::duration<double, std::milli>(t5 - t4).count());
+        ASSERT(mem_walk == mem_bytes, "in-memory walk and byte search agree on a real model");
+    }
 }
 
 static bool embed(lembed_text_embedding_t* ctx, const std::vector<const char*>& texts,
@@ -218,6 +366,8 @@ static void part_c_reranker() {
 
 int main() {
     part_a_detector();
+    part_a2_walker();
+    part_d_scan_dir();
     part_b_registry_variant();
     part_c_reranker();
     printf("\n%d passed, %d failed\n", passes, failures);

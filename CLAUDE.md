@@ -58,7 +58,9 @@ Depuis la racine du dépôt, en PowerShell :
 | Docs | `python scripts/generate_llm_docs.py` | si `README.md`, `docs/`, `examples/` ou le script ont changé |
 
 Raccourci : `.\run_tests.ps1` (build Debug + ctest).
-La CI wheel exige une couverture Python ≥ 40 % (`--cov-fail-under=40`).
+La CI exige une couverture Python ≥ 75 % (`--cov-fail-under=75`, dans `tests.yml`,
+`build-wheel.yml` et `release.yml`). Mesuré le 2026-12-08 : 87-88 % avec les tests
+réseau, 78 % sans réseau ; le seuil garde de la marge si un téléchargement échoue.
 
 ## 4. Pièges déjà rencontrés
 
@@ -90,8 +92,11 @@ La CI wheel exige une couverture Python ≥ 40 % (`--cov-fail-under=40`).
   boucle est quadratique (5 s pour charger les 39k merges BPE de jina avant #165). Toujours
   parcourir avec `cJSON_ArrayForEach`.
 - **llama.cpp et paires BERT** : le graphe BERT donne le type de token 0 à tout le monde
-  (`src/models/bert.cpp`) ; un cross-encoder à deux segments (jina v1) ne peut pas être
-  fidèle en GGUF, il est refusé (#168).
+  (`src/models/bert.cpp`) ; les cross-encoders GGUF qui déclarent deux types sont refusés
+  (#168). Pour jina v1, la vraie cause est ailleurs : son tokenizer HF (`RobertaProcessing`)
+  met déjà tout en type 0, mais llama.cpp le découpe façon GPT-2 (niveau octet) au lieu de
+  son BPE `Whitespace`. Passer le type 1 via `llama_batch.embd` a été essayé : Pearson 0,85
+  seulement (2026-12-07).
 
 ## 5. Garde-fous de périmètre
 
@@ -109,7 +114,7 @@ La CI wheel exige une couverture Python ≥ 40 % (`--cov-fail-under=40`).
 - GPU (CUDA, DirectML, CoreML, TensorRT, Vulkan, Metal) : hors périmètre jusqu'après 1.x.
 - Ne jamais présumer qu'une quantification est plus rapide : mesurer.
 
-## 6. État de la roadmap (au 2026-12-03)
+## 6. État de la roadmap (au 2026-12-06)
 
 Le détail vit dans `.kilo/plans/roadmap.md` et `.kilo/plans/le11-corrections.md` ;
 cette section n'en est qu'un résumé.
@@ -170,23 +175,45 @@ bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revéri
 - **GGUF dense** : `llama_encode` prend 99,5 % du temps, l'écart est dans les noyaux
   ggml. Seul réglage retenu : 16 séquences par encode au lieu de 8 (campagne calme du
   2026-12-01, +5,0 % MiniLM et +6,8 % bge sur textes courts, textes longs inchangés).
-- **Prochaine release = 2.0.0** (rupture, #166) : les vecteurs d'image changent. Garder un
-  merge commit pour la PR `dev` → `main` (un squash perdrait le pied `BREAKING CHANGE:`).
-- **T25 en cours** (`.kilo/plans/t25-registry-fidelity.md`) : baselines rafraîchies (#162) ;
+- **2.0.0 publiée le 2026-12-05** (#173, rupture #166 : les vecteurs d'image changent).
+  Une PR `dev` → `main` qui porte un `BREAKING CHANGE:` se merge en merge commit, jamais
+  en squash. Vérifier la version avant le merge : `semantic-release --noop version
+  --print` dans un clone temporaire, sur une branche `main` locale à ce clone.
+- **Train 2.0.x** (issues #174 à #177, intégration whoosh-NG) : 2.0.1 (#178,
+  `LembedClosedError` après `close()`, propriété `closed`, finaliseurs `weakref.finalize`),
+  2.0.2 (#179 et #180 : barre de téléchargement seulement sur un terminal par défaut,
+  `LIBEMBEDDING_NO_PROGRESS` / `HF_HUB_DISABLE_PROGRESS_BARS` ; doc de `embed_batched`).
+  Un nouveau fichier doit porter le tampon `Version:` de la version courante de `main`,
+  sinon le contrôle des tampons bloque la release (cas de #180).
+- **T25 clos** (`.kilo/plans/t25-registry-fidelity.md`) : baselines rafraîchies (#162) ;
   prétraitement image selon la recette HF de chaque modèle, rééchantillonneur identique à
   Pillow (#164, cosinus de 0,81-0,94 à ≥ 0,9997, 1,0 sur PNG) ; nomic-vision fonctionne,
   clip int8 étiqueté `DYNAMIC` et une image par run, `create_from_path` accepte
-  `onnx/model.onnx` (#167). Reste : les gros modèles (~30 Go, sur accord).
-- **Reranker GGUF à deux types de tokens refusé** (#168) : llama.cpp code en dur le type 0
-  pour BERT (`bert.cpp`), donc jina-reranker-v1-turbo GGUF donnait Pearson 0,78. Correctif
-  possible plus tard : passer nos propres embeddings d'entrée (`llama_batch.embd`).
+  `onnx/model.onnx` (#167). Gros modèles mesurés le 2026-12-07 (18 baselines, tous à
+  cosinus ou Pearson 1,0). Ils ont révélé que ModernBERT tokenisait octet par octet :
+  les merges BPE écrits en paires `["a", "b"]` (tokenizers >= 0.20) étaient ignorés,
+  corrigé en 2.0.4 (#186). embeddinggemma et jina-reranker-v2 restent bloqués par le
+  garde-fou de licence (voulu).
+- **Reranker GGUF à deux types de tokens refusé** (#168) : jina-reranker-v1-turbo GGUF
+  donnait Pearson 0,78. Cause revue le 2026-12-07 : la tokenisation de llama.cpp (GPT-2
+  byte-level au lieu du BPE `Whitespace`), pas les types de tokens. Le refus reste ; seul
+  vrai correctif possible : tokeniser avec notre BPE HF-exact construit depuis le vocabulaire
+  GGUF (non décidé).
 - **Benchmarks concurrentiels complétés** (`benchmarks/competitive/results.md`) : reranker
   +93 % (jina) et +75 % (bge) face à FastEmbed au lot 32 (#163) ; image à égalité avec
   FastEmbed, RSS 3 à 27 % plus bas (#170) ; chargement à froid sans piège quadratique
   après #165 (merges BPE en temps linéaire : jina 5,0 → 0,40 s, CLIP texte 8,5 → 0,93 s)
   et #169.
 
+- **T28** (#172) : nDCG/MRR des rerankers sur BEIR SciFact et NFCorpus
+  (`benchmarks/reranking/results_beir.md`). bge-reranker-base ONNX identique à PyTorch
+  (Spearman 1,0000) ; GGUF Q4_K_M −1,5 point de nDCG sur SciFact ; jina INT8 sans perte.
+  Qwen3-Reranker GGUF refusé (décodeur). Un long process qui charge torch et ORT ensemble
+  a calé (9 h pour 25 requêtes), non reproduit en process neuf : un process par modèle.
+
 Ouvert :
-- Qualité : T25 (gros modèles), T28.
-- Perf, petits points : scan `DynamicQuantize` de 40 à 60 ms sur les petits fichiers
-  quantifiés ; coût fixe d'environ 180 ms par `create` (environnement ORT).
+- Suite T28 close (#183) : le registry garde Q4_K_M pour bge-reranker-v2-m3 (Q8_0
+  plus lent, INT8 ONNX 2,6 fois plus de RSS). Scan `DynamicQuantize` remplacé par un
+  parcours du graphe protobuf (#184). Coût fixe d'environ 180 ms par `create` : c'est la
+  session ORT elle-même (optimisation du graphe), clos sans correctif.
+- Rien d'ouvert en qualité ni en perf à cette date.

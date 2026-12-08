@@ -32,6 +32,9 @@ on:
         required: false
         default: "60"
 
+permissions:
+  contents: read
+
 concurrency:
   group: fuzz-${{ github.ref }}
   cancel-in-progress: true

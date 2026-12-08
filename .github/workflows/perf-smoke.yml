@@ -9,6 +9,9 @@ name: Perf smoke (reusable)
 on:
   workflow_call:
 
+permissions:
+  contents: read
+
 jobs:
   perf-smoke:
     name: Perf smoke (linux-x86_64)

@@ -301,8 +301,9 @@ static void test_cached_gguf_text() {
     lembed_text_embedding_free(ctx);
 }
 
-/* The jina v1 GGUF needs two token types, which llama.cpp cannot pass: it is
- * refused with LEMBED_ERROR_UNSUPPORTED instead of scoring pairs wrongly. */
+/* The jina v1 GGUF (two token types declared, tokenized differently by
+ * llama.cpp) is refused with LEMBED_ERROR_UNSUPPORTED instead of scoring
+ * pairs wrongly. */
 static void test_cached_two_segment_gguf_reranker_refused() {
     const lembed_gguf_model_info_t* info = lembed_find_gguf_model("Jina-Reranker-v1-Turbo-En");
     ASSERT(info != nullptr, "Jina reranker is in the GGUF registry");

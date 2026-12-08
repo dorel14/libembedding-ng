@@ -27,6 +27,9 @@ on:
         type: string
         default: ""
 
+permissions:
+  contents: read
+
 env:
   ONNXRUNTIME_VERSION: "1.31.0"
   # protoc runs on the build machine; ORT 1.31.0 pins protobuf 33.6 (cmake/deps.txt).
@@ -131,7 +134,7 @@ jobs:
       - name: Cross-compile libembedding and build the raw wheel
         run: bash scripts/build_wheel_armv7l.sh ort-armv7l
 
-      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
         with:
           platforms: arm
 
@@ -161,6 +164,8 @@ jobs:
           required = ["LICENSE", "licenses/THIRD_PARTY_NOTICES.md", "licenses/onnxruntime.LICENSE",
                       "licenses/onnxruntime.ThirdPartyNotices.txt", "licenses/llama.cpp.LICENSE",
                       "licenses/cJSON.LICENSE", "licenses/stb.LICENSE",
+                      "licenses/llama.cpp-extra.LICENSE", "licenses/Pillow.LICENSE",
+                      "licenses/Unicode.LICENSE",
                       "licenses/curl.COPYING", "licenses/mbedtls.LICENSE"]
           forbidden = ["libcurl", "libssl", "libcrypto", "libgnutls"]
           failed = False

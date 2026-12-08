@@ -2,7 +2,7 @@
  * libembedding - detail/normalize.hpp
  * L2 normalization for embedding vectors
  *
- * Auteur: David Orel
+ * Auteur: Adib Mohsin (pacifio/libembedding), David Orel
  * Version: 2.0.4
  *
  * SPDX-License-Identifier: MIT

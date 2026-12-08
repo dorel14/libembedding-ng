@@ -1,6 +1,6 @@
 """Model name resolution and registry queries.
 
-Auteur: David Orel
+Auteur: Adib Mohsin (pacifio/libembedding), David Orel
 Version: 2.0.4
 """
 

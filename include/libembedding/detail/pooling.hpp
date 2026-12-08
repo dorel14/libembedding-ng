@@ -2,7 +2,7 @@
  * libembedding - detail/pooling.hpp
  * CLS and Mean pooling implementations
  *
- * Auteur: David Orel
+ * Auteur: Adib Mohsin (pacifio/libembedding), David Orel
  * Version: 2.0.4
  *
  * SPDX-License-Identifier: MIT

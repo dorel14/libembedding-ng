@@ -2,7 +2,7 @@
  * libembedding - C Header-Only Embedding Library
  * error.h - Error codes and error reporting
  *
- * Auteur: David Orel
+ * Auteur: Adib Mohsin (pacifio/libembedding), David Orel
  * Version: 2.0.4
  *
  * SPDX-License-Identifier: MIT

@@ -382,7 +382,10 @@ runtime doit encore transférer ses logits pour le pooling.
     1024 : 25,5 / 26,1 / 26,4 / 24,0 documents/s, 276 / 325 / 415 / 596 MiB.
   - 96 dépêches Reuters (`reuters_clean.txt`, longues), batch 16 : sans budget
     1,51 documents/s et 2 208 MiB ; budget 512 / 1024 / 2048 : 1,83 / 1,61 /
-    1,63 documents/s, 358 / 481 / 728 MiB.
+    1,63 documents/s, 358 / 481 / 728 MiB. Ce corpus n'est plus dans le
+    dépôt (conditions de licence contradictoires, voir
+    `docs/compliance/DATA_LICENSES.md`) : le reproduire avec le jeu
+    Reuters-21578 de l'UCI, téléchargé à part.
 
   512 est le meilleur débit sur les deux profils et borne la mémoire.
 

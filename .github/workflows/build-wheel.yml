@@ -14,6 +14,9 @@ on:
         type: string
         default: ""
 
+permissions:
+  contents: read
+
 env:
   ONNXRUNTIME_VERSION: "1.31.0"
   # PyPI answers 429/5xx now and then: retry with a longer timeout.
@@ -383,7 +386,9 @@ jobs:
           system, wheels = sys.argv[1], sys.argv[2:]
           required = ["LICENSE", "licenses/THIRD_PARTY_NOTICES.md", "licenses/onnxruntime.LICENSE",
                       "licenses/onnxruntime.ThirdPartyNotices.txt", "licenses/llama.cpp.LICENSE",
-                      "licenses/cJSON.LICENSE", "licenses/stb.LICENSE"]
+                      "licenses/cJSON.LICENSE", "licenses/stb.LICENSE",
+                      "licenses/llama.cpp-extra.LICENSE", "licenses/Pillow.LICENSE",
+                      "licenses/Unicode.LICENSE"]
           required += {"Linux": ["licenses/curl.COPYING", "licenses/mbedtls.LICENSE"],
                        "Windows": ["licenses/curl.COPYING", "licenses/zlib.LICENSE"]}.get(system, [])
           forbidden = {"Linux": ["libcurl", "libssl", "libcrypto", "libgnutls"],
@@ -518,7 +523,7 @@ jobs:
           (cd "$RUNNER_TEMP" && python "$GITHUB_WORKSPACE/scripts/ci_prefetch_models.py")
           # 600 s: network tests download models of several hundred MB, and a
           # slow runner download is not a hang (it failed the 1.15.0 release).
-          pytest tests/ -v --timeout=600 --cov=libembedding --cov-fail-under=40
+          pytest tests/ -v --timeout=600 --cov=libembedding --cov-fail-under=75
 
       - name: Save downloaded models
         if: always() && steps.models.outputs.cache-hit != 'true'

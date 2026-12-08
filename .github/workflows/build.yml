@@ -6,6 +6,9 @@ on:
     # would otherwise run no CI at all until the later PR to `main`.
     branches: [main, dev]
 
+permissions:
+  contents: read
+
 jobs:
   all:
     name: Full CI

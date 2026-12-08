@@ -143,23 +143,31 @@ inline int llama_token_type_count(const struct llama_model* model) {
     return std::atoi(buf);
 }
 
-/* llama.cpp's BERT graph adds token-type row 0 to every token
- * (third_party/llama.cpp/src/models/bert.cpp, "token types are hardcoded to
- * zero"), and its API has no way to pass segment ids. A cross-encoder trained
- * with two segments (jina-reranker-v1-turbo: the document is type 1) then
- * scores the pair as if both halves were the query: Pearson 0.78 against the
- * same model in ONNX on SciFact pairs. Refuse such rerankers instead of
- * returning wrong scores. Single-segment ones (XLM-R, bge-reranker) are fine,
- * and a dense embedder only ever uses segment 0. */
+/* GGUF cross-encoders that declare two token types are refused, because
+ * llama.cpp cannot score them faithfully:
+ * - its BERT graph adds token-type row 0 to every token
+ *   (third_party/llama.cpp/src/models/bert.cpp, "token types are hardcoded to
+ *   zero") and its API takes no segment ids, so a BERT pair model whose
+ *   tokenizer gives the document type 1 (BertProcessing) is scored wrongly;
+ * - jina-reranker-v1-turbo, the model that showed it (Pearson 0.78 against
+ *   ONNX on SciFact pairs), does not actually use type 1: its tokenizer.json
+ *   has RobertaProcessing, which gives every token type 0, like our HF-exact
+ *   tokenizer. Its gap comes from tokenization: llama.cpp maps its
+ *   "jina-v1-en" pre-tokenizer to GPT-2 byte-level splitting
+ *   (llama-vocab.cpp), while the model's tokenizer is non-byte-level BPE with
+ *   the Whitespace pre-tokenizer. Passing type 1 through llama_batch.embd was
+ *   tried (2026-12-07) and only reached Pearson 0.85.
+ * Single-segment models (XLM-R, bge-reranker) are fine, and a dense embedder
+ * only ever uses segment 0. */
 inline void llama_require_single_segment_reranker(const struct llama_model* model,
                                                   const char* path) {
     const int types = llama_token_type_count(model);
     if (types > 1) {
         std::string msg =
-            "GGUF cross-encoders trained with two token types (sentence pairs as "
-            "segments A and B, e.g. jina-reranker-v1-turbo) are not supported: "
-            "llama.cpp cannot pass the segment ids, so the scores would be wrong. "
-            "Use the ONNX model instead: ";
+            "GGUF cross-encoders with two token types (e.g. jina-reranker-v1-turbo) "
+            "are not supported: llama.cpp gives every token type 0 and, for jina v1, "
+            "tokenizes differently from the model's own tokenizer, so the scores "
+            "would be wrong. Use the ONNX model instead: ";
         msg += path ? path : "";
         throw LlamaUnsupportedError(msg);
     }

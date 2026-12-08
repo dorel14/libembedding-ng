@@ -20,6 +20,9 @@ on:
         type: string
         default: ""
 
+permissions:
+  contents: read
+
 env:
   ONNXRUNTIME_VERSION: "1.31.0"
   ANDROID_API: "24"

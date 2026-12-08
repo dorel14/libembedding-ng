@@ -8,6 +8,9 @@ on:
     branches: [main]
   workflow_call:
 
+permissions:
+  contents: read
+
 env:
   ONNXRUNTIME_VERSION: "1.31.0"
 
@@ -202,7 +205,7 @@ jobs:
           pip install pytest-timeout
           # Prefetch with retries (no-op on a cache hit), see build-wheel.yml.
           python ../scripts/ci_prefetch_models.py
-          pytest tests/ -q --timeout=600 --cov=libembedding --cov-fail-under=40
+          pytest tests/ -q --timeout=600 --cov=libembedding --cov-fail-under=75
 
       # On failure: which runtime DLLs sit next to the tests and which ones
       # Windows ships, so a crash in the first ORT call can be told apart

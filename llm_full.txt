@@ -1,6 +1,6 @@
 # libembedding-ng — Full Technical Documentation
 
-Version: 2.0.1
+Version: 2.0.4
 Source: https://github.com/dorel14/libembedding
 Site: https://dorel14.github.io/libembedding-ng/
 
@@ -3011,7 +3011,7 @@ the llama.cpp backend. The registry below (`lembed_list_gguf_models()`, source:
 | `BGE-Reranker-Base` (reranker) | `BAAI/bge-reranker-base` | `sinjab/bge-reranker-base-Q4_K_M-GGUF` | Q4_K_M | — | ~219 MB | MIT (conversion tagged Apache-2.0) |
 | `BGE-Reranker-Large` (reranker) | `BAAI/bge-reranker-large` | `sinjab/bge-reranker-large-Q4_K_M-GGUF` | Q4_K_M | — | ~407 MB | MIT (conversion tagged Apache-2.0) |
 | `Qwen3-Reranker-0.6B` (reranker) | `Qwen/Qwen3-Reranker-0.6B` | `sinjab/Qwen3-Reranker-0.6B-Q4_K_M-GGUF` | Q4_K_M | — | ~396 MB | Apache-2.0 — **not supported yet** (decoder-only, `LEMBED_ERROR_UNSUPPORTED` at create), planned for 1.17 |
-| `Jina-Reranker-v1-Turbo-En` (reranker) | `jinaai/jina-reranker-v1-turbo-en` | `sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF` | Q8_0 | — | ~36 MB | Apache-2.0 — **refused** (`LEMBED_ERROR_UNSUPPORTED` at create): the model needs two token types (query and document segments) and llama.cpp gives every token type 0, so its scores were wrong (Pearson 0.78 against ONNX). Use the ONNX model. |
+| `Jina-Reranker-v1-Turbo-En` (reranker) | `jinaai/jina-reranker-v1-turbo-en` | `sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF` | Q8_0 | — | ~36 MB | Apache-2.0 — **refused** (`LEMBED_ERROR_UNSUPPORTED` at create): its scores were wrong (Pearson 0.78 against ONNX) because llama.cpp tokenizes it with GPT-2 byte-level splitting, while the model's own tokenizer is a Whitespace BPE. Use the ONNX model. |
 
 Any other GGUF file can still be loaded by path; the registry only records files that were checked.
 
@@ -3118,20 +3118,30 @@ of PR #62 (0 id mismatches against HF on the corpus).
 Status on the minimum cosine: **validated** >= 0.999, **degraded** 0.99 to 0.999,
 **broken** < 0.99. Measured on 2026-11-22, after the Unigram (PR #68), byte-level BPE
 (PR #79) and `Whitespace` BPE (PR #97) tokenizers; quantized siblings in the same row.
+The larger models (up to 2.3 GB) were measured on 2026-12-07; their baselines are in
+`python/tests/data/model_baselines.json`.
 
 | Model | Tokenizer family | Min / mean cosine (all) | English min | Status |
 |---|---|---|---|---|
 | all-MiniLM-L6-v2, L12-v2 | WordPiece | 1.000 / 1.000 | 1.000 | validated |
 | bge-small-en-v1.5, bge-base-en-v1.5 | WordPiece | 1.000 / 1.000 | 1.000 | validated |
 | nomic-embed-text-v1.5 | WordPiece | 1.000 / 1.000 | 1.000 | validated |
-| mxbai-embed-large-v1 (quantized) | WordPiece | 1.000 / 1.000 | 1.000 | validated |
-| gte-base-en-v1.5, gte-large-en-v1.5 (quantized) | WordPiece | 1.000 / 1.000 | 1.000 | validated |
+| nomic-embed-text-v1 | WordPiece | 1.000 / 1.000 | 1.000 | validated |
+| mxbai-embed-large-v1 (FP32 and quantized) | WordPiece | 1.000 / 1.000 | 1.000 | validated |
+| gte-base-en-v1.5, gte-large-en-v1.5 (FP32 and quantized) | WordPiece | 1.000 / 1.000 | 1.000 | validated |
 | snowflake-arctic-embed-xs / s / m / m-long / l | WordPiece | 1.000 / 1.000 | 1.000 | validated |
+| all-mpnet-base-v2 | WordPiece | 1.000 / 1.000 | 1.000 | validated |
+| bge-large-en-v1.5 (FP32 and optimized), bge-small-zh-v1.5, bge-large-zh-v1.5 | WordPiece | 1.000 / 1.000 | 1.000 | validated |
+| jina-embeddings-v2-base-en | WordPiece | 1.000 / 1.000 | 1.000 | validated |
 | Splade_PP_en_v1 (sparse, cosine of the vectors) | WordPiece | 1.000 / 1.000 | 1.000 | validated |
-| paraphrase-multilingual-MiniLM-L12-v2 | Unigram (SentencePiece) | 1.000 / 1.000 | 1.000 | validated |
-| multilingual-e5-small | Unigram (SentencePiece) | 1.000 / 1.000 | 1.000 | validated |
+| paraphrase-multilingual-MiniLM-L12-v2, paraphrase-multilingual-mpnet-base-v2 | Unigram (SentencePiece) | 1.000 / 1.000 | 1.000 | validated |
+| multilingual-e5-small / base / large | Unigram (SentencePiece) | 1.000 / 1.000 | 1.000 | validated |
+| bge-m3 (dense and sparse) | Unigram (SentencePiece) | 1.000 / 1.000 | 1.000 | validated |
 | clip-vit-base-patch32 (text) | BPE byte-level | 1.000 / 1.000 | 1.000 | validated |
+| jina-embeddings-v2-base-code | BPE byte-level | 1.000 / 1.000 | 1.000 | validated |
+| modernbert-embed-large | BPE byte-level | 1.000 / 1.000 | 1.000 | validated since 2.0.4 (before: mean 0.70, BPE merges written as `["a", "b"]` pairs were ignored) |
 | jina-reranker-v1-turbo-en (reranker, Pearson of the scores; quantized 0.99996) | BPE (not byte-level, `Whitespace`) | 1.000 | n/a | validated |
+| bge-reranker-base, bge-reranker-v2-m3 (reranker, Pearson of the scores) | Unigram (SentencePiece) | 1.000 | n/a | validated |
 
 Reading: **every measured model matches the reference** on the whole multilingual
 corpus, whatever the tokenizer family (WordPiece, Unigram, byte-level BPE, `Whitespace`
@@ -3139,12 +3149,9 @@ BPE). The reranker (ONNX and GGUF) encodes a real pair, like HF (GGUF builds it 
 the vocabulary's special tokens); its reference is the raw logit over 8 pairs,
 Russian and Chinese included.
 
-Not measured (not in the local cache or over 560 MB; the family comes from the
-architecture, not from the `tokenizer.json`): all-mpnet-base-v2, bge-large-en-v1.5,
-bge-small/large-zh-v1.5, nomic-embed-text-v1 and jina-embeddings-v2 (WordPiece),
-bge-m3, multilingual-e5-base/large, paraphrase-multilingual-mpnet-base-v2 and the
-XLM-R rerankers (Unigram), modernbert-embed-large (byte-level BPE), embeddinggemma-300m
-(SentencePiece), the image models and the GGUF models. These are **not validated**.
+Not measured here: embeddinggemma-300m and jina-reranker-v2-base-multilingual, whose
+licences are not MIT-compatible (the download is refused), and the GGUF models. The
+image models have their own baselines in the same file.
 
 ## Querying model information
 
@@ -4300,7 +4307,7 @@ Python nor the `tokenizers` package.
 | WordPiece, `<s>`/`</s>` | all-mpnet-base-v2 | identical to HF, 0/54 |
 | Unigram (SentencePiece, `nmt_nfkc`) | multilingual-e5, paraphrase-multilingual, bge-m3, bge-reranker | identical to HF, 0/54 (precompiled charsmap, WhitespaceSplit + Metaspace, Viterbi, unk fusion, byte fallback); embeddings at cosine 1.000 from the reference. Reranker pairs: not covered yet |
 | Byte-level BPE (`Split` + `ByteLevel`, `</w>` suffix) | CLIP text | identical to HF, 0/54; embeddings at cosine 1.000 from the reference (before: min 0.29, mean 0.76). NFC limited to Latin (letters + U+0300-036F diacritics), Unicode 15.0 tables for `\p{L}`/`\p{N}` |
-| Byte-level BPE, others (ModernBERT, GPT-2) | ModernBERT | recognised when the JSON uses the same building blocks, otherwise falls back to the legacy path; not measured |
+| Byte-level BPE, others (ModernBERT, GPT-2) | ModernBERT, jina-embeddings-v2-base-code | embeddings at cosine 1.000 from the reference. BPE merges are read in both forms, `"a b"` and `["a", "b"]` (tokenizers >= 0.20); before 2.0.4, ModernBERT lost all its merges (mean cosine 0.70) |
 
 Normalisation coverage (strip accents + lowercase), checked codepoint by codepoint up
 to U+2FFFF: Latin (Latin-1, Extended-A/B, Extended Additional including Vietnamese),
@@ -7433,7 +7440,7 @@ liste les fichiers vérifiés.
 | `BGE-Reranker-Base` (reranker) | `BAAI/bge-reranker-base` | `sinjab/bge-reranker-base-Q4_K_M-GGUF` | Q4_K_M | — | ~219 Mo | MIT (conversion étiquetée Apache-2.0) |
 | `BGE-Reranker-Large` (reranker) | `BAAI/bge-reranker-large` | `sinjab/bge-reranker-large-Q4_K_M-GGUF` | Q4_K_M | — | ~407 Mo | MIT (conversion étiquetée Apache-2.0) |
 | `Qwen3-Reranker-0.6B` (reranker) | `Qwen/Qwen3-Reranker-0.6B` | `sinjab/Qwen3-Reranker-0.6B-Q4_K_M-GGUF` | Q4_K_M | — | ~396 Mo | Apache-2.0 — **pas encore pris en charge** (décodeur seul, `LEMBED_ERROR_UNSUPPORTED` à la création), prévu en 1.17 |
-| `Jina-Reranker-v1-Turbo-En` (reranker) | `jinaai/jina-reranker-v1-turbo-en` | `sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF` | Q8_0 | — | ~36 Mo | Apache-2.0 — **refusé** (`LEMBED_ERROR_UNSUPPORTED` à la création) : le modèle a besoin de deux types de tokens (segments requête et document) et llama.cpp donne le type 0 à tous les tokens, d'où des scores faux (Pearson 0,78 contre ONNX). Utiliser le modèle ONNX. |
+| `Jina-Reranker-v1-Turbo-En` (reranker) | `jinaai/jina-reranker-v1-turbo-en` | `sinjab/jina-reranker-v1-turbo-en-Q8_0-GGUF` | Q8_0 | — | ~36 Mo | Apache-2.0 — **refusé** (`LEMBED_ERROR_UNSUPPORTED` à la création) : ses scores étaient faux (Pearson 0,78 contre ONNX), car llama.cpp le découpe en tokens à la manière de GPT-2 (niveau octet), alors que son propre tokenizer est un BPE découpé sur les espaces. Utiliser le modèle ONNX. |
 
 Tout autre fichier GGUF reste chargeable par chemin ; le registre ne recense que des fichiers vérifiés.
 
@@ -7521,21 +7528,30 @@ WordPiece de la PR #62 (0 écart d'ids avec HF sur le corpus).
 Statut selon le cosinus minimal : **validé** >= 0,999, **dégradé** 0,99 à 0,999,
 **cassé** < 0,99. Mesuré le 2026-11-22, après les tokenizers Unigram (PR #68),
 BPE byte-level (PR #79) et BPE `Whitespace` (PR #97) ; les variantes quantifiées sont
-dans la même ligne.
+dans la même ligne. Les modèles plus gros (jusqu'à 2,3 Go) ont été mesurés le
+2026-12-07 ; leurs baselines sont dans `python/tests/data/model_baselines.json`.
 
 | Modèle | Famille de tokenizer | Cosinus min / moyen (tous) | Anglais min | Statut |
 |---|---|---|---|---|
 | all-MiniLM-L6-v2, L12-v2 | WordPiece | 1,000 / 1,000 | 1,000 | validé |
 | bge-small-en-v1.5, bge-base-en-v1.5 | WordPiece | 1,000 / 1,000 | 1,000 | validé |
 | nomic-embed-text-v1.5 | WordPiece | 1,000 / 1,000 | 1,000 | validé |
-| mxbai-embed-large-v1 (quantifié) | WordPiece | 1,000 / 1,000 | 1,000 | validé |
-| gte-base-en-v1.5, gte-large-en-v1.5 (quantifié) | WordPiece | 1,000 / 1,000 | 1,000 | validé |
+| nomic-embed-text-v1 | WordPiece | 1,000 / 1,000 | 1,000 | validé |
+| mxbai-embed-large-v1 (FP32 et quantifié) | WordPiece | 1,000 / 1,000 | 1,000 | validé |
+| gte-base-en-v1.5, gte-large-en-v1.5 (FP32 et quantifié) | WordPiece | 1,000 / 1,000 | 1,000 | validé |
 | snowflake-arctic-embed-xs / s / m / m-long / l | WordPiece | 1,000 / 1,000 | 1,000 | validé |
+| all-mpnet-base-v2 | WordPiece | 1,000 / 1,000 | 1,000 | validé |
+| bge-large-en-v1.5 (FP32 et optimisé), bge-small-zh-v1.5, bge-large-zh-v1.5 | WordPiece | 1,000 / 1,000 | 1,000 | validé |
+| jina-embeddings-v2-base-en | WordPiece | 1,000 / 1,000 | 1,000 | validé |
 | Splade_PP_en_v1 (sparse, cosinus des vecteurs) | WordPiece | 1,000 / 1,000 | 1,000 | validé |
-| paraphrase-multilingual-MiniLM-L12-v2 | Unigram (SentencePiece) | 1,000 / 1,000 | 1,000 | validé |
-| multilingual-e5-small | Unigram (SentencePiece) | 1,000 / 1,000 | 1,000 | validé |
+| paraphrase-multilingual-MiniLM-L12-v2, paraphrase-multilingual-mpnet-base-v2 | Unigram (SentencePiece) | 1,000 / 1,000 | 1,000 | validé |
+| multilingual-e5-small / base / large | Unigram (SentencePiece) | 1,000 / 1,000 | 1,000 | validé |
+| bge-m3 (dense et sparse) | Unigram (SentencePiece) | 1,000 / 1,000 | 1,000 | validé |
 | clip-vit-base-patch32 (texte) | BPE byte-level | 1,000 / 1,000 | 1,000 | validé |
+| jina-embeddings-v2-base-code | BPE byte-level | 1,000 / 1,000 | 1,000 | validé |
+| modernbert-embed-large | BPE byte-level | 1,000 / 1,000 | 1,000 | validé depuis 2.0.4 (avant : moyenne 0,70, les fusions BPE écrites en paires `["a", "b"]` étaient ignorées) |
 | jina-reranker-v1-turbo-en (reranker, Pearson des scores ; quantifié 0,99996) | BPE (non byte-level, `Whitespace`) | 1,000 | n/d | validé |
+| bge-reranker-base, bge-reranker-v2-m3 (reranker, Pearson des scores) | Unigram (SentencePiece) | 1,000 | n/d | validé |
 
 Lecture : **tous les modèles mesurés reproduisent la référence** sur tout le corpus
 multilingue, quelle que soit la famille de tokenizer (WordPiece, Unigram, BPE byte-level,
@@ -7543,12 +7559,9 @@ BPE `Whitespace`). Le reranker (ONNX et GGUF) encode une vraie paire, comme HF (
 la construit depuis les tokens spéciaux du vocabulaire) ; sa référence est le logit brut
 sur 8 paires, dont russe et chinois.
 
-Non mesurés (absents du cache local ou de plus de 560 Mo ; la famille vient de
-l'architecture, pas du `tokenizer.json`) : all-mpnet-base-v2, bge-large-en-v1.5,
-bge-small/large-zh-v1.5, nomic-embed-text-v1 et jina-embeddings-v2 (WordPiece), bge-m3,
-multilingual-e5-base/large, paraphrase-multilingual-mpnet-base-v2 et les rerankers XLM-R
-(Unigram), modernbert-embed-large (BPE byte-level), embeddinggemma-300m (SentencePiece),
-les modèles d'image et les modèles GGUF. Ils sont **non validés**.
+Non mesurés ici : embeddinggemma-300m et jina-reranker-v2-base-multilingual, dont la
+licence n'est pas compatible MIT (le téléchargement est refusé), et les modèles GGUF.
+Les modèles d'image ont leurs propres baselines dans le même fichier.
 
 ## Obtention des informations de modèle
 
@@ -8721,7 +8734,7 @@ ni de Python ni du paquet `tokenizers`.
 | WordPiece, `<s>`/`</s>` | all-mpnet-base-v2 | identique à HF, 0/54 |
 | Unigram (SentencePiece, `nmt_nfkc`) | multilingual-e5, paraphrase-multilingual, bge-m3, bge-reranker | identique à HF, 0/54 (charsmap précompilé, WhitespaceSplit + Metaspace, Viterbi, fusion des inconnus, byte fallback) ; embeddings à cosinus 1,000 de la référence. Paires du reranker : pas encore couvertes |
 | BPE byte-level (`Split` + `ByteLevel`, suffixe `</w>`) | CLIP texte | identique à HF, 0/54 ; embeddings à cosinus 1,000 de la référence (avant : min 0,29, moyenne 0,76). NFC limité au latin (lettres + diacritiques U+0300-036F), tables Unicode 15.0 pour `\p{L}`/`\p{N}` |
-| BPE byte-level, autres (ModernBERT, GPT-2) | ModernBERT | reconnu si le JSON utilise les mêmes briques, sinon repli sur l'ancien chemin ; non mesuré |
+| BPE byte-level, autres (ModernBERT, GPT-2) | ModernBERT, jina-embeddings-v2-base-code | embeddings à cosinus 1,000 de la référence. Fusions BPE lues sous les deux formes, `"a b"` et `["a", "b"]` (tokenizers >= 0.20) ; avant 2.0.4, ModernBERT perdait toutes ses fusions (cosinus moyen 0,70) |
 
 Couverture de la normalisation (strip accents + minuscules), vérifiée point de code par
 point de code jusqu'à U+2FFFF : Latin (Latin-1, Étendu-A/B, Étendu additionnel dont le
@@ -12750,6 +12763,22 @@ Ce que dit le tableau :
 - **Le fichier GGUF Q4_K_M de bge-reranker-base perd un peu de fidélité de classement.** Spearman contre le modèle ONNX FP32 : 0,972 (SciFact) et 0,951 (NFCorpus). Sur SciFact cela coûte 1,5 point de nDCG et le place sous le premier étage ; sur NFCorpus les deux formats finissent à égalité.
 - **jina v1 INT8 dynamique garde le classement.** Spearman 0,991 et 0,985 contre FP32, nDCG@10 à 0,001 près.
 - **Qwen3-Reranker-0.6B est refusé** (`LEMBED_ERROR_UNSUPPORTED`) : c'est un modèle décodeur seul, et le chemin reranker llama.cpp ne sert que des encodeurs.
+
+#### Autres fichiers de bge-reranker-v2-m3
+
+Trois exports hors registry, comparés au fichier Q4_K_M du registry sur SciFact (top 10). Vitesse : 64 paires fixes, lot de 32, un sous-processus par fichier, médiane de 3 passes sur machine calme.
+
+| Fichier | Format | nDCG@10 | MRR@10 | Spearman vs Q4_K_M | Paires/s | RSS max (Mo) |
+|---|---|---:|---:|---:|---:|---:|
+| registry (smarttasks), Q4_K_M | GGUF | 0,7341 | 0,7079 | — | 0,92 | 540 |
+| gpustack, Q8_0 (Apache-2.0) | GGUF | 0,7386 | 0,7136 | 0,954 | 0,52 | 538 |
+| onnx-community, INT8 dynamique | ONNX | 0,7378 | 0,7131 | 0,920 | 1,74 | 1428 |
+| onnx-community, FP16 | ONNX | 0,7377 | 0,7137 | 0,925 | 0,65 | 3466 |
+
+- Les trois fichiers gagnent environ 0,004 de nDCG@10 sur Q4_K_M. C'est sous le bruit d'une seule exécution sur 300 requêtes.
+- Q8_0 est 1,8× plus lent que Q4_K_M, sans gain mesurable.
+- Le fichier INT8 d'onnx-community est 1,9× plus rapide mais prend 2,6× la mémoire, et son dépôt n'indique aucune licence. FP16 est plus lent que Q4_K_M et prend 6,4× la mémoire.
+- Le registry garde le fichier Q4_K_M.
 
 Mesuré sur un i7-1065G7 (ONNX Runtime 1.31.0, llama.cpp v1.0.0), une seule exécution : un écart de l'ordre de 0,005 sur environ 300 requêtes n'est pas significatif.
 
