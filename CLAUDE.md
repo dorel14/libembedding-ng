@@ -58,7 +58,9 @@ Depuis la racine du dépôt, en PowerShell :
 | Docs | `python scripts/generate_llm_docs.py` | si `README.md`, `docs/`, `examples/` ou le script ont changé |
 
 Raccourci : `.\run_tests.ps1` (build Debug + ctest).
-La CI wheel exige une couverture Python ≥ 40 % (`--cov-fail-under=40`).
+La CI exige une couverture Python ≥ 75 % (`--cov-fail-under=75`, dans `tests.yml`,
+`build-wheel.yml` et `release.yml`). Mesuré le 2026-12-08 : 87-88 % avec les tests
+réseau, 78 % sans réseau ; le seuil garde de la marge si un téléchargement échoue.
 
 ## 4. Pièges déjà rencontrés
 

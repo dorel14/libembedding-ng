@@ -8,6 +8,9 @@ on:
         type: string
         default: "3.12"
 
+permissions:
+  contents: read
+
 jobs:
   version-sync:
     name: Version sync check

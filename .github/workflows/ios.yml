@@ -15,6 +15,9 @@ on:
     branches: [dev, main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   ios:
     name: iOS (simulator tests + xcframework)

@@ -20,6 +20,9 @@ name: Wheel checks (reusable)
 on:
   workflow_call:
 
+permissions:
+  contents: read
+
 jobs:
   twine-check:
     name: twine check
