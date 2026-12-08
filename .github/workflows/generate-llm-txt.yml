@@ -11,6 +11,9 @@ on:
       - '.github/workflows/generate-llm-txt.yml'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   generate-llm-txt:
     runs-on: ubuntu-latest

@@ -8,6 +8,9 @@ on:
     branches: [dev, main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   wheel:
     uses: ./.github/workflows/build-wheel-armv7l.yml

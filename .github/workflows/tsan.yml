@@ -19,6 +19,9 @@ on:
       - ".github/workflows/tsan.yml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   ONNXRUNTIME_VERSION: "1.31.0"
   # Models the tests may download (tags: see tests/conc_support.h). The sparse
