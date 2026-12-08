@@ -8,7 +8,7 @@
  * way to copy a measurement into a result, and lets every task report P95.
  *
  * Auteur: David Orel
- * Version: 2.0.3
+ * Version: 2.0.4
  *
  * SPDX-License-Identifier: MIT
  */

@@ -10,7 +10,7 @@
  * batch of one), the cost does.
  *
  * Auteur: David Orel
- * Version: 2.0.3
+ * Version: 2.0.4
  *
  * SPDX-License-Identifier: MIT
  */

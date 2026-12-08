@@ -11,7 +11,7 @@
  * result reports the values the caller would get by default, unchanged.
  *
  * Auteur: David Orel
- * Version: 2.0.3
+ * Version: 2.0.4
  *
  * SPDX-License-Identifier: MIT
  */

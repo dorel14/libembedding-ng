@@ -3,7 +3,7 @@
  * Dynamic batching scheduler for llama.cpp session pool
  *
  * Auteur: David Orel
- * Version: 2.0.3
+ * Version: 2.0.4
  *
  * SPDX-License-Identifier: MIT
  */

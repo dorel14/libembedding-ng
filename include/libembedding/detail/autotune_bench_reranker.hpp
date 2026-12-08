@@ -12,7 +12,7 @@
  * grid filter, constraints and cache identity.
  *
  * Auteur: David Orel
- * Version: 2.0.3
+ * Version: 2.0.4
  *
  * SPDX-License-Identifier: MIT
  */
