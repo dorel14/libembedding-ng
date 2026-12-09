@@ -521,7 +521,7 @@ class ModelSelectionResult:
 | `reranker_auto_config_profile(profile="balanced", model_name=...)` | Configuration du reranker via un profil. |
 | `reranker_autotune_constrained(model_name, *, full=False, objective="balanced", min_tokens=64, max_latency_ms=500.0)` | Historique : auto-tune avec contraintes. |
 | `clear_reranker_autotune_cache(model_name=None)` | Efface le cache d'autotune du reranker. |
-| `auto_select_model(use_case="balanced")` | Sélectionne le meilleur modèle. Retourne `ModelSelectionResult`. |
+| `auto_select_model(use_case="balanced", *, force=False)` | Sélectionne le meilleur modèle. Retourne `ModelSelectionResult` avec `reason`, `candidates` (`ModelCandidate`), `from_cache` et `cache_path`. La décision est enregistrée : les appels suivants ne mesurent rien. `force=True` reclasse. |
 | `clear_autotune_cache(model_name=None)` | Efface le cache d'autotune texte (avec `None`, **tout** le répertoire d'autotune). |
 | `cache_path()` | Chemin du fichier de cache d'autotune. |
 

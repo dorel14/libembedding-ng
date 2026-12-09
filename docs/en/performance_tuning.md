@@ -397,6 +397,9 @@ result = auto_select_model("balanced")  # "speed", "quality", or "balanced"
 print(f"Best model: {result.model_name}")
 print(f"Config: {result.workers} workers × {result.threads} threads")
 print(f"Throughput: {result.throughput_docs_sec:.0f} docs/s")
+print(result.reason)        # why this model won
+print(result.from_cache)    # True: stored decision reused, nothing measured
+print(result.cache_path)    # file holding the decision
 
 # Create pool with optimal config
 pool = TextEmbeddingPool(
@@ -406,6 +409,30 @@ pool = TextEmbeddingPool(
 )
 embeddings = pool.embed(texts)
 ```
+
+### Stored and explained decision
+
+The first call on a machine measures every catalogue model (one quick autotune each,
+one to two minutes in all). The decision is then written to the autotune cache
+(`%LOCALAPPDATA%\libembedding\autotune\selection\` on Windows,
+`~/.cache/libembedding/autotune/selection/` elsewhere). Later calls, in any process,
+read it back and measure nothing. There is no need to note the chosen model and pin
+it by hand.
+
+The decision is made again when the hardware, the ONNX Runtime or library minor
+version, or the catalogue changes, and after `clear_autotune_cache()`.
+`auto_select_model(..., force=True)` ranks the models again without reading the
+stored decision.
+
+`result.reason` details each term of the winner's score, the runner-up and the gap.
+`result.candidates` lists every model weighed (`ModelCandidate`: throughput, latency,
+quality, score, or `measured=False` when the model could not be measured). Memory is
+an estimate (workers × 100 MB), not a measurement. The decision file is readable: it
+holds the same reason.
+
+In C: `lembed_auto_select_model_v2(use_case, force, &result)` fills
+`lembed_model_selection_v2_t` (`reason`, `candidates`, `from_cache`, `cache_path`).
+`lembed_auto_select_model()` also reuses the stored decision.
 
 ### Use cases
 

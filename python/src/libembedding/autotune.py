@@ -6,7 +6,12 @@ from ._binding import ffi, lib
 from ._status import check_status
 from .models import resolve_text_model
 from .sampling import _sample_corpus
-from .types import ModelSelectionResult, TuningResult, UnifiedTuningResult
+from .types import (
+    ModelCandidate,
+    ModelSelectionResult,
+    TuningResult,
+    UnifiedTuningResult,
+)
 
 # The C tuner benchmarks every configuration against the whole corpus, so an
 # unbounded user corpus would make a single call arbitrarily long. Cap it.
@@ -111,31 +116,74 @@ def autotune(
     return _run_autotune(model_name, mode, texts, max_sample_size)
 
 
+def _c_text(buf) -> str:
+    return ffi.string(buf).decode("utf-8", "replace")
+
+
 def auto_select_model(
     use_case: str = "balanced",
+    *,
+    force: bool = False,
 ) -> ModelSelectionResult:
     """Automatically select the best model and configuration for your hardware.
 
+    The first call on a machine benchmarks every catalogue model (one quick
+    autotune each, which can take a couple of minutes) and stores the decision
+    in the autotune cache directory. Later calls, in any process, read it back
+    and measure nothing: ``result.from_cache`` is then True. The decision is
+    made again when the hardware, the ONNX Runtime or library minor version,
+    or the catalogue changes, or after :func:`clear_autotune_cache`.
+
     Args:
         use_case: One of "speed", "quality", or "balanced" (default).
+        force: Ignore the stored decision and rank the models again. Per-model
+            tunings are cached too, so only models without one are measured;
+            call :func:`clear_autotune_cache` first to measure everything.
 
     Returns:
-        ModelSelectionResult with optimal model and configuration.
+        ModelSelectionResult with the chosen model and configuration,
+        ``reason`` (why it won), ``candidates`` (every model weighed),
+        ``from_cache`` and ``cache_path``.
     """
-    result = ffi.new("lembed_model_selection_t *")
-    check_status(lib.lembed_auto_select_model(use_case.encode("utf-8"), result))
+    result = ffi.new("lembed_model_selection_v2_t *")
+    check_status(
+        lib.lembed_auto_select_model_v2(use_case.encode("utf-8"), 1 if force else 0, result)
+    )
 
+    candidates = tuple(
+        ModelCandidate(
+            model_code=_c_text(c.model_code),
+            model_name=_c_text(c.model_name),
+            dim=c.dim,
+            measured=bool(c.measured),
+            quality_score=c.quality_score,
+            throughput_docs_sec=c.throughput_docs_sec,
+            latency_ms=c.latency_ms,
+            memory_mb=c.memory_mb,
+            score=c.score,
+            workers=c.workers,
+            threads=c.threads,
+            batch_size=c.batch_size,
+        )
+        for c in (result.candidates[i] for i in range(result.num_candidates))
+    )
+    w = candidates[result.winner]
     return ModelSelectionResult(
-        model_code=ffi.string(result.model_code).decode("utf-8"),
-        model_name=ffi.string(result.model_name).decode("utf-8"),
-        dim=result.dim,
-        workers=result.workers,
-        threads=result.threads,
-        batch_size=result.batch_size,
-        throughput_docs_sec=result.throughput_docs_sec,
-        latency_ms=result.latency_ms,
-        memory_mb=result.memory_mb,
-        score=result.score,
+        model_code=w.model_code,
+        model_name=w.model_name,
+        dim=w.dim,
+        workers=w.workers,
+        threads=w.threads,
+        batch_size=w.batch_size,
+        throughput_docs_sec=w.throughput_docs_sec,
+        latency_ms=w.latency_ms,
+        memory_mb=w.memory_mb,
+        score=w.score,
+        reason=_c_text(result.reason),
+        use_case=_c_text(result.use_case),
+        from_cache=bool(result.from_cache),
+        cache_path=_c_text(result.cache_path),
+        candidates=candidates,
     )
 
 

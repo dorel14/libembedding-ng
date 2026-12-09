@@ -46,6 +46,10 @@ EXPECTED_SIZES_64 = {
     "lembed_quantization_measurement_t": 32,
     # 4 ints (16) + reason[192] = 208, already 8-aligned, + measured[4]*32.
     "lembed_quantization_choice_t": 336,
+    # char[96] + char[64] + 6 ints = 184, doubles at 184, 5 x 8 -> 224.
+    "lembed_selection_candidate_t": 224,
+    # 4 ints + char[16 + 512 + 1024] = 1568, + candidates[16] * 224.
+    "lembed_model_selection_v2_t": 5152,
 }
 
 # 32-bit ABI with 8-byte aligned double/uint64 (ARM EABI armv7l, MSVC x86).

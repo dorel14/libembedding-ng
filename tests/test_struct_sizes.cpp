@@ -70,6 +70,8 @@ int main(void) {
     ASSERT_SIZE(lembed_tune_cache_entry_t, 1104);
     ASSERT_SIZE(lembed_quantization_measurement_t, 32);
     ASSERT_SIZE(lembed_quantization_choice_t, 336);
+    ASSERT_SIZE(lembed_selection_candidate_t, 224);
+    ASSERT_SIZE(lembed_model_selection_v2_t, 5152);
 #else
     /* 32-bit ABI, only where double and 64-bit integers are 8-byte aligned in
      * structs: ARM EABI (armv7l, hard-float), MSVC x86. 4-byte pointers and
@@ -129,6 +131,10 @@ int main(void) {
         ASSERT_SIZE(lembed_quantization_measurement_t, 32);
         /* 4 ints + reason[192] = 208, + 4 x 32 */
         ASSERT_SIZE(lembed_quantization_choice_t, 336);
+        /* char[96] + char[64] + 6 ints = 184, doubles @184, 5 x 8 */
+        ASSERT_SIZE(lembed_selection_candidate_t, 224);
+        /* 4 ints + char[16+512+1024] = 1568, + 16 x 224 */
+        ASSERT_SIZE(lembed_model_selection_v2_t, 5152);
 
         /* Field offsets that move with the 4-byte pointer / size_t. A size can
          * match by luck while a field shifts, which corrupts cffi reads. */

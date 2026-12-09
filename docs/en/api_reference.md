@@ -515,7 +515,7 @@ cache.clear()
 | `reranker_auto_config_profile(profile="balanced", model_name=...)` | Auto-config reranker using a profile. |
 | `reranker_autotune_constrained(model_name, *, full=False, objective="balanced", min_tokens=64, max_latency_ms=500.0)` | Legacy: auto-tune with constraints. |
 | `clear_reranker_autotune_cache(model_name=None)` | Clear reranker autotune cache. |
-| `auto_select_model(use_case="balanced")` | Select best model. Returns `ModelSelectionResult`. |
+| `auto_select_model(use_case="balanced", *, force=False)` | Select best model. Returns `ModelSelectionResult` with `reason`, `candidates` (`ModelCandidate`), `from_cache` and `cache_path`. The decision is stored: later calls measure nothing. `force=True` ranks again. |
 | `clear_autotune_cache(model_name=None)` | Clear the text autotune cache (with `None`, the **whole** autotune directory). |
 | `cache_path()` | Get autotune cache file path. |
 | `cosine_similarity(a, b)` | Cosine similarity between two vectors |
