@@ -1,7 +1,7 @@
 """High-level document reranker API.
 
 Auteur: David Orel
-Version: 2.0.4
+Version: 2.0.5
 """
 
 from __future__ import annotations
