@@ -87,6 +87,7 @@ from .text_embedding import (  # pyright: ignore[reportPrivateImportUsage]
 )
 from .types import (
     ImageTuningResult,
+    ModelCandidate,
     ModelDesc,
     ModelInfo,
     ModelSelectionResult,
@@ -186,6 +187,7 @@ __all__ = [
     "LembedError",
     "LlamaError",
     "Metrics",
+    "ModelCandidate",
     "ModelDesc",
     "ModelInfo",
     "ModelSelectionResult",

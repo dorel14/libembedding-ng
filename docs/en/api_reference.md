@@ -408,8 +408,15 @@ class TextEmbeddingPool:
     autotune_max_samples: int = 100   # max sample size
     cache_size: int = 0               # LRU cache per worker (0 = disabled)
     quantization: str | None = None   # quantization mode
+    preferred_quantization: str | None = None  # "auto": measured once
     truncate_dim: int | None = None   # Matryoshka truncation
+    backend: str = "auto"             # "auto", "onnx" or "llama"
 ```
+
+`preferred_quantization` and `backend` mean the same as for `TextEmbedding`.
+With `preferred_quantization="auto"`, only the first worker measures the variants;
+the others load the winning variant without measuring again. The pool therefore
+never mixes two variants.
 
 **Methods:**
 
@@ -417,6 +424,8 @@ class TextEmbeddingPool:
 |--------|------|-------------|
 | `embed(texts)` | `np.ndarray` | Embed texts in parallel |
 | `num_workers` | `int` (property) | Number of active workers |
+| `quantization` | `str` (property) | Mode used by every worker |
+| `quantization_reason` | `str` (property) | Why `"auto"` picked it (empty otherwise) |
 | `dim` | `int` (property) | Embedding dimension |
 | `close()` | `None` | Release resources |
 
@@ -506,7 +515,7 @@ cache.clear()
 | `reranker_auto_config_profile(profile="balanced", model_name=...)` | Auto-config reranker using a profile. |
 | `reranker_autotune_constrained(model_name, *, full=False, objective="balanced", min_tokens=64, max_latency_ms=500.0)` | Legacy: auto-tune with constraints. |
 | `clear_reranker_autotune_cache(model_name=None)` | Clear reranker autotune cache. |
-| `auto_select_model(use_case="balanced")` | Select best model. Returns `ModelSelectionResult`. |
+| `auto_select_model(use_case="balanced", *, force=False)` | Select best model. Returns `ModelSelectionResult` with `reason`, `candidates` (`ModelCandidate`), `from_cache` and `cache_path`. The decision is stored: later calls measure nothing. `force=True` ranks again. |
 | `clear_autotune_cache(model_name=None)` | Clear the text autotune cache (with `None`, the **whole** autotune directory). |
 | `cache_path()` | Get autotune cache file path. |
 | `cosine_similarity(a, b)` | Cosine similarity between two vectors |

@@ -586,6 +586,40 @@ lembed_status_t lembed_auto_select_model(
     const char* use_case,
     lembed_model_selection_t* result);
 
+/* v2: the decision is stored on disk and explained. Char arrays, no pointers:
+ * same layout on 32-bit and 64-bit. */
+typedef struct {
+    char   model_code[96];
+    char   model_name[64];
+    int    dim;
+    int    measured;
+    int    workers;
+    int    threads;
+    int    batch_size;
+    int    reserved;
+    double quality_score;
+    double throughput_docs_sec;
+    double latency_ms;
+    double memory_mb;
+    double score;
+} lembed_selection_candidate_t;
+
+typedef struct {
+    int    winner;
+    int    num_candidates;
+    int    from_cache;
+    int    reserved;
+    char   use_case[16];
+    char   reason[512];
+    char   cache_path[1024];
+    lembed_selection_candidate_t candidates[16];
+} lembed_model_selection_v2_t;
+
+lembed_status_t lembed_auto_select_model_v2(
+    const char* use_case,
+    int force,
+    lembed_model_selection_v2_t* result);
+
 /* ═══ Quantization auto-selection ═════════════════ */
 
 /* One measured variant. file_mb is the size of the weights file, not the

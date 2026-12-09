@@ -411,8 +411,15 @@ class TextEmbeddingPool:
     autotune_max_samples: int = 100   # taille d'échantillon max
     cache_size: int = 0               # LRU cache par worker (0 = désactivé)
     quantization: str | None = None   # mode de quantification
+    preferred_quantization: str | None = None  # "auto" : mesuré une fois
     truncate_dim: int | None = None   # troncature Matryoshka
+    backend: str = "auto"             # "auto", "onnx" ou "llama"
 ```
+
+`preferred_quantization` et `backend` ont le même sens que pour `TextEmbedding`.
+Avec `preferred_quantization="auto"`, seul le premier worker mesure les variantes ;
+les autres chargent la variante gagnante, sans nouvelle mesure. Le pool ne mélange
+donc jamais deux variantes.
 
 **Méthodes :**
 
@@ -420,6 +427,8 @@ class TextEmbeddingPool:
 |--------|------|-------------|
 | `embed(texts)` | `np.ndarray` | Embed les textes en parallèle |
 | `num_workers` | `int` (property) | Nombre de workers actifs |
+| `quantization` | `str` (property) | Mode utilisé par tous les workers |
+| `quantization_reason` | `str` (property) | Raison du choix de `"auto"` (vide sinon) |
 | `dim` | `int` (property) | Dimension de l'embedding |
 | `close()` | `None` | Libère les ressources |
 
@@ -512,7 +521,7 @@ class ModelSelectionResult:
 | `reranker_auto_config_profile(profile="balanced", model_name=...)` | Configuration du reranker via un profil. |
 | `reranker_autotune_constrained(model_name, *, full=False, objective="balanced", min_tokens=64, max_latency_ms=500.0)` | Historique : auto-tune avec contraintes. |
 | `clear_reranker_autotune_cache(model_name=None)` | Efface le cache d'autotune du reranker. |
-| `auto_select_model(use_case="balanced")` | Sélectionne le meilleur modèle. Retourne `ModelSelectionResult`. |
+| `auto_select_model(use_case="balanced", *, force=False)` | Sélectionne le meilleur modèle. Retourne `ModelSelectionResult` avec `reason`, `candidates` (`ModelCandidate`), `from_cache` et `cache_path`. La décision est enregistrée : les appels suivants ne mesurent rien. `force=True` reclasse. |
 | `clear_autotune_cache(model_name=None)` | Efface le cache d'autotune texte (avec `None`, **tout** le répertoire d'autotune). |
 | `cache_path()` | Chemin du fichier de cache d'autotune. |
 

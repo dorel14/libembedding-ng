@@ -73,10 +73,65 @@ typedef struct {
 
 /* Auto-select best model for hardware and use case
  * use_case: "speed", "quality", or "balanced" (default)
- * Returns optimal model + configuration */
+ * Returns optimal model + configuration.
+ * Reuses the decision stored by lembed_auto_select_model_v2(): only the first
+ * call on a machine measures the candidates. */
 lembed_status_t lembed_auto_select_model(
     const char* use_case,
     lembed_model_selection_t* result);
+
+/* =========================================================================
+ * Auto model selection, v2: the decision is stored and explained
+ *
+ * The first call measures every catalogue model (one quick autotune each, which
+ * can take minutes) and writes the decision to the autotune cache directory,
+ * under "selection/". Later calls read it back and measure nothing, until the
+ * hardware, the ONNX Runtime or library minor version, or the catalogue
+ * changes, or the cache is cleared (lembed_autotune_clear_cache()).
+ *
+ * Plain char arrays rather than pointers: the struct has the same layout on
+ * 32-bit and 64-bit targets, and needs no free function.
+ * ========================================================================= */
+
+#define LEMBED_MODEL_SELECTION_MAX_CANDIDATES 16
+
+/* One catalogue model and how it fared. */
+typedef struct {
+    char   model_code[96];      /* registry repo id, e.g. "Xenova/bge-small-en-v1.5" */
+    char   model_name[64];      /* short name, e.g. "bge-small-en-v1.5" */
+    int    dim;
+    int    measured;            /* 1 = measured and scored, 0 = skipped */
+    int    workers;             /* tuned configuration (0 when skipped) */
+    int    threads;
+    int    batch_size;
+    int    reserved;
+    double quality_score;       /* catalogue quality, 1-10 */
+    double throughput_docs_sec;
+    double latency_ms;
+    double memory_mb;           /* estimate: workers x 100 MB, not measured */
+    double score;               /* use-case score; the highest wins */
+} lembed_selection_candidate_t;
+
+typedef struct {
+    int    winner;              /* index of the chosen model in candidates[] */
+    int    num_candidates;
+    int    from_cache;          /* 1 = stored decision reused, 0 = measured now */
+    int    reserved;
+    char   use_case[16];
+    char   reason[512];         /* one readable paragraph: why this model won */
+    char   cache_path[1024];    /* file holding the decision ("" if not written) */
+    lembed_selection_candidate_t candidates[LEMBED_MODEL_SELECTION_MAX_CANDIDATES];
+} lembed_model_selection_v2_t;
+
+/* Select a model, store the decision and explain it.
+ * use_case: "speed", "quality" or "balanced" (NULL = "balanced").
+ * force: 1 = ignore the stored decision and rank the models again. The
+ *        per-model tunings are themselves cached, so only models without one
+ *        are measured again; clear the autotune cache to measure everything. */
+lembed_status_t lembed_auto_select_model_v2(
+    const char* use_case,
+    int force,
+    lembed_model_selection_v2_t* result);
 
 /* =========================================================================
  * Quantization Auto-Selection

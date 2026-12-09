@@ -405,7 +405,10 @@ result = auto_select_model("balanced")  # "speed", "quality", ou "balanced"
 print(f"Modèle: {result.model_name}")
 print(f"Dimension: {result.dim}")
 print(f"Config: {result.workers} workers × {result.threads} threads")
-print(f"Throughput: {result.throughput_docs:.0f} docs/s")
+print(f"Throughput: {result.throughput_docs_sec:.0f} docs/s")
+print(result.reason)        # pourquoi ce modèle a gagné
+print(result.from_cache)    # True : décision relue, rien n'a été mesuré
+print(result.cache_path)    # fichier qui garde la décision
 
 # Utilisation directe
 pool = TextEmbeddingPool(
@@ -415,6 +418,29 @@ pool = TextEmbeddingPool(
     batch_size=result.batch_size,
 )
 ```
+
+### Décision enregistrée et justifiée
+
+Le premier appel sur une machine mesure chaque modèle du catalogue (un autotune
+rapide par modèle, soit une à deux minutes). La décision est ensuite écrite dans le
+cache d'autotune (`%LOCALAPPDATA%\libembedding\autotune\selection\` sous Windows,
+`~/.cache/libembedding/autotune/selection/` ailleurs). Les appels suivants, dans
+n'importe quel processus, la relisent sans rien mesurer. Inutile donc de noter le
+modèle choisi pour le fixer à la main.
+
+La décision est refaite quand le matériel, la version mineure d'ONNX Runtime ou de la
+bibliothèque, ou le catalogue changent, et après `clear_autotune_cache()`.
+`auto_select_model(..., force=True)` reclasse les modèles sans relire la décision.
+
+`result.reason` détaille chaque terme du score du gagnant, le second et l'écart.
+`result.candidates` liste tous les modèles pesés (`ModelCandidate` : débit, latence,
+qualité, score, ou `measured=False` si le modèle n'a pas pu être mesuré). La mémoire
+est une estimation (workers × 100 Mo), pas une mesure. Le fichier de décision est
+lisible : il contient la même raison.
+
+En C : `lembed_auto_select_model_v2(use_case, force, &result)` remplit
+`lembed_model_selection_v2_t` (`reason`, `candidates`, `from_cache`, `cache_path`).
+`lembed_auto_select_model()` relit aussi la décision enregistrée.
 
 ### Cas d'usage
 

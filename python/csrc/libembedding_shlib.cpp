@@ -22,6 +22,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <memory>
 
 lembed_status_t lembed_autotune(
         const char* model_name,
@@ -93,24 +94,37 @@ lembed_status_t lembed_auto_select_model(
         const char* use_case,
         lembed_model_selection_t* result) {
     if (!result) return LEMBED_ERROR_INVALID_ARGUMENT;
-    if (!use_case) use_case = "balanced";
 
-    lembed::detail::ModelSelection sel;
-    lembed_status_t s = lembed::detail::auto_select_impl(use_case, sel);
+    /* Same path as v2, so v1 callers also reuse the stored decision. The v2
+     * result is about 5 KB: heap, not stack. */
+    std::unique_ptr<lembed_model_selection_v2_t> sel(new lembed_model_selection_v2_t());
+    lembed_status_t s = lembed::detail::auto_select_v2_impl(use_case, 0, *sel);
     if (s != LEMBED_OK) return s;
 
-    result->model_code = sel.model_code;
-    result->model_name = sel.model_name;
-    result->dim = sel.dim;
-    result->workers = sel.workers;
-    result->threads = sel.threads;
-    result->batch_size = sel.batch_size;
-    result->throughput_docs_sec = sel.throughput_docs_sec;
-    result->latency_ms = sel.latency_ms;
-    result->memory_mb = sel.memory_mb;
-    result->score = sel.score;
+    const lembed_selection_candidate_t& w = sel->candidates[sel->winner];
+    const lembed::detail::ModelCategory& cat = lembed::detail::selection_catalog_entry(sel->winner);
+    result->model_code = cat.model_code;
+    result->model_name = cat.name;
+    result->dim = w.dim;
+    result->workers = w.workers;
+    result->threads = w.threads;
+    result->batch_size = w.batch_size;
+    result->throughput_docs_sec = w.throughput_docs_sec;
+    result->latency_ms = w.latency_ms;
+    result->memory_mb = w.memory_mb;
+    result->score = w.score;
 
     return LEMBED_OK;
+}
+
+lembed_status_t lembed_auto_select_model_v2(
+        const char* use_case,
+        int force,
+        lembed_model_selection_v2_t* result) {
+    if (!result) return LEMBED_ERROR_INVALID_ARGUMENT;
+    lembed_status_t s = lembed::detail::auto_select_v2_impl(use_case, force, *result);
+    if (s != LEMBED_OK) std::memset(result, 0, sizeof(*result));
+    return s;
 }
 
 /* Autotune cache management */
@@ -126,6 +140,15 @@ void lembed_autotune_clear_cache(const char* model_name) {
         canonical = lembed__text_models[idx].model_code;
     }
     lembed::detail::clear_autotune_cache(canonical);
+    /* A stored model selection was ranked from these tunings: once one is
+     * gone, the decision must be made again. Clearing everything (NULL)
+     * already removed the selection directory. */
+    if (model_name) {
+        lembed::detail::clear_autotune_cache_in_dir(
+            lembed::detail::autotune_cache_dir() + "/" +
+                lembed::detail::selection_cache_subdir(),
+            "auto_select");
+    }
 }
 
 /* C-linkage wrappers for autotune unified API (exported from shared lib) */
