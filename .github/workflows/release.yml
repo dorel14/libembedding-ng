@@ -164,9 +164,17 @@ jobs:
       version: ${{ steps.resolve.outputs.version }}
       released: ${{ steps.resolve.outputs.released }}
     steps:
+      # The bump commit and the tag are pushed to `main` with the
+      # RELEASE_DEPLOY_KEY deploy key (write access): it is the bypass actor of
+      # the `main` ruleset, which GITHUB_TOKEN cannot be. semantic-release
+      # pushes through this `origin` (remote.ignore_token_for_push in the root
+      # pyproject.toml). An empty secret makes checkout fall back to the token.
+      # A deploy-key push does trigger workflows: both commits carry
+      # "[skip ci]", so none runs.
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Set up Python

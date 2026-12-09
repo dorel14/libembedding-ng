@@ -20,9 +20,13 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Pushes to `main` with the RELEASE_DEPLOY_KEY deploy key, the bypass
+      # actor of the `main` ruleset (see release.yml). An empty secret falls
+      # back to GITHUB_TOKEN. The commit carries "[skip ci]".
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
