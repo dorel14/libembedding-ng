@@ -35,7 +35,12 @@ class TextEmbeddingPool:
         autotune_texts: Optional list of texts for autotune benchmark.
         cache_size: Size of LRU embedding cache per worker (0 = disabled).
         quantization: Override quantization mode ("none", "static", "dynamic").
+        preferred_quantization: Same as TextEmbedding. With "auto", the
+            variants are measured once, for the first worker; every other
+            worker then loads the mode that won, so the pool never mixes
+            variants and never pays the measurement more than once.
         truncate_dim: Matryoshka truncation, same as TextEmbedding.
+        backend: Same as TextEmbedding ("auto", "onnx" or "llama").
     """
 
     def __init__(
@@ -57,7 +62,9 @@ class TextEmbeddingPool:
         autotune_max_samples: int = 100,
         cache_size: int = 0,
         quantization: str | None = None,
+        preferred_quantization: str | None = None,
         truncate_dim: int | None = None,
+        backend: str = "auto",
     ):
         if autotune:
             tuned = _do_autotune(
@@ -86,6 +93,12 @@ class TextEmbeddingPool:
         show_progress = resolve_show_progress(show_download_progress)
         self._workers: list[TextEmbedding] = []
         for i in range(n_workers):
+            if i == 1 and preferred_quantization is not None:
+                # The first worker resolved the preference (and, for "auto",
+                # measured the variants). Pin its outcome: the others must
+                # load the same variant without measuring again.
+                quantization = self._workers[0].quantization
+                preferred_quantization = None
             worker = TextEmbedding(
                 model_name,
                 provider=provider,
@@ -99,16 +112,30 @@ class TextEmbeddingPool:
                 pooling=pooling,
                 cache_size=cache_size,
                 quantization=quantization,
+                preferred_quantization=preferred_quantization,
                 truncate_dim=truncate_dim,
+                backend=backend,
             )
             self._workers.append(worker)
 
         self._dim = self._workers[0].dim
+        self._quantization = self._workers[0].quantization
+        self._quantization_reason = self._workers[0].quantization_reason
 
     @property
     def dim(self) -> int:
         """Embedding dimension."""
         return self._dim
+
+    @property
+    def quantization(self) -> str:
+        """Quantization mode every worker uses (see TextEmbedding.quantization)."""
+        return self._quantization
+
+    @property
+    def quantization_reason(self) -> str:
+        """Why ``preferred_quantization="auto"`` picked that mode; empty otherwise."""
+        return self._quantization_reason
 
     @property
     def num_workers(self) -> int:

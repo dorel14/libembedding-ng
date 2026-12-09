@@ -408,8 +408,15 @@ class TextEmbeddingPool:
     autotune_max_samples: int = 100   # max sample size
     cache_size: int = 0               # LRU cache per worker (0 = disabled)
     quantization: str | None = None   # quantization mode
+    preferred_quantization: str | None = None  # "auto": measured once
     truncate_dim: int | None = None   # Matryoshka truncation
+    backend: str = "auto"             # "auto", "onnx" or "llama"
 ```
+
+`preferred_quantization` and `backend` mean the same as for `TextEmbedding`.
+With `preferred_quantization="auto"`, only the first worker measures the variants;
+the others load the winning variant without measuring again. The pool therefore
+never mixes two variants.
 
 **Methods:**
 
@@ -417,6 +424,8 @@ class TextEmbeddingPool:
 |--------|------|-------------|
 | `embed(texts)` | `np.ndarray` | Embed texts in parallel |
 | `num_workers` | `int` (property) | Number of active workers |
+| `quantization` | `str` (property) | Mode used by every worker |
+| `quantization_reason` | `str` (property) | Why `"auto"` picked it (empty otherwise) |
 | `dim` | `int` (property) | Embedding dimension |
 | `close()` | `None` | Release resources |
 
