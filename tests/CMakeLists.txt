@@ -16,7 +16,7 @@ set(LEMBED_UNIT_TEST_TARGETS
     test_multivector test_multivector_fidelity test_local_loading
     test_cache test_cache_cleanup test_offline_cache test_concurrency
     test_struct_sizes test_enum_validation test_cpp_wrappers
-    test_quantization_auto test_autotune_core
+    test_quantization_auto test_autotune_core test_model_selection_record
     test_tokenizer test_tokenizer_unigram test_tokenizer_bytelevel
     test_tokenizer_wsbpe test_tokenizer_fidelity
     test_gguf_inspect test_sparse_gguf test_matryoshka
@@ -166,6 +166,15 @@ if(WIN32)
     target_link_libraries(test_autotune_core PRIVATE ONNXRuntime::ONNXRuntime)
 endif()
 add_test(NAME test_autotune_core COMMAND test_autotune_core)
+
+# Stored, explained model selection: scoring, reason, decision file round trip.
+# No model and no network.
+add_executable(test_model_selection_record test_model_selection_record.cpp)
+target_link_libraries(test_model_selection_record PRIVATE libembedding)
+if(WIN32)
+    target_link_libraries(test_model_selection_record PRIVATE ONNXRuntime::ONNXRuntime)
+endif()
+add_test(NAME test_model_selection_record COMMAND test_model_selection_record)
 
 # HuggingFace parity for the BERT normaliser (no network): the expectations are
 # HF's, and the vocabulary is synthetic, so this runs in milliseconds.

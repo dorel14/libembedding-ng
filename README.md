@@ -1026,7 +1026,12 @@ from libembedding import auto_select_model
 
 best = auto_select_model("balanced")  # or "speed" / "quality"
 print(best.model_name, best.dim, best.threads)
+print(best.reason)  # why it won: score terms, runner-up, gap
 ```
+
+Only the first call on a machine measures the candidates. The decision is stored in
+the autotune cache (`selection/`) and reused by later calls (`best.from_cache`);
+`force=True` ranks again.
 
 ---
 

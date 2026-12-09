@@ -15,10 +15,12 @@
 #include "libembedding/model_registry.h"
 #include "libembedding/text_embedding.h"
 #include "log.hpp"
+#include "model_selection_record.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -51,114 +53,99 @@ static const ModelCategory g_models[] = {
 };
 
 static const int g_n_models = sizeof(g_models) / sizeof(g_models[0]);
+static_assert(sizeof(g_models) / sizeof(g_models[0]) <= LEMBED_MODEL_SELECTION_MAX_CANDIDATES,
+              "the catalogue must fit in lembed_model_selection_v2_t::candidates");
 
-/* Result of model selection */
-struct ModelSelection {
-    const char* model_code;
-    const char* model_name;
-    int dim;
-    int workers;
-    int threads;
-    int batch_size;
-    double throughput_docs_sec;
-    double latency_ms;
-    double memory_mb;
-    double score;
-};
-
-/* Score a model configuration based on use case */
-static double score_model(double throughput, double latency_ms, double memory_mb,
-                          double quality, const char* use_case) {
-    double score = 0.0;
-
-    if (strcmp(use_case, "speed") == 0) {
-        /* Prioritize throughput */
-        score = throughput * 10.0;
-        score -= latency_ms * 0.5;
-        score -= memory_mb * 0.01;
-        score += quality * 2.0;  /* small quality bonus */
-    } else if (strcmp(use_case, "quality") == 0) {
-        /* Prioritize quality */
-        score = quality * 100.0;
-        score += throughput * 0.1;
-        score -= latency_ms * 0.1;
-        score -= memory_mb * 0.005;
-    } else {
-        /* Balanced (default) */
-        score = throughput * 5.0;
-        score += quality * 10.0;
-        score -= latency_ms * 0.2;
-        score -= memory_mb * 0.01;
+/* Fingerprint of the catalogue: a stored decision made against another list of
+ * models (or other quality scores) must not be reused. */
+inline std::string selection_catalog_fingerprint() {
+    std::string all;
+    char buf[64];
+    for (int i = 0; i < g_n_models; i++) {
+        std::snprintf(buf, sizeof(buf), "|%d|%.3f|", g_models[i].quantization,
+                      g_models[i].quality_score);
+        all += g_models[i].model_code;
+        all += buf;
     }
-
-    return score;
+    return hash64_to_hex(fnv1a_update(1469598103934665603ULL, all.data(), all.size()))
+        .substr(0, 12);
 }
 
-/* Run auto model selection */
-static lembed_status_t auto_select_impl(
-        const char* use_case,
-        ModelSelection& result) {
-    if (!use_case) use_case = "balanced";
-
-    /* Validate use_case */
-    if (strcmp(use_case, "speed") != 0 &&
-        strcmp(use_case, "quality") != 0 &&
-        strcmp(use_case, "balanced") != 0) {
-        return LEMBED_ERROR_INVALID_ARGUMENT;
-    }
-
-    lembed::detail::log_info("Auto model selection (use_case=%s)...\n", use_case);
-
-    double best_score = -1e18;
-    bool found = false;
-
+/* Fill the catalogue part of every candidate; measurements stay at zero. */
+inline void selection_init(lembed_model_selection_v2_t& r, const char* use_case) {
+    std::memset(&r, 0, sizeof(r));
+    selection_copy(r.use_case, use_case);
+    r.num_candidates = g_n_models;
+    r.winner = -1;
     for (int i = 0; i < g_n_models; i++) {
-        const auto& cat = g_models[i];
+        lembed_selection_candidate_t& c = r.candidates[i];
+        selection_copy(c.model_code, g_models[i].model_code);
+        selection_copy(c.model_name, g_models[i].name);
+        c.dim = g_models[i].dim;
+        c.quality_score = g_models[i].quality_score;
+    }
+}
 
-        lembed::detail::log_info("  Testing %s...\n", cat.name);
+/* Measure every candidate (one quick autotune each, itself cached per model),
+ * score it and keep the best. */
+inline lembed_status_t selection_measure(lembed_model_selection_v2_t& r) {
+    selection_weights w = selection_weights_for(r.use_case);
+    for (int i = 0; i < r.num_candidates; i++) {
+        lembed_selection_candidate_t& c = r.candidates[i];
+        lembed::detail::log_info("  Testing %s...\n", c.model_name);
 
-        /* Quick autotune for this model */
         lembed_tuning_result_t tune = {0};
-        lembed_status_t s = lembed_autotune(cat.model_code, LEMBED_AUTOTUNE_QUICK, &tune);
-        if (s != LEMBED_OK) {
+        if (lembed_autotune(c.model_code, LEMBED_AUTOTUNE_QUICK, &tune) != LEMBED_OK) {
             lembed::detail::log_info("    SKIP (autotune failed)\n");
             continue;
         }
+        c.measured = 1;
+        c.workers = tune.workers;
+        c.threads = tune.threads;
+        c.batch_size = tune.batch_size;
+        c.throughput_docs_sec = tune.throughput_docs_sec;
+        c.latency_ms = tune.latency_ms;
+        c.memory_mb = tune.workers * 100.0; /* estimate, not measured */
+        c.score = selection_score(w, c.throughput_docs_sec, c.quality_score, c.latency_ms,
+                                  c.memory_mb);
+        lembed::detail::log_info("    -> %.0f docs/s, score=%.1f\n", c.throughput_docs_sec,
+                                 c.score);
+        if (r.winner < 0 || c.score > r.candidates[r.winner].score) r.winner = i;
+    }
+    return r.winner < 0 ? LEMBED_ERROR_MODEL_NOT_FOUND : LEMBED_OK;
+}
 
-        double memory_mb = tune.workers * 100.0;  /* estimate */
-        double score = score_model(tune.throughput_docs_sec, tune.latency_ms,
-                                   memory_mb, cat.quality_score, use_case);
+/* Select a model: reuse the stored decision unless `force`, otherwise measure,
+ * explain and store. */
+inline lembed_status_t auto_select_v2_impl(const char* use_case, int force,
+                                           lembed_model_selection_v2_t& r) {
+    if (!use_case) use_case = "balanced";
+    if (!selection_use_case_valid(use_case)) return LEMBED_ERROR_INVALID_ARGUMENT;
 
-        lembed::detail::log_info("    -> %.0f docs/s, score=%.1f\n", tune.throughput_docs_sec, score);
+    selection_init(r, use_case);
+    const std::string catalog = selection_catalog_fingerprint();
 
-        if (score > best_score) {
-            best_score = score;
-            result.model_code = cat.model_code;
-            result.model_name = cat.name;
-            result.dim = cat.dim;
-            result.workers = tune.workers;
-            result.threads = tune.threads;
-            result.batch_size = tune.batch_size;
-            result.throughput_docs_sec = tune.throughput_docs_sec;
-            result.latency_ms = tune.latency_ms;
-            result.memory_mb = memory_mb;
-            result.score = score;
-            found = true;
-        }
+    if (!force && selection_read(r, catalog)) {
+        lembed::detail::log_info("Auto model selection (use_case=%s): stored decision %s\n",
+                                 use_case, r.cache_path);
+        return LEMBED_OK;
     }
 
-    if (!found) {
-        return LEMBED_ERROR_MODEL_NOT_FOUND;
-    }
+    lembed::detail::log_info("Auto model selection (use_case=%s)...\n", use_case);
+    lembed_status_t s = selection_measure(r);
+    if (s != LEMBED_OK) return s;
 
-    lembed::detail::log_info("  Winner: %s (score=%.1f)\n", result.model_name, result.score);
+    selection_build_reason(r);
+    selection_copy(r.cache_path, selection_write(r, catalog).c_str());
+    lembed::detail::log_info("  Winner: %s (score=%.1f)\n", r.candidates[r.winner].model_name,
+                             r.candidates[r.winner].score);
     return LEMBED_OK;
 }
+
+/* Catalogue entry of the winner: its strings are static, which the v1 struct
+ * (const char* fields) needs. */
+inline const ModelCategory& selection_catalog_entry(int index) { return g_models[index]; }
 
 }} /* namespace lembed::detail */
 
 #endif /* LIBEMBEDDING_MODEL_SELECTOR_HPP */
-
-
-
-

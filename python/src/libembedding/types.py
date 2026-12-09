@@ -158,8 +158,37 @@ class UnifiedTuningResult:
 
 
 @dataclass(frozen=True)
+class ModelCandidate:
+    """One catalogue model weighed by :func:`auto_select_model`.
+
+    ``measured`` is False when the model could not be benchmarked (not in the
+    local cache, for instance); its numbers are then zero. ``memory_mb`` is an
+    estimate (workers x 100 MB), not a measurement.
+    """
+
+    model_code: str
+    model_name: str
+    dim: int
+    measured: bool
+    quality_score: float
+    throughput_docs_sec: float
+    latency_ms: float
+    memory_mb: float
+    score: float
+    workers: int
+    threads: int
+    batch_size: int
+
+
+@dataclass(frozen=True)
 class ModelSelectionResult:
-    """Result of automatic model selection."""
+    """Result of automatic model selection.
+
+    ``reason`` explains the choice: each term of the winner's score, the
+    runner-up and the gap. ``candidates`` lists every model weighed.
+    ``from_cache`` is True when the stored decision was reused (nothing was
+    measured), and ``cache_path`` is the file that holds it.
+    """
 
     model_code: str
     model_name: str
@@ -171,3 +200,8 @@ class ModelSelectionResult:
     latency_ms: float
     memory_mb: float
     score: float
+    reason: str = ""
+    use_case: str = ""
+    from_cache: bool = False
+    cache_path: str = ""
+    candidates: tuple[ModelCandidate, ...] = ()
