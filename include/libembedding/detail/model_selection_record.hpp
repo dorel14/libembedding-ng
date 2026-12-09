@@ -7,7 +7,7 @@
  * without a model (tests/test_model_selection_record.cpp).
  *
  * Auteur: David Orel
- * Version: 2.0.5
+ * Version: 2.1.0
  *
  * SPDX-License-Identifier: MIT
  */
