@@ -1,9 +1,50 @@
 # CHANGELOG
 
 
+## v2.0.5 (2026-12-09)
+
+### Chores
+
+- **release**: Sync version stamps to 2.0.5 [skip ci]
+  ([`c88693f`](https://github.com/dorel14/libembedding-ng/commit/c88693f4001327907ffcd4d9f81570f9e440af52))
+
+### Continuous Integration
+
+- Least-privilege tokens, pinned third-party actions, 75 % coverage gate
+  ([`9796005`](https://github.com/dorel14/libembedding-ng/commit/9796005745a66381fbd40105412441a7a2aeade6))
+
+- **release**: Push the version bump with a deploy key
+  ([`25cda36`](https://github.com/dorel14/libembedding-ng/commit/25cda368f6997581ad3fa1824f4e83a0f1e36ffb))
+
+### Documentation
+
+- **compliance**: Document provenance, model and data licences
+  ([`84e9145`](https://github.com/dorel14/libembedding-ng/commit/84e9145384011a278fea8c3ba279eee01a668af5))
+
+- **compliance**: Name both Reuters files that were removed
+  ([`c9fd74d`](https://github.com/dorel14/libembedding-ng/commit/c9fd74d1ecaccc552c73569fd6008e2254f88105))
+
+- **license**: Add the copyright notice of David Orel
+  ([`201e8cf`](https://github.com/dorel14/libembedding-ng/commit/201e8cf0ae0cb1c8005038db5ef0f5cd8a0a52da))
+
+- **license**: Add the same notice to the LICENSE shipped in the wheels
+  ([`afbf07d`](https://github.com/dorel14/libembedding-ng/commit/afbf07d0728702f671870c81a6d4d9ca938df9b5))
+
+### Testing
+
+- **python**: Cover the reranker binding without a model
+  ([`50c3281`](https://github.com/dorel14/libembedding-ng/commit/50c32813dbfdfde4e8bce2d6b75b4f5c25b0a6a3))
+
+
 ## v2.0.4 (2026-12-08)
 
 ### Bug Fixes
+
+- **onnx**: Bound protobuf tags by their enclosing message
+  ([`24f8c3d`](https://github.com/dorel14/libembedding-ng/commit/24f8c3d388489ae65eed9a2ccc1e53dc5ef19d7c))
+
+- **reranker**: Give the real reason for refusing jina v1 GGUF
+  ([`fd9514d`](https://github.com/dorel14/libembedding-ng/commit/fd9514dc3576a2669fbc045afc80f19f7c030ec4))
 
 - **tokenizer**: Read BPE merges written as pairs
   ([`3364cf7`](https://github.com/dorel14/libembedding-ng/commit/3364cf73185480edaf807185bf4f469f362fd461))
@@ -12,6 +53,21 @@
 
 - **release**: Sync version stamps to 2.0.4 [skip ci]
   ([`7b8deaa`](https://github.com/dorel14/libembedding-ng/commit/7b8deaa4b43630da435246e0e5890e8c317e604f))
+
+### Documentation
+
+- **bench**: Compare other bge-reranker-v2-m3 files on BEIR
+  ([`bd68bcc`](https://github.com/dorel14/libembedding-ng/commit/bd68bccaf3b921b47963756b6c1fb5d3c4798e87))
+
+### Performance Improvements
+
+- **onnx**: Find dynamic quantization by walking the graph
+  ([`3708c0e`](https://github.com/dorel14/libembedding-ng/commit/3708c0ee7a35491de247e63c59248c2554ca0884))
+
+### Testing
+
+- **models**: Add fidelity baselines for the large registry models
+  ([`1ddfc98`](https://github.com/dorel14/libembedding-ng/commit/1ddfc9821c047d25ff27498f5eedd403ea21b53b))
 
 
 ## v2.0.3 (2026-12-06)
@@ -25,6 +81,11 @@
 
 - **release**: Sync version stamps to 2.0.3 [skip ci]
   ([`76f4b9a`](https://github.com/dorel14/libembedding-ng/commit/76f4b9a50dcaea5bb27a17afd1548b6449ce64b2))
+
+### Documentation
+
+- **claude**: Roadmap state after 2.0.0, the 2.0.x train and T28
+  ([`6114ac6`](https://github.com/dorel14/libembedding-ng/commit/6114ac6ce265d93beec5230bfef8212da0a7bc97))
 
 
 ## v2.0.2 (2026-12-06)

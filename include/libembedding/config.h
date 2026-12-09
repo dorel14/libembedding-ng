@@ -14,7 +14,7 @@
 #define LIBEMBEDDING_VERSION_MAJOR 2
 #define LIBEMBEDDING_VERSION_MINOR 0
 #define LIBEMBEDDING_VERSION_PATCH 5
-#define LIBEMBEDDING_VERSION_STRING "2.0.4"
+#define LIBEMBEDDING_VERSION_STRING "2.0.5"
 
 /* Feature toggles (can be defined before including headers) */
 
