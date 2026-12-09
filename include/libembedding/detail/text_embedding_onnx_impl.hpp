@@ -4,7 +4,7 @@
  * Include-only header (guarded by LIBEMBEDDING_IMPLEMENTATION)
  *
  * Auteur: David Orel
- * Version: 2.0.5
+ * Version: 2.1.0
  *
  * SPDX-License-Identifier: MIT
  */

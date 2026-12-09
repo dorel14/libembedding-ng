@@ -37,7 +37,7 @@
  * per session). One session per calling thread, or serialise the calls.
  *
  * Auteur: David Orel
- * Version: 2.0.5
+ * Version: 2.1.0
  *
  * SPDX-License-Identifier: MIT
  */
