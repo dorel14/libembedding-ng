@@ -1,6 +1,34 @@
 # CHANGELOG
 
 
+## v2.1.0 (2026-12-09)
+
+### Bug Fixes
+
+- **pool**: Accept preferred_quantization and backend
+  ([`69c79dc`](https://github.com/dorel14/libembedding-ng/commit/69c79dce4657117da7a71aef85aa3018fbabccad))
+
+### Chores
+
+- **release**: Sync version stamps to 2.1.0 [skip ci]
+  ([`d77e491`](https://github.com/dorel14/libembedding-ng/commit/d77e4911f4efd1c405d7ef9f21df7dd483be524b))
+
+### Documentation
+
+- Regenerate llm.txt / llm_full.txt [skip ci]
+  ([`fc00bc3`](https://github.com/dorel14/libembedding-ng/commit/fc00bc3fbf5b3ea00c88e103e2311dee5e392631))
+
+### Features
+
+- **autotune**: Store and explain the auto model selection
+  ([`7e9d227`](https://github.com/dorel14/libembedding-ng/commit/7e9d227cd20bddc3ce2abcd91aa505584b471ab5))
+
+### Testing
+
+- **progress**: Give the fake pool worker a quantization outcome
+  ([`c0cfdb0`](https://github.com/dorel14/libembedding-ng/commit/c0cfdb0021749c8b8e50e211a90ecfe3a5a28911))
+
+
 ## v2.0.5 (2026-12-09)
 
 ### Chores
