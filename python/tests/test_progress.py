@@ -88,6 +88,9 @@ def test_pool_shows_progress_on_first_worker_only(monkeypatch):
 
     class _FakeEmbedding:
         dim = 4
+        # The pool reports the first worker's quantization outcome.
+        quantization = "none"
+        quantization_reason = ""
 
         def __init__(self, *args, **kwargs):
             seen.append(kwargs["show_download_progress"])
