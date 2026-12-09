@@ -9,7 +9,7 @@
  * - Unigram (XLM-R family: precompiled charsmap + Metaspace, see tokenizer_unigram.hpp)
  *
  * Auteur: David Orel
- * Version: 2.0.4
+ * Version: 2.0.5
  *
  * SPDX-License-Identifier: MIT
  */

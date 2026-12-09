@@ -3,7 +3,7 @@
  * L2 normalization for embedding vectors
  *
  * Auteur: Adib Mohsin (pacifio/libembedding), David Orel
- * Version: 2.0.4
+ * Version: 2.0.5
  *
  * SPDX-License-Identifier: MIT
  */

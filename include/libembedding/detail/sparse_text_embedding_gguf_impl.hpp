@@ -20,7 +20,7 @@
  * caller who only knows a file path does not have to know which backend it is.
  *
  * Auteur: David Orel
- * Version: 2.0.4
+ * Version: 2.0.5
  *
  * SPDX-License-Identifier: MIT
  */

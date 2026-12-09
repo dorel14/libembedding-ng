@@ -2,7 +2,7 @@
  * libembedding - gguf_inspect entry points
  *
  * Auteur: David Orel
- * Version: 2.0.4
+ * Version: 2.0.5
  *
  * SPDX-License-Identifier: MIT
  */
