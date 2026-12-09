@@ -1037,7 +1037,12 @@ from libembedding import auto_select_model
 
 best = auto_select_model("balanced")  # or "speed" / "quality"
 print(best.model_name, best.dim, best.threads)
+print(best.reason)  # why it won: score terms, runner-up, gap
 ```
+
+Only the first call on a machine measures the candidates. The decision is stored in
+the autotune cache (`selection/`) and reused by later calls (`best.from_cache`);
+`force=True` ranks again.
 
 ---
 
@@ -2256,8 +2261,15 @@ class TextEmbeddingPool:
     autotune_max_samples: int = 100   # max sample size
     cache_size: int = 0               # LRU cache per worker (0 = disabled)
     quantization: str | None = None   # quantization mode
+    preferred_quantization: str | None = None  # "auto": measured once
     truncate_dim: int | None = None   # Matryoshka truncation
+    backend: str = "auto"             # "auto", "onnx" or "llama"
 ```
+
+`preferred_quantization` and `backend` mean the same as for `TextEmbedding`.
+With `preferred_quantization="auto"`, only the first worker measures the variants;
+the others load the winning variant without measuring again. The pool therefore
+never mixes two variants.
 
 **Methods:**
 
@@ -2265,6 +2277,8 @@ class TextEmbeddingPool:
 |--------|------|-------------|
 | `embed(texts)` | `np.ndarray` | Embed texts in parallel |
 | `num_workers` | `int` (property) | Number of active workers |
+| `quantization` | `str` (property) | Mode used by every worker |
+| `quantization_reason` | `str` (property) | Why `"auto"` picked it (empty otherwise) |
 | `dim` | `int` (property) | Embedding dimension |
 | `close()` | `None` | Release resources |
 
@@ -2354,7 +2368,7 @@ cache.clear()
 | `reranker_auto_config_profile(profile="balanced", model_name=...)` | Auto-config reranker using a profile. |
 | `reranker_autotune_constrained(model_name, *, full=False, objective="balanced", min_tokens=64, max_latency_ms=500.0)` | Legacy: auto-tune with constraints. |
 | `clear_reranker_autotune_cache(model_name=None)` | Clear reranker autotune cache. |
-| `auto_select_model(use_case="balanced")` | Select best model. Returns `ModelSelectionResult`. |
+| `auto_select_model(use_case="balanced", *, force=False)` | Select best model. Returns `ModelSelectionResult` with `reason`, `candidates` (`ModelCandidate`), `from_cache` and `cache_path`. The decision is stored: later calls measure nothing. `force=True` ranks again. |
 | `clear_autotune_cache(model_name=None)` | Clear the text autotune cache (with `None`, the **whole** autotune directory). |
 | `cache_path()` | Get autotune cache file path. |
 | `cosine_similarity(a, b)` | Cosine similarity between two vectors |
@@ -3593,6 +3607,9 @@ result = auto_select_model("balanced")  # "speed", "quality", or "balanced"
 print(f"Best model: {result.model_name}")
 print(f"Config: {result.workers} workers × {result.threads} threads")
 print(f"Throughput: {result.throughput_docs_sec:.0f} docs/s")
+print(result.reason)        # why this model won
+print(result.from_cache)    # True: stored decision reused, nothing measured
+print(result.cache_path)    # file holding the decision
 
 # Create pool with optimal config
 pool = TextEmbeddingPool(
@@ -3602,6 +3619,30 @@ pool = TextEmbeddingPool(
 )
 embeddings = pool.embed(texts)
 ```
+
+### Stored and explained decision
+
+The first call on a machine measures every catalogue model (one quick autotune each,
+one to two minutes in all). The decision is then written to the autotune cache
+(`%LOCALAPPDATA%\libembedding\autotune\selection\` on Windows,
+`~/.cache/libembedding/autotune/selection/` elsewhere). Later calls, in any process,
+read it back and measure nothing. There is no need to note the chosen model and pin
+it by hand.
+
+The decision is made again when the hardware, the ONNX Runtime or library minor
+version, or the catalogue changes, and after `clear_autotune_cache()`.
+`auto_select_model(..., force=True)` ranks the models again without reading the
+stored decision.
+
+`result.reason` details each term of the winner's score, the runner-up and the gap.
+`result.candidates` lists every model weighed (`ModelCandidate`: throughput, latency,
+quality, score, or `measured=False` when the model could not be measured). Memory is
+an estimate (workers × 100 MB), not a measurement. The decision file is readable: it
+holds the same reason.
+
+In C: `lembed_auto_select_model_v2(use_case, force, &result)` fills
+`lembed_model_selection_v2_t` (`reason`, `candidates`, `from_cache`, `cache_path`).
+`lembed_auto_select_model()` also reuses the stored decision.
 
 ### Use cases
 
@@ -6676,8 +6717,15 @@ class TextEmbeddingPool:
     autotune_max_samples: int = 100   # taille d'échantillon max
     cache_size: int = 0               # LRU cache par worker (0 = désactivé)
     quantization: str | None = None   # mode de quantification
+    preferred_quantization: str | None = None  # "auto" : mesuré une fois
     truncate_dim: int | None = None   # troncature Matryoshka
+    backend: str = "auto"             # "auto", "onnx" ou "llama"
 ```
+
+`preferred_quantization` et `backend` ont le même sens que pour `TextEmbedding`.
+Avec `preferred_quantization="auto"`, seul le premier worker mesure les variantes ;
+les autres chargent la variante gagnante, sans nouvelle mesure. Le pool ne mélange
+donc jamais deux variantes.
 
 **Méthodes :**
 
@@ -6685,6 +6733,8 @@ class TextEmbeddingPool:
 |--------|------|-------------|
 | `embed(texts)` | `np.ndarray` | Embed les textes en parallèle |
 | `num_workers` | `int` (property) | Nombre de workers actifs |
+| `quantization` | `str` (property) | Mode utilisé par tous les workers |
+| `quantization_reason` | `str` (property) | Raison du choix de `"auto"` (vide sinon) |
 | `dim` | `int` (property) | Dimension de l'embedding |
 | `close()` | `None` | Libère les ressources |
 
@@ -6777,7 +6827,7 @@ class ModelSelectionResult:
 | `reranker_auto_config_profile(profile="balanced", model_name=...)` | Configuration du reranker via un profil. |
 | `reranker_autotune_constrained(model_name, *, full=False, objective="balanced", min_tokens=64, max_latency_ms=500.0)` | Historique : auto-tune avec contraintes. |
 | `clear_reranker_autotune_cache(model_name=None)` | Efface le cache d'autotune du reranker. |
-| `auto_select_model(use_case="balanced")` | Sélectionne le meilleur modèle. Retourne `ModelSelectionResult`. |
+| `auto_select_model(use_case="balanced", *, force=False)` | Sélectionne le meilleur modèle. Retourne `ModelSelectionResult` avec `reason`, `candidates` (`ModelCandidate`), `from_cache` et `cache_path`. La décision est enregistrée : les appels suivants ne mesurent rien. `force=True` reclasse. |
 | `clear_autotune_cache(model_name=None)` | Efface le cache d'autotune texte (avec `None`, **tout** le répertoire d'autotune). |
 | `cache_path()` | Chemin du fichier de cache d'autotune. |
 
@@ -8010,7 +8060,10 @@ result = auto_select_model("balanced")  # "speed", "quality", ou "balanced"
 print(f"Modèle: {result.model_name}")
 print(f"Dimension: {result.dim}")
 print(f"Config: {result.workers} workers × {result.threads} threads")
-print(f"Throughput: {result.throughput_docs:.0f} docs/s")
+print(f"Throughput: {result.throughput_docs_sec:.0f} docs/s")
+print(result.reason)        # pourquoi ce modèle a gagné
+print(result.from_cache)    # True : décision relue, rien n'a été mesuré
+print(result.cache_path)    # fichier qui garde la décision
 
 # Utilisation directe
 pool = TextEmbeddingPool(
@@ -8020,6 +8073,29 @@ pool = TextEmbeddingPool(
     batch_size=result.batch_size,
 )
 ```
+
+### Décision enregistrée et justifiée
+
+Le premier appel sur une machine mesure chaque modèle du catalogue (un autotune
+rapide par modèle, soit une à deux minutes). La décision est ensuite écrite dans le
+cache d'autotune (`%LOCALAPPDATA%\libembedding\autotune\selection\` sous Windows,
+`~/.cache/libembedding/autotune/selection/` ailleurs). Les appels suivants, dans
+n'importe quel processus, la relisent sans rien mesurer. Inutile donc de noter le
+modèle choisi pour le fixer à la main.
+
+La décision est refaite quand le matériel, la version mineure d'ONNX Runtime ou de la
+bibliothèque, ou le catalogue changent, et après `clear_autotune_cache()`.
+`auto_select_model(..., force=True)` reclasse les modèles sans relire la décision.
+
+`result.reason` détaille chaque terme du score du gagnant, le second et l'écart.
+`result.candidates` liste tous les modèles pesés (`ModelCandidate` : débit, latence,
+qualité, score, ou `measured=False` si le modèle n'a pas pu être mesuré). La mémoire
+est une estimation (workers × 100 Mo), pas une mesure. Le fichier de décision est
+lisible : il contient la même raison.
+
+En C : `lembed_auto_select_model_v2(use_case, force, &result)` remplit
+`lembed_model_selection_v2_t` (`reason`, `candidates`, `from_cache`, `cache_path`).
+`lembed_auto_select_model()` relit aussi la décision enregistrée.
 
 ### Cas d'usage
 
