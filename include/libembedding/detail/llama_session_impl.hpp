@@ -26,6 +26,7 @@
 #include <thread>
 #include <vector>
 
+#include "cpu_count.hpp"
 #include "ggml_cpu_backend.hpp"
 #include "worker_autotune_impl.hpp"
 #include "llama_scheduler_impl.hpp"
@@ -332,7 +333,8 @@ public:
         if (ctx_default <= 0) ctx_default = 4096;
         n_ctx_ = (n_ctx > 0) ? n_ctx : ctx_default;
 
-        n_threads_ = (num_threads > 0) ? num_threads : 4;
+        /* 0 = auto: the usable logical CPUs, not a fixed 4 (#202). */
+        n_threads_ = resolve_thread_count(num_threads);
 
         struct llama_context_params cparams = llama_context_default_params();
         cparams.n_ctx = (uint32_t)n_ctx_;

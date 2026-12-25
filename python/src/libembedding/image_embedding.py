@@ -37,7 +37,8 @@ class ImageEmbedding(_NativeHandle):
             directory path.
         provider: Execution provider.
         cache_dir: Model cache directory.
-        threads: Number of threads (0 = auto).
+        threads: Number of threads (0 = auto: the physical cores the process
+            may run on, affinity and container limits included).
         batch_size: Internal batch size (default 32).
         offline: If True, use cached models only (default False).
         show_download_progress: Show download progress bar. None (default)

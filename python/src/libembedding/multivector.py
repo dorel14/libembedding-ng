@@ -64,7 +64,8 @@ class MultiVectorEmbedding(_NativeHandle):
             ``LIBEMBEDDING_NO_PROGRESS`` nor ``HF_HUB_DISABLE_PROGRESS_BARS``
             is set to a true value.
         provider: Execution provider (``"cpu"``).
-        threads: Number of threads (0 = auto).
+        threads: Number of threads (0 = auto: the physical cores the process
+            may run on, affinity and container limits included).
         batch_size: Internal batch size (0 = 32).
         query_maxlen: Query length override (None = model default, 32).
         doc_maxlen: Document length override (None = model default, 300).

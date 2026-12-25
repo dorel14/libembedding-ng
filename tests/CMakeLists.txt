@@ -21,7 +21,7 @@ set(LEMBED_UNIT_TEST_TARGETS
     test_tokenizer_wsbpe test_tokenizer_fidelity
     test_gguf_inspect test_sparse_gguf test_matryoshka
     test_lifecycle_memory test_backend_introspection test_text_max_length
-    test_dynamic_quant_sequential)
+    test_dynamic_quant_sequential test_cpu_count)
 add_custom_target(lembed_unit_tests)
 
 # Test model registry
@@ -33,6 +33,11 @@ add_test(NAME test_model_registry COMMAND test_model_registry)
 add_executable(test_pooling test_pooling.cpp)
 target_link_libraries(test_pooling PRIVATE libembedding)
 add_test(NAME test_pooling COMMAND test_pooling)
+
+# Test the "0 = auto" thread count shared by the backends (#202)
+add_executable(test_cpu_count test_cpu_count.cpp)
+target_link_libraries(test_cpu_count PRIVATE libembedding)
+add_test(NAME test_cpu_count COMMAND test_cpu_count)
 
 # Test similarity functions (no download required)
 add_executable(test_similarity test_similarity.cpp)

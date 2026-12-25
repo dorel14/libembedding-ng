@@ -107,7 +107,9 @@ class SparseTextEmbedding(_NativeHandle):
         provider: Execution provider.
         cache_dir: Model cache directory.
         max_length: Max token length (0 = model default).
-        threads: Number of threads (0 = auto).
+        threads: Number of threads (0 = auto: the physical cores the process
+            may run on with ONNX; every logical CPU with GGUF, split two per
+            worker). Affinity and container limits are respected.
         batch_size: Internal batch size (default is backend-specific: 256 for
             ONNX and 16 for GGUF).
         offline: If True, use cached models only (default False).

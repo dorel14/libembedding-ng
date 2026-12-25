@@ -38,7 +38,9 @@ class Reranker(_NativeHandle):
         provider: Execution provider.
         cache_dir: Model cache directory.
         max_length: Max token length (0 = model default).
-        threads: Number of threads (0 = auto).
+        threads: Number of threads (0 = auto: the physical cores the process
+            may run on, affinity and container limits included; same rule on
+            the ONNX and llama.cpp backends).
         batch_size: Internal batch size (default 256).
         offline: If True, use cached models only (default False).
         show_download_progress: Show download progress bar. None (default)
