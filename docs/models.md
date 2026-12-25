@@ -132,7 +132,7 @@ for m in libembedding.list_text_models():
 > le modèle est téléchargé via `onnx-community/embeddinggemma-300m-ONNX`). Il est donc
 > refusé par défaut (`LEMBED_ERROR_UNSUPPORTED`, avant tout téléchargement) ;
 > `LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES=1` le charge quand même, une fois sa licence lue.
-> Il quittera le registre en 2.0.
+> Il est aussi absent de `list_text_models()` tant que cette variable n'est pas définie.
 
 ### Snowflake Arctic
 
@@ -275,7 +275,7 @@ et les autres noms du modèle ONNX chargent toujours le modèle ONNX.
 > modèle le réserve à la recherche et à l'évaluation). Il est donc refusé par défaut
 > (`LEMBED_ERROR_UNSUPPORTED`, avant tout téléchargement) ;
 > `LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES=1` le charge quand même, une fois sa licence lue.
-> Il quittera le registre en 2.0.
+> Il est aussi absent de `list_reranker_models()` tant que cette variable n'est pas définie.
 
 ---
 
