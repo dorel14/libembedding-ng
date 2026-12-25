@@ -150,9 +150,14 @@ class Reranker(_NativeHandle):
         self._batch_size = batch_size
 
     @staticmethod
-    def list_supported_models():
-        """Return a list of all supported reranker models."""
-        return list_reranker_models()
+    def list_supported_models(include_restricted: bool | None = None):
+        """Return the reranker models of the registry that can be loaded.
+
+        Models under a restricted licence are left out unless
+        ``include_restricted`` is True or, when it is None,
+        ``LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES`` is set.
+        """
+        return list_reranker_models(include_restricted)
 
     @staticmethod
     def auto(profile: str = "balanced", **kwargs) -> Reranker:

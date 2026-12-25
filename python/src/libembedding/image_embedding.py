@@ -107,9 +107,12 @@ class ImageEmbedding(_NativeHandle):
         self._batch_size = batch_size
 
     @staticmethod
-    def list_supported_models():
-        """Return a list of all supported image embedding models."""
-        return list_image_models()
+    def list_supported_models(include_restricted: bool | None = None):
+        """Return the image embedding models of the registry that can be loaded.
+
+        See :meth:`Reranker.list_supported_models` for ``include_restricted``.
+        """
+        return list_image_models(include_restricted)
 
     @property
     def dim(self) -> int:

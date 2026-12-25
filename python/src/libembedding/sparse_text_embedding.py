@@ -344,9 +344,12 @@ class SparseTextEmbedding(_NativeHandle):
         self._sparse_opts = opts
 
     @staticmethod
-    def list_supported_models():
-        """Return a list of all supported sparse embedding models."""
-        return list_sparse_models()
+    def list_supported_models(include_restricted: bool | None = None):
+        """Return the sparse embedding models of the registry that can be loaded.
+
+        See :meth:`Reranker.list_supported_models` for ``include_restricted``.
+        """
+        return list_sparse_models(include_restricted)
 
     @property
     def batch_size(self) -> int:

@@ -4,6 +4,8 @@ Auteur: Adib Mohsin (pacifio/libembedding), David Orel
 Version: 2.1.0
 """
 
+from __future__ import annotations
+
 import os
 
 from ._binding import ffi, lib
@@ -45,6 +47,10 @@ _QUANTIZATION_ENUM = {
 
 
 def _model_info_from_c(info) -> ModelInfo:
+    licence_ptr = ffi.new("const char **")
+    restricted = bool(
+        lib.lembed_model_license_restriction(info.model_code, licence_ptr, ffi.NULL)
+    )
     return ModelInfo(
         model_name=ffi.string(info.model_name).decode(),
         model_code=ffi.string(info.model_code).decode(),
@@ -57,7 +63,19 @@ def _model_info_from_c(info) -> ModelInfo:
         download_size_mb=lib.lembed_model_download_size_mb(
             info.model_code, info.model_file
         ),
+        restricted=restricted,
+        license=ffi.string(licence_ptr[0]).decode() if restricted else "",
     )
+
+
+def restricted_licenses_allowed() -> bool:
+    """True when ``LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES`` is set (not "" nor "0").
+
+    Registry models under a licence that is not MIT-compatible load only then;
+    otherwise ``create`` raises ``UnsupportedError`` and the ``list_*_models()``
+    functions leave them out.
+    """
+    return bool(lib.lembed_restricted_licenses_allowed())
 
 
 def mobile_model_limit_mb() -> int:
@@ -151,8 +169,14 @@ def resolve_reranker_model(model_name: str) -> int:
     )
 
 
-def _list_models(list_fn) -> list[ModelInfo]:
-    """Registry models of one kind; on mobile, only those within the limit."""
+def _list_models(list_fn, include_restricted: bool | None = None) -> list[ModelInfo]:
+    """Registry models of one kind that this process can load.
+
+    On mobile, only those within the size limit. Models under a restricted
+    licence only when ``include_restricted`` is True, or when it is None and
+    ``LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES`` is set: a model picker built on
+    this list then never offers a model that ``create`` would refuse (#201).
+    """
     models_ptr = ffi.new("lembed_model_info_t const **")
     count_ptr = ffi.new("int *")
     check_status(list_fn(models_ptr, count_ptr))
@@ -160,27 +184,61 @@ def _list_models(list_fn) -> list[ModelInfo]:
     limit = mobile_model_limit_mb()
     if limit > 0:
         models = [m for m in models if 0 <= m.download_size_mb <= limit]
+    if include_restricted is None:
+        include_restricted = restricted_licenses_allowed()
+    if not include_restricted:
+        models = [m for m in models if not m.restricted]
     return models
 
 
-def list_text_models() -> list[ModelInfo]:
-    return _list_models(lib.lembed_list_text_models)
+def list_text_models(include_restricted: bool | None = None) -> list[ModelInfo]:
+    """Text embedding models of the registry.
+
+    Args:
+        include_restricted: Also list models under a licence that is not
+            MIT-compatible (``ModelInfo.restricted``). None (default) follows
+            ``LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES``: they are listed only
+            when it is set, the only case where they load.
+    """
+    return _list_models(lib.lembed_list_text_models, include_restricted)
 
 
-def list_sparse_models() -> list[ModelInfo]:
-    return _list_models(lib.lembed_list_sparse_models)
+def list_sparse_models(include_restricted: bool | None = None) -> list[ModelInfo]:
+    """Sparse embedding models of the registry.
+
+    Args:
+        include_restricted: See :func:`list_text_models`.
+    """
+    return _list_models(lib.lembed_list_sparse_models, include_restricted)
 
 
-def list_image_models() -> list[ModelInfo]:
-    return _list_models(lib.lembed_list_image_models)
+def list_image_models(include_restricted: bool | None = None) -> list[ModelInfo]:
+    """Image embedding models of the registry.
+
+    Args:
+        include_restricted: See :func:`list_text_models`.
+    """
+    return _list_models(lib.lembed_list_image_models, include_restricted)
 
 
-def list_reranker_models() -> list[ModelInfo]:
-    return _list_models(lib.lembed_list_reranker_models)
+def list_reranker_models(include_restricted: bool | None = None) -> list[ModelInfo]:
+    """Reranker models of the registry.
+
+    Args:
+        include_restricted: See :func:`list_text_models`.
+    """
+    return _list_models(lib.lembed_list_reranker_models, include_restricted)
 
 
-def list_multivector_models() -> list[ModelInfo]:
-    return _list_models(lib.lembed_list_multivector_models)
+def list_multivector_models(
+    include_restricted: bool | None = None,
+) -> list[ModelInfo]:
+    """Multi-vector (ColBERT) models of the registry.
+
+    Args:
+        include_restricted: See :func:`list_text_models`.
+    """
+    return _list_models(lib.lembed_list_multivector_models, include_restricted)
 
 
 def _c_string(ptr) -> str:

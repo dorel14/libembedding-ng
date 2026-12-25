@@ -133,9 +133,14 @@ class MultiVectorEmbedding(_NativeHandle):
     _closed_error = _MultiVectorClosedError
 
     @staticmethod
-    def list_supported_models() -> list[ModelInfo]:
-        """Return the multi-vector models of the registry."""
-        return list_multivector_models()
+    def list_supported_models(
+        include_restricted: bool | None = None,
+    ) -> list[ModelInfo]:
+        """Return the multi-vector models of the registry that can be loaded.
+
+        See :meth:`Reranker.list_supported_models` for ``include_restricted``.
+        """
+        return list_multivector_models(include_restricted)
 
     @property
     def dim(self) -> int:

@@ -102,6 +102,24 @@ int lembed_mobile_model_limit_mb(void);
 
 #define LEMBED_MOBILE_MODEL_LIMIT_MB 150
 
+/* Licence restriction of a registry model (#201).
+ *
+ * The project accepts only MIT-compatible licences; the few registry entries
+ * that are not stay in the enums (removing them would shift the indices) but
+ * are refused at load time unless LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES is
+ * set. model_code is the lembed_model_info_t field.
+ *
+ * Returns 1 when the model is under a restricted licence and sets *licence
+ * (e.g. "CC-BY-NC-4.0") and *detail (a short reason) to static strings; either
+ * pointer may be NULL. Returns 0, leaving them untouched, for every other
+ * model, NULL included. */
+int lembed_model_license_restriction(const char* model_code,
+                                     const char** licence, const char** detail);
+
+/* 1 when LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES is set to a value other than
+ * "" or "0", so restricted models load and are listed; 0 otherwise. */
+int lembed_restricted_licenses_allowed(void);
+
 #ifdef __cplusplus
 }
 #endif
@@ -799,6 +817,49 @@ int lembed_mobile_model_limit_mb(void) {
 #else
     return lembed__env_is_one("LIBEMBEDDING_FORCE_MOBILE_MODEL_LIMIT")
         ? LEMBED_MOBILE_MODEL_LIMIT_MB : 0;
+#endif
+}
+
+/* Licence audit of 2026-11-14 (roadmap T4): the only registry entries whose
+ * licence is not MIT-compatible. One table for the loader
+ * (detail/download_manager.hpp) and for the listings (Python list_*_models). */
+static const struct {
+    const char* model_code;
+    const char* licence;
+    const char* detail;
+} lembed__restricted_licenses[] = {
+    { "jinaai/jina-reranker-v2-base-multilingual", "CC-BY-NC-4.0",
+      "research and evaluation only, no commercial use" },
+    { "onnx-community/embeddinggemma-300m-ONNX", "Gemma Terms of Use",
+      "not an OSI licence, with Google's use restrictions" },
+};
+
+int lembed_model_license_restriction(const char* model_code,
+                                     const char** licence, const char** detail) {
+    if (!model_code) return 0;
+    const int n = (int)(sizeof(lembed__restricted_licenses) /
+                        sizeof(lembed__restricted_licenses[0]));
+    for (int i = 0; i < n; i++) {
+        if (strcmp(lembed__restricted_licenses[i].model_code, model_code) == 0) {
+            if (licence) *licence = lembed__restricted_licenses[i].licence;
+            if (detail) *detail = lembed__restricted_licenses[i].detail;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int lembed_restricted_licenses_allowed(void) {
+#ifdef _WIN32
+    /* The process environment, for the CRT reason given in lembed__env_is_one. */
+    char v[8];
+    const unsigned long n = GetEnvironmentVariableA(
+        "LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES", v, (unsigned long)sizeof(v));
+    if (n == 0) return 0;
+    return !(n == 1 && v[0] == '0');
+#else
+    const char* v = getenv("LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES");
+    return (v && v[0] && strcmp(v, "0") != 0) ? 1 : 0;
 #endif
 }
 

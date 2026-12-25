@@ -59,6 +59,88 @@ print(json.dumps([status, ffi.string(lib.lembed_last_error()).decode("utf-8", "r
 """
 
 
+# Registry code of each restricted entry (embeddinggemma is downloaded from the
+# onnx-community repository, which is what model_code holds).
+_LISTINGS = [
+    (libembedding.list_reranker_models, "jinaai/jina-reranker-v2-base-multilingual",
+     "CC-BY-NC-4.0"),
+    (libembedding.list_text_models, "onnx-community/embeddinggemma-300m-ONNX",
+     "Gemma Terms of Use"),
+]
+
+
+@pytest.mark.parametrize("list_fn,code,licence", _LISTINGS)
+def test_listing_hides_restricted_by_default(list_fn, code, licence, monkeypatch):
+    # #201: a model picker built on the registry must not offer a model that
+    # create() refuses. The C library is checked too (not only os.environ),
+    # since a Windows Debug DLL may not see a variable deleted after loading.
+    monkeypatch.delenv("LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES", raising=False)
+    if libembedding.restricted_licenses_allowed():
+        pytest.skip("the library still sees LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES")
+    listed = list_fn()
+    assert code not in {m.model_code for m in listed}
+    assert not any(m.restricted for m in listed)
+    assert all(m.license == "" for m in listed)
+
+
+@pytest.mark.parametrize("list_fn,code,licence", _LISTINGS)
+def test_listing_include_restricted(list_fn, code, licence):
+    by_code = {m.model_code: m for m in list_fn(include_restricted=True)}
+    assert code in by_code
+    assert by_code[code].restricted is True
+    assert by_code[code].license == licence
+    # Every other entry stays unrestricted, with no licence string.
+    others = [m for c, m in by_code.items() if c != code and not m.restricted]
+    assert others and all(m.license == "" for m in others)
+
+
+def test_listing_exclude_overrides_env(monkeypatch):
+    monkeypatch.setenv("LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES", "1")
+    codes = {m.model_code for m in libembedding.list_reranker_models(include_restricted=False)}
+    assert _LISTINGS[0][1] not in codes
+
+
+def test_reranker_list_supported_models_follows():
+    hidden = {m.model_code for m in libembedding.Reranker.list_supported_models(False)}
+    shown = {m.model_code for m in libembedding.Reranker.list_supported_models(True)}
+    assert _LISTINGS[0][1] not in hidden
+    assert _LISTINGS[0][1] in shown
+
+
+def test_c_license_restriction():
+    licence = ffi.new("const char **")
+    detail = ffi.new("const char **")
+    assert lib.lembed_model_license_restriction(
+        b"jinaai/jina-reranker-v2-base-multilingual", licence, detail) == 1
+    assert ffi.string(licence[0]).decode() == "CC-BY-NC-4.0"
+    assert ffi.string(detail[0])
+    assert lib.lembed_model_license_restriction(b"BAAI/bge-reranker-base", licence, detail) == 0
+    assert lib.lembed_model_license_restriction(ffi.NULL, ffi.NULL, ffi.NULL) == 0
+
+
+_CHILD_LIST = """
+import json
+import libembedding
+print(json.dumps([libembedding.restricted_licenses_allowed(),
+                  [m.model_code for m in libembedding.list_reranker_models()]]))
+"""
+
+
+@pytest.mark.skipif(not sys.executable, reason="needs a child Python process")
+def test_listing_follows_opt_in_env():
+    env = dict(os.environ, LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES="1")
+    env["PYTHONPATH"] = os.pathsep.join(
+        [str(Path(libembedding.__file__).resolve().parent.parent)] + [p for p in sys.path if p]
+    )
+    proc = subprocess.run(
+        [sys.executable, "-c", _CHILD_LIST], env=env, capture_output=True,
+        text=True, timeout=60, check=True,
+    )
+    allowed, codes = json.loads(proc.stdout.strip().splitlines()[-1])
+    assert allowed is True
+    assert _LISTINGS[0][1] in codes
+
+
 @pytest.mark.skipif(not sys.executable, reason="needs a child Python process")
 def test_opt_in_lets_it_through(tmp_path):
     # Child process: a Windows Debug DLL does not see os.environ changes made
