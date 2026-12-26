@@ -1,6 +1,71 @@
 # CHANGELOG
 
 
+## v2.2.0 (2026-12-26)
+
+### Bug Fixes
+
+- **threads**: Count SMT sibling groups on Linux, correct the threads=0 comments
+  ([`aae3a9c`](https://github.com/dorel14/libembedding-ng/commit/aae3a9c08f50ded6c247d51c406a9799b3dcde56))
+
+- **threads**: Declare sysctlbyname instead of including <sys/sysctl.h> (iOS build)
+  ([`dc97a54`](https://github.com/dorel14/libembedding-ng/commit/dc97a542b41c0db2c0448cc400c9226da3da42b3))
+
+- **threads**: Resolve threads=0 to the usable physical cores on every backend
+  ([`a6f3feb`](https://github.com/dorel14/libembedding-ng/commit/a6f3feb988e49bbe986bd860da29c21a2a849d59))
+
+- **tokenizer**: Cut added tokens out of the text as HF does, for every family
+  ([`841a8a1`](https://github.com/dorel14/libembedding-ng/commit/841a8a1be0604e93082d571428f1ff9edcefdbd4))
+
+- **tokenizer**: Normalise added-token contents and test single_word with \w, as HF does
+  ([`057e2fb`](https://github.com/dorel14/libembedding-ng/commit/057e2fb58b025bf1056bacc374d3e888a0e103fc))
+
+### Chores
+
+- **release**: Sync version stamps to 2.2.0 [skip ci]
+  ([`c8e7a77`](https://github.com/dorel14/libembedding-ng/commit/c8e7a77da7794ade6674c10066f068bbd61cafac))
+
+### Documentation
+
+- Threads=0 on every backend (#202) and restricted models in the listings
+  ([#201](https://github.com/dorel14/libembedding-ng/pull/201),
+  [`e77bc0b`](https://github.com/dorel14/libembedding-ng/commit/e77bc0ba63eb936f83fe00202bbb5633dbdc5d33))
+
+- **models**: Added tokens are cut as in HF
+  ([#206](https://github.com/dorel14/libembedding-ng/pull/206),
+  [`b197712`](https://github.com/dorel14/libembedding-ng/commit/b197712a3f06c00c242b8924d2964a515bdf24e7))
+
+- **registry**: List gte-multilingual-reranker in the licence audit, API reference and README
+  ([`33177c1`](https://github.com/dorel14/libembedding-ng/commit/33177c1a1cc5bbe27cca5f2d246105a22dc4c5b4))
+
+### Features
+
+- **registry**: Add Alibaba-NLP/gte-multilingual-reranker-base, a multilingual reranker for small
+  CPUs
+  ([`702ad49`](https://github.com/dorel14/libembedding-ng/commit/702ad49a4f68e3851a009d4bf0b6f8e8000b36d7))
+
+- **registry**: Leave restricted-licence models out of the listings
+  ([`c2c72e8`](https://github.com/dorel14/libembedding-ng/commit/c2c72e82c6c3c562c509ae1f67e6c67be0e7cd89))
+
+### Performance Improvements
+
+- **tokenizer**: Merge long BPE pieces with a heap, as HF does
+  ([#206](https://github.com/dorel14/libembedding-ng/pull/206),
+  [`0f8c71c`](https://github.com/dorel14/libembedding-ng/commit/0f8c71c1e5b03b0e1649e123e852f59c752347f5))
+
+### Testing
+
+- **reference**: List restricted models too, so listing positions stay registry indices
+  ([`dc72b26`](https://github.com/dorel14/libembedding-ng/commit/dc72b263ff4a5faf42996db4dbfbb7ec9235fe52))
+
+- **registry**: Restricted models are also above the mobile size limit
+  ([#201](https://github.com/dorel14/libembedding-ng/pull/201),
+  [`cde4b27`](https://github.com/dorel14/libembedding-ng/commit/cde4b2700da0bfa080136dc552d7568b901c6819))
+
+- **sparse-gguf**: Compile the Windows-only autotune test on Windows only
+  ([`2410ff8`](https://github.com/dorel14/libembedding-ng/commit/2410ff8d8bb3e4ecdaba39daa87ea5869d623f8d))
+
+
 ## v2.1.0 (2026-12-09)
 
 ### Bug Fixes
