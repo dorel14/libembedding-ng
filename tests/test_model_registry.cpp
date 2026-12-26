@@ -262,6 +262,27 @@ int main(void) {
                "reranker INT8 entry declares dynamic, not static");
     }
 
+    /* #203: the multilingual reranker resolves by the model name and by the
+     * repository it is downloaded from, declares the dynamic INT8 of its graph
+     * (one pair per run, T46) and has a download size for the mobile limit. */
+    {
+        ASSERT(lembed_resolve_reranker_model("Alibaba-NLP/gte-multilingual-reranker-base") ==
+                   LEMBED_RERANKER_GTE_MULTILINGUAL_BASE,
+               "gte multilingual reranker resolves by its model name");
+        ASSERT(lembed_resolve_reranker_model("onnx-community/gte-multilingual-reranker-base") ==
+                   LEMBED_RERANKER_GTE_MULTILINGUAL_BASE,
+               "gte multilingual reranker resolves by its repository");
+        lembed_model_info_t gi;
+        memset(&gi, 0, sizeof(gi));
+        ASSERT(lembed_get_reranker_model_info(LEMBED_RERANKER_GTE_MULTILINGUAL_BASE, &gi) ==
+                   LEMBED_OK,
+               "gte multilingual reranker entry is readable");
+        ASSERT(gi.quantization == LEMBED_QUANTIZATION_DYNAMIC,
+               "gte multilingual reranker declares dynamic INT8");
+        ASSERT(lembed_model_download_size_mb(gi.model_code, gi.model_file) > 0,
+               "gte multilingual reranker has a download size");
+    }
+
     /* The Qdrant/*-onnx-Q entries ship FP16 weights behind a _Q suffix and a
      * "Quantized" description. Their initializers are all FLOAT16 and their graph
      * is ORT-optimized, so declaring them STATIC made quantization="static" hand

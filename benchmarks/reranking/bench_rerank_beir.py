@@ -116,6 +116,8 @@ SPECS = [
     Spec("onnx-jina-v1-int8", "jinaai/jina-reranker-v1-turbo-en", "ONNX", "INT8 dynamic",
          "jinaai/jina-reranker-v1-turbo-en-quantized", "onnx",
          "jinaai/jina-reranker-v1-turbo-en"),
+    Spec("onnx-gte-multilingual-int8", "Alibaba-NLP/gte-multilingual-reranker-base", "ONNX",
+         "INT8 dynamic", "Alibaba-NLP/gte-multilingual-reranker-base", "onnx"),
     Spec("gguf-bge-base", "BAAI/bge-reranker-base", "GGUF", "Q4_K_M",
          _gguf("models--sinjab-bge-reranker-base-Q4_K_M-GGUF",
                "bge-reranker-base-Q4_K_M.gguf"), "llama", "BAAI/bge-reranker-base"),

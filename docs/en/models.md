@@ -274,7 +274,7 @@ other names of the ONNX model keep loading the ONNX model.
 
 ---
 
-## Reranker models (5 models)
+## Reranker models (6 models)
 
 | HuggingFace name | Max tokens | Description | Licence |
 |------------------|-----------|-------------|---------|
@@ -283,6 +283,16 @@ other names of the ONNX model keep loading the ONNX model.
 | `jinaai/jina-reranker-v1-turbo-en` | 8192 | Jina Reranker v1 turbo English | Apache-2.0 |
 | `jinaai/jina-reranker-v2-base-multilingual` | 8192 | Jina Reranker v2 multilingual | ⚠ CC-BY-NC-4.0, non-commercial |
 | `jinaai/jina-reranker-v1-turbo-en` (quantized) | 8192 | Jina Reranker v1 turbo (INT8) | Apache-2.0 |
+| `Alibaba-NLP/gte-multilingual-reranker-base` | 8192 | GTE multilingual (70+ languages), dynamic INT8 | Apache-2.0 |
+
+> **Multilingual reranker on a small CPU** (#203): `Alibaba-NLP/gte-multilingual-reranker-base`
+> (306M parameters, XLM-R tokenizer, 325 MB dynamic INT8 file) ranks 20 short French
+> passages in 0.8 s on 2 cores, against 5 to 6 s for `BAAI/bge-reranker-v2-m3`. On BEIR
+> SciFact (top 20 of bge-small-en) it gives the best nDCG@10 measured among the
+> registry models: 0.7380, against 0.7341 for bge-reranker-v2-m3 Q4_K_M (top 10),
+> 0.7320 for jina-reranker-v1-turbo INT8 and 0.7127 without a reranker
+> (`benchmarks/reranking/results_beir_multilingual.md`). The INT8 is dynamic: one pair
+> per run, for reproducible scores (T46).
 
 > **Warning:** the project accepts only MIT-compatible licences. The CC-BY-NC-4.0 licence
 > of `jinaai/jina-reranker-v2-base-multilingual` is not (the model card restricts it to
@@ -352,6 +362,7 @@ The larger models (up to 2.3 GB) were measured on 2026-12-07; their baselines ar
 | modernbert-embed-large | BPE byte-level | 1.000 / 1.000 | 1.000 | validated since 2.0.4 (before: mean 0.70, BPE merges written as `["a", "b"]` pairs were ignored) |
 | jina-reranker-v1-turbo-en (reranker, Pearson of the scores; quantized 0.99996) | BPE (not byte-level, `Whitespace`) | 1.000 | n/a | validated |
 | bge-reranker-base, bge-reranker-v2-m3 (reranker, Pearson of the scores) | Unigram (SentencePiece) | 1.000 | n/a | validated |
+| gte-multilingual-reranker-base INT8 (reranker, Pearson of the scores, French, German, Spanish, Russian and Chinese pairs included) | Unigram (SentencePiece) | 1.000 | n/a | validated (#203) |
 
 Reading: **every measured model matches the reference** on the whole multilingual
 corpus, whatever the tokenizer family (WordPiece, Unigram, byte-level BPE, `Whitespace`
