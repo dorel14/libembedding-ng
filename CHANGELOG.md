@@ -1,6 +1,34 @@
 # CHANGELOG
 
 
+## v2.3.1 (2026-12-26)
+
+### Bug Fixes
+
+- **sparse**: Run a local dynamic int8 model one text at a time
+  ([`11bde1e`](https://github.com/dorel14/libembedding-ng/commit/11bde1e38aa90b017597ad7ddfd1f6468f5cd42e))
+
+### Chores
+
+- **release**: Sync version stamps to 2.3.1 [skip ci]
+  ([`ef1019a`](https://github.com/dorel14/libembedding-ng/commit/ef1019a39f546e322bbb6be5c540f34f325b6c14))
+
+### Documentation
+
+- **sparse**: SPLADE throughput on CPU and an INT8 recipe
+  ([`38b98e2`](https://github.com/dorel14/libembedding-ng/commit/38b98e25c9c9c0dcfb1b5dec31c27fc871939608))
+
+### Performance Improvements
+
+- **reranker**: Score the pairs of a dynamic int8 model side by side on the CPU
+  ([`511b5ac`](https://github.com/dorel14/libembedding-ng/commit/511b5ac948e72862fe0ee5d0ae08c55f45043a61))
+
+### Testing
+
+- **sparse**: Pin the config.json fallback of a local folder's max_length
+  ([`335e1b5`](https://github.com/dorel14/libembedding-ng/commit/335e1b5b92ce6a70bac34a923a74691cbceff7d1))
+
+
 ## v2.3.0 (2026-12-26)
 
 ### Bug Fixes
