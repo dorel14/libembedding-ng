@@ -234,12 +234,17 @@ Ouvert :
   plus lent, INT8 ONNX 2,6 fois plus de RSS). Scan `DynamicQuantize` remplacé par un
   parcours du graphe protobuf (#184). Coût fixe d'environ 180 ms par `create` : c'est la
   session ORT elle-même (optimisation du graphe), clos sans correctif.
-- **#198 et #200 faits après 2.2.0** : le descripteur sparse donne la taille du
+- **2.3.0 publiée le 2026-12-26** (#213) : les trois points #198/#200, #206 et `max_length`
+  ci-dessous.
+- **#198 et #200** : le descripteur sparse donne la taille du
   vocabulaire, `pooling='max'` (`LEMBED_POOLING_MAX`, refusé comme option) et le nombre de
   threads résolu, ce dernier pour tous les modèles ONNX ; docstrings du `Reranker`.
-- **#199** : note de performance SPLADE sur CPU ; option `quantization` pour le sparse
-  (nouvelle struct d'options, à décider ; mesurer l'INT8 dynamique d'abord).
-- **#206 fait après 2.2.0** : type `BPE_SENTENCEPIECE` (mmBERT, Gemma), choisi seulement si
+- **#199** : mesuré après 2.3.0. INT8 dynamique par canal de SPLADE++ : ×2,5 (1,5 → 3,8 docs/s,
+  i7-1065G7), nDCG@10 SciFact 0,8136 contre 0,8110 ; `MatMulNBits` 8 bits fidèle
+  (cosinus 0,99993) mais à peine plus rapide, écarté. Note et recette dans
+  `docs/quantization.md` ; un dossier sparse INT8 dynamique passe un texte par run. Reste à
+  décider : publier ce fichier, nécessaire à une option `quantization` (nouvelle struct).
+- **#206** : type `BPE_SENTENCEPIECE` (mmBERT, Gemma), choisi seulement si
   le JSON est entièrement compris ; 0 écart avec HF sur 9 378 textes (Horizon-Labs et
   embeddinggemma), Pearson 1,0 sur les scores de Horizon-Labs. D5 livré : `malloc_trim`
   à la fin de `load_from_blob` (glibc seulement) ; RSS après 5 inférences, wheel 2.2.0 en

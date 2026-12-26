@@ -35,7 +35,7 @@ detailed history is in [CHANGELOG.md](CHANGELOG.md).
   `threads=0` means the usable physical cores on every backend; added tokens cut out of the
   text as Hugging Face does; long BPE pieces merged in O(n log n); models under a
   restricted licence left out of the listings.
-- After 2.2.0: the sparse descriptor reports its vocabulary size, max pooling and the threads
+- 2.3.0 (2026-12-26): the sparse descriptor reports its vocabulary size, max pooling and the threads
   in use (#198); the `Reranker` docstrings state how calls behave between threads (#200);
   SentencePiece-style BPE tokenizer for mmBERT and Gemma models, token-exact with Hugging
   Face, and Horizon-Labs/multilingual-reranker-small in the registry (#206); on Linux
@@ -44,8 +44,9 @@ detailed history is in [CHANGELOG.md](CHANGELOG.md).
 ## Next, in priority order
 
 1. **Sparse throughput** ([#199](https://github.com/dorel14/libembedding-ng/issues/199))
-   - A performance note for SPLADE on CPU: what to expect, and which settings do not matter.
-   - A `quantization` option for sparse, if a dynamic INT8 file proves faster at equal quality.
+   - Done after 2.3.0: a performance note for SPLADE on CPU, with the recipe for a dynamic INT8
+     file (2.5 times faster, same nDCG@10 on SciFact) loaded from a local folder.
+   - To decide: publish that INT8 file, which a `quantization` option for sparse would need.
 2. **Optional**
    - bge-reranker-v2-m3 on the full 100 BEIR candidates, and a reranker path for
      decoder-only models (Qwen3).
