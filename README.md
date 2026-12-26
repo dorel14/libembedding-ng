@@ -673,6 +673,7 @@ lembed_reranker_free(reranker);
 | `LEMBED_RERANKER_JINA_V1_TURBO_EN` | jinaai/jina-reranker-v1-turbo-en |
 | `LEMBED_RERANKER_JINA_V2_BASE_MULTILINGUAL` | jinaai/jina-reranker-v2-base-multilingual |
 | `LEMBED_RERANKER_JINA_V1_TURBO_EN_QUANTIZED` | jinaai/jina-reranker-v1-turbo-en (INT8) |
+| `LEMBED_RERANKER_GTE_MULTILINGUAL_BASE` | Alibaba-NLP/gte-multilingual-reranker-base (multilingual, INT8) |
 
 ---
 

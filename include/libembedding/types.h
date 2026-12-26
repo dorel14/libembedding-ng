@@ -208,6 +208,7 @@ typedef enum {
     LEMBED_RERANKER_JINA_V1_TURBO_EN,
     LEMBED_RERANKER_JINA_V2_BASE_MULTILINGUAL,
     LEMBED_RERANKER_JINA_V1_TURBO_EN_QUANTIZED,  /* INT8 quantized, 4x smaller */
+    LEMBED_RERANKER_GTE_MULTILINGUAL_BASE,       /* multilingual, 306M, dynamic INT8, Apache-2.0 */
     LEMBED_RERANKER_MODEL_COUNT,
 } lembed_reranker_model_t;
 
