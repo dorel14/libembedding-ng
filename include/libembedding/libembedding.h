@@ -10,7 +10,7 @@
  *   #include <libembedding/libembedding.h>
  *
  * Auteur: David Orel
- * Version: 2.2.0
+ * Version: 2.3.0
  *
  * SPDX-License-Identifier: MIT
  */
