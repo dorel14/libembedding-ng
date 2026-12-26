@@ -5,7 +5,7 @@
  * Cache key = hash of hardware + software + model
  *
  * Auteur: David Orel
- * Version: 2.3.0
+ * Version: 2.3.1
  *
  * SPDX-License-Identifier: MIT
  */

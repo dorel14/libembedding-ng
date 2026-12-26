@@ -10,7 +10,7 @@
  * is the judge of how far that matters.
  *
  * Auteur: David Orel
- * Version: 2.3.0
+ * Version: 2.3.1
  *
  * SPDX-License-Identifier: MIT
  */

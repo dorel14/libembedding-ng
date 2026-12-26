@@ -3,7 +3,7 @@
  * types.h - Core types, opaque handles, enums, output structures
  *
  * Auteur: Adib Mohsin (pacifio/libembedding), David Orel
- * Version: 2.3.0
+ * Version: 2.3.1
  *
  * SPDX-License-Identifier: MIT
  */

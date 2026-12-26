@@ -1,7 +1,7 @@
 """Low-level cffi binding layer. Loads the shared library and exposes ffi/lib.
 
 Auteur: David Orel
-Version: 2.3.0
+Version: 2.3.1
 
 SPDX-License-Identifier: MIT
 """

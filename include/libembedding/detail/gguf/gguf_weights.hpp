@@ -28,7 +28,7 @@
  * size and steady-state usage is once.
  *
  * Auteur: David Orel
- * Version: 2.3.0
+ * Version: 2.3.1
  *
  * SPDX-License-Identifier: MIT
  */

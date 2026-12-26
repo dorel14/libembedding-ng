@@ -5,7 +5,7 @@ query against a document with :func:`libembedding.maxsim`. This module embeds;
 it does not index or search.
 
 Auteur: David Orel
-Version: 2.3.0
+Version: 2.3.1
 
 SPDX-License-Identifier: MIT
 """
