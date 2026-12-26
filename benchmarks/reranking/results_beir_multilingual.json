@@ -1,0 +1,119 @@
+{
+  "machine": {
+    "cpu_features": "AVX,FMA,AVX2,AVX512F",
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+    "ggml_cpu_features": "SSE3 SSSE3 AVX AVX2 F16C FMA BMI2 AVX512 AVX512_VBMI AVX512_VNNI AVX512_BF16 AMX_INT8 LLAMAFILE OPENMP REPACK",
+    "git_commit": "02608ab",
+    "git_dirty": true,
+    "libembedding_dll_version": "2.1.0",
+    "libembedding_version": "0.0.0",
+    "llama_cpp_build": "llama.cpp enabled",
+    "logical_cores": 2,
+    "machine": "x86_64",
+    "onnxruntime_version": "1.31.0",
+    "os": "Linux-6.18.44-fc-v5705-x86_64-with-glibc2.39",
+    "physical_cores": 2,
+    "python": "3.13.18",
+    "ram_mb": 8023,
+    "timestamp": "2026-12-25T23:41:51Z"
+  },
+  "results": {
+    "quality": {
+      "scifact": {
+        "depth": 100,
+        "first_stage": {
+          "mrr@10": 0.6821931216931216,
+          "ndcg@10": 0.7127069247605036,
+          "recall@10": 0.8362222222222222,
+          "recall@100": 0.9416666666666667,
+          "recall@20": 0.8729999999999999
+        },
+        "first_stage_model": "BAAI/bge-small-en-v1.5",
+        "label": "BEIR scifact test (5183 docs, 300 queries)",
+        "rows": [
+          {
+            "cap": 20,
+            "format": "ONNX",
+            "info": {
+              "backend": "onnxruntime",
+              "max_length": 512,
+              "pairs_scored": 6000,
+              "quantization": "none",
+              "runs": 5823
+            },
+            "key": "onnx-mminilm-l12",
+            "label": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+            "model": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+            "mrr@10": 0.6559087301587302,
+            "ndcg@10": 0.6889218883805248,
+            "precision": "FP32",
+            "recall@10": 0.8073333333333333,
+            "spearman_vs_torch": 1.0
+          },
+          {
+            "cap": 20,
+            "format": "ONNX",
+            "info": {
+              "backend": "onnxruntime",
+              "max_length": 8192,
+              "pairs_scored": 6000,
+              "quantization": "dynamic",
+              "runs": 6000
+            },
+            "key": "onnx-jina-v1-int8",
+            "label": "jinaai/jina-reranker-v1-turbo-en",
+            "model": "jinaai/jina-reranker-v1-turbo-en-quantized",
+            "mrr@10": 0.706478835978836,
+            "ndcg@10": 0.7320370918275058,
+            "precision": "INT8 dynamic",
+            "recall@10": 0.8373333333333333
+          },
+          {
+            "cap": 20,
+            "format": "ONNX",
+            "info": {
+              "backend": "onnxruntime",
+              "max_length": 8192,
+              "pairs_scored": 6000,
+              "quantization": "none",
+              "runs": 6000
+            },
+            "key": "gte-int8",
+            "label": "Alibaba-NLP/gte-multilingual-reranker-base (non-registry, Apache-2.0)",
+            "model": "onnx-community/gte-multilingual-reranker-base/onnx/model_int8.onnx (local copy)",
+            "mrr@10": 0.7072301587301587,
+            "ndcg@10": 0.7380362357870608,
+            "precision": "INT8 (onnx-community)",
+            "recall@10": 0.8452222222222222
+          }
+        ],
+        "torch_failed": [
+          {
+            "error": "ModuleNotFoundError: No module named 'transformers.onnx'",
+            "label": "jinaai/jina-reranker-v1-turbo-en"
+          }
+        ],
+        "torch_rows": [
+          {
+            "cap": 20,
+            "label": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+            "mrr@10": 0.6559087301587302,
+            "ndcg@10": 0.6889218883805248,
+            "recall@10": 0.8073333333333333
+          }
+        ]
+      }
+    }
+  },
+  "run": {
+    "batch": 0,
+    "dataset": "BEIR scifact test (5183 docs, 300 queries)",
+    "format": "onnx+gguf",
+    "iterations": 1,
+    "quantization": "per row",
+    "threads": 0,
+    "warmup": 0
+  },
+  "schema_version": 1,
+  "title": "Reranker quality on BEIR (T28)"
+}

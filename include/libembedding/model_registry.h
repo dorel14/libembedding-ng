@@ -423,6 +423,16 @@ static const lembed_model_info_t lembed__reranker_models[] = {
     { "jinaai/jina-reranker-v1-turbo-en-quantized", "jinaai/jina-reranker-v1-turbo-en",
       "onnx/model_quantized.onnx", "Jina reranker v1 turbo English (dynamic INT8)",
       0, 8192, 0, LEMBED_QUANTIZATION_DYNAMIC },
+    /* LEMBED_RERANKER_GTE_MULTILINGUAL_BASE (#203): the CPU-friendly
+     * multilingual reranker, in place of jina-reranker-v2 (CC-BY-NC).
+     * Alibaba-NLP/gte-multilingual-reranker-base (Apache-2.0, 306M, 70+
+     * languages), ONNX export of onnx-community. 12 layers, XLM-R tokenizer
+     * (Unigram), inputs input_ids + attention_mask + token_type_ids. The INT8
+     * file: 50 DynamicQuantizeLinear nodes, so dynamic, one pair per run (T46);
+     * the FP32 file is 1.2 GB. On 2 cores, 20 short passages: 0.8 s. */
+    { "Alibaba-NLP/gte-multilingual-reranker-base", "onnx-community/gte-multilingual-reranker-base",
+      "onnx/model_quantized.onnx", "GTE multilingual reranker base (dynamic INT8, 70+ languages)",
+      0, 8192, 0, LEMBED_QUANTIZATION_DYNAMIC },
 };
 
 /* =========================================================================
@@ -539,6 +549,7 @@ static const lembed__model_size_t lembed__model_sizes[] = {
     { "jinaai/jina-reranker-v1-turbo-en", "onnx/model.onnx", 151 },
     { "jinaai/jina-reranker-v2-base-multilingual", "onnx/model.onnx", 1114 },
     { "jinaai/jina-reranker-v1-turbo-en", "onnx/model_quantized.onnx", 38 },
+    { "onnx-community/gte-multilingual-reranker-base", "onnx/model_quantized.onnx", 325 },
     /* multivector */
     { "answerdotai/answerai-colbert-small-v1", "vespa_colbert.onnx", 127 },
 };
