@@ -7,7 +7,7 @@
  * Uses unified types from unified_benchmark.h
  *
  * Auteur: David Orel
- * Version: 2.1.0
+ * Version: 2.2.0
  *
  * SPDX-License-Identifier: MIT
  */

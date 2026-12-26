@@ -3,7 +3,7 @@
  * Resolves the "0 = auto" thread count shared by every backend.
  *
  * Auteur: David Orel
- * Version: 2.1.0
+ * Version: 2.2.0
  *
  * Why this exists (#202)
  * ----------------------
