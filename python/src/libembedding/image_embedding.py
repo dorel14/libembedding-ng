@@ -37,7 +37,8 @@ class ImageEmbedding(_NativeHandle):
             directory path.
         provider: Execution provider.
         cache_dir: Model cache directory.
-        threads: Number of threads (0 = auto).
+        threads: Number of threads (0 = auto: the physical cores the process
+            may run on; affinity masks are respected, CPU quotas are not).
         batch_size: Internal batch size (default 32).
         offline: If True, use cached models only (default False).
         show_download_progress: Show download progress bar. None (default)
@@ -106,9 +107,12 @@ class ImageEmbedding(_NativeHandle):
         self._batch_size = batch_size
 
     @staticmethod
-    def list_supported_models():
-        """Return a list of all supported image embedding models."""
-        return list_image_models()
+    def list_supported_models(include_restricted: bool | None = None):
+        """Return the image embedding models of the registry that can be loaded.
+
+        See :meth:`Reranker.list_supported_models` for ``include_restricted``.
+        """
+        return list_image_models(include_restricted)
 
     @property
     def dim(self) -> int:

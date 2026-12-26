@@ -39,6 +39,13 @@ class ModelInfo:
     quantization: str  # "none", "static", "dynamic"
     # Download size in MB (model file plus external weights), -1 if unknown.
     download_size_mb: int = -1
+    # True for a model under a licence that is not MIT-compatible: it is
+    # refused at load time unless LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES is set,
+    # and the list_*_models() functions leave it out by default (#201).
+    restricted: bool = False
+    # Licence of a restricted model (e.g. "CC-BY-NC-4.0"); "" for every other
+    # registry model, all of which are under an MIT-compatible licence.
+    license: str = ""
 
 
 @dataclass(frozen=True)

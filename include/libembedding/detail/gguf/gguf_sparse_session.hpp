@@ -68,6 +68,7 @@
 #include <map>
 #endif
 
+#include "../cpu_count.hpp"
 #include "../ggml_cpu_backend.hpp"
 #include "../sparse_batching.hpp"
 #include "../sparse_postprocess.hpp"
@@ -92,6 +93,7 @@ namespace gguf {
  * namespace directive. Naming them is what keeps it obvious that this runtime
  * reuses them instead of reimplementing them. */
 using detail::EncodingBatch;
+using detail::usable_logical_cpu_count;
 using detail::SparseResult;
 using detail::TokenizerWrapper;
 using detail::sparse_batch_end;
@@ -213,8 +215,10 @@ public:
      * that measured fastest (4 x 2 on 4 cores / 8 threads). Never more workers
      * than threads. embed() shares the threads among the workers it uses. */
     static void resolve_parallelism(int n_threads, int& workers, int& total) {
-        const int logical = (int)std::thread::hardware_concurrency();
-        total = (n_threads > 0) ? n_threads : std::max(1, logical);
+        /* Logical CPUs here, on purpose: the split below puts two threads on
+         * each physical core, the measured optimum. The count respects the
+         * process affinity mask, like every other backend's "auto" (#202). */
+        total = (n_threads > 0) ? n_threads : usable_logical_cpu_count();
         if (workers <= 0) workers = std::max(1, total / 2);
         workers = std::min(workers, total);
     }

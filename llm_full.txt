@@ -2683,6 +2683,12 @@ libembedding.list_sparse_models()    # list[ModelInfo]
 libembedding.list_image_models()     # list[ModelInfo]
 libembedding.list_reranker_models()  # list[ModelInfo]
 
+# Models under a licence that is not MIT-compatible (ModelInfo.restricted,
+# licence in ModelInfo.license) are refused at load time and left out of the
+# listings, unless LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES is set (#201).
+libembedding.list_reranker_models(include_restricted=True)  # lists them too
+libembedding.restricted_licenses_allowed()                  # bool
+
 # Size limit for registry models (MB): 150 on Android and iOS, 0 (no limit)
 # elsewhere. On mobile, list_*_models() only returns models within the limit.
 # See Platforms.
@@ -2935,7 +2941,7 @@ for m in libembedding.list_text_models():
 > downloaded through `onnx-community/embeddinggemma-300m-ONNX`). It is therefore refused
 > by default (`LEMBED_ERROR_UNSUPPORTED`, before any download);
 > `LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES=1` loads it anyway, once you have read its
-> licence. It leaves the registry in 2.0.
+> licence. It is also left out of `list_text_models()` unless that variable is set.
 
 ### Snowflake Arctic
 
@@ -3093,7 +3099,7 @@ other names of the ONNX model keep loading the ONNX model.
 > research and evaluation). It is therefore refused by default
 > (`LEMBED_ERROR_UNSUPPORTED`, before any download);
 > `LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES=1` loads it anyway, once you have read its
-> licence. It leaves the registry in 2.0.
+> licence. It is also left out of `list_reranker_models()` unless that variable is set.
 
 ---
 
@@ -3310,10 +3316,13 @@ cores**.
 
 Defaults when `threads` is not set (`threads=0`):
 
-- **ONNX**: the library does not set a thread count and lets ONNX Runtime
-  choose. On the measurement machine, that choice is already right (4).
-- **GGUF (llama.cpp)**: a fixed 4 threads, whatever the processor. On a machine
-  with 2 physical cores, or with several workers, pass `threads=` explicitly.
+- **ONNX and GGUF (llama.cpp)**: one rule for both backends (#202): the number
+  of **physical cores** the process may run on. The affinity mask is respected
+  (`taskset`, a container's cpuset, `start /affinity`) and SMT threads are not
+  counted. A 2-core VM gets 2 threads, the i7-1065G7 measurement machine gets 4.
+  With several workers, pass `threads=` explicitly.
+- **Sparse GGUF**: every allowed logical CPU, two threads per worker (the
+  configuration that measured fastest).
 - **Autotune and `TextEmbeddingRouter`**: they start from the detected number of
   physical cores, so they already follow this rule.
 
@@ -7157,6 +7166,12 @@ libembedding.list_sparse_models()    # list[ModelInfo]
 libembedding.list_image_models()     # list[ModelInfo]
 libembedding.list_reranker_models()  # list[ModelInfo]
 
+# Les modèles sous licence non compatible MIT (ModelInfo.restricted, licence
+# dans ModelInfo.license) sont refusés au chargement et absents des listes,
+# sauf si LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES est défini (#201).
+libembedding.list_reranker_models(include_restricted=True)  # les inclut
+libembedding.restricted_licenses_allowed()                  # bool
+
 # Limite de taille des modèles du registre (Mo) : 150 sur Android et iOS,
 # 0 (aucune limite) ailleurs. Sur mobile, list_*_models() ne renvoie que les
 # modèles dans la limite. Voir Plateformes.
@@ -7396,7 +7411,7 @@ for m in libembedding.list_text_models():
 > le modèle est téléchargé via `onnx-community/embeddinggemma-300m-ONNX`). Il est donc
 > refusé par défaut (`LEMBED_ERROR_UNSUPPORTED`, avant tout téléchargement) ;
 > `LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES=1` le charge quand même, une fois sa licence lue.
-> Il quittera le registre en 2.0.
+> Il est aussi absent de `list_text_models()` tant que cette variable n'est pas définie.
 
 ### Snowflake Arctic
 
@@ -7539,7 +7554,7 @@ et les autres noms du modèle ONNX chargent toujours le modèle ONNX.
 > modèle le réserve à la recherche et à l'évaluation). Il est donc refusé par défaut
 > (`LEMBED_ERROR_UNSUPPORTED`, avant tout téléchargement) ;
 > `LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES=1` le charge quand même, une fois sa licence lue.
-> Il quittera le registre en 2.0.
+> Il est aussi absent de `list_reranker_models()` tant que cette variable n'est pas définie.
 
 ---
 
@@ -7757,11 +7772,14 @@ doit donc rester inférieur ou égal au nombre de **cœurs physiques**.
 
 Valeurs par défaut quand `threads` n'est pas fixé (`threads=0`) :
 
-- **ONNX** : la bibliothèque ne fixe pas le nombre de threads et laisse ONNX
-  Runtime choisir. Sur la machine de mesure, ce choix est déjà correct (4).
-- **GGUF (llama.cpp)** : 4 threads fixes, quel que soit le processeur. Sur une
-  machine à 2 cœurs physiques, ou avec plusieurs workers, passez `threads=`
-  explicitement.
+- **ONNX et GGUF (llama.cpp)** : même règle pour les deux backends (#202) :
+  le nombre de **cœurs physiques** sur lesquels le processus peut tourner. Le
+  masque d'affinité est respecté (`taskset`, cpuset d'un conteneur,
+  `start /affinity`), les threads SMT ne sont pas comptés. Une VM à 2 cœurs
+  prend 2 threads, l'i7-1065G7 de mesure en prend 4. Avec plusieurs workers,
+  passez `threads=` explicitement.
+- **Sparse GGUF** : tous les CPU logiques autorisés, deux threads par worker
+  (le réglage mesuré le plus rapide).
 - **Autotune et `TextEmbeddingRouter`** : ils partent du nombre de cœurs
   physiques détecté, donc ils appliquent déjà cette règle.
 

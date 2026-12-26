@@ -851,6 +851,12 @@ libembedding.list_sparse_models()    # list[ModelInfo]
 libembedding.list_image_models()     # list[ModelInfo]
 libembedding.list_reranker_models()  # list[ModelInfo]
 
+# Les modèles sous licence non compatible MIT (ModelInfo.restricted, licence
+# dans ModelInfo.license) sont refusés au chargement et absents des listes,
+# sauf si LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES est défini (#201).
+libembedding.list_reranker_models(include_restricted=True)  # les inclut
+libembedding.restricted_licenses_allowed()                  # bool
+
 # Limite de taille des modèles du registre (Mo) : 150 sur Android et iOS,
 # 0 (aucune limite) ailleurs. Sur mobile, list_*_models() ne renvoie que les
 # modèles dans la limite. Voir Plateformes.

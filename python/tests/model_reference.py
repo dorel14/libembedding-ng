@@ -100,7 +100,12 @@ def have_reference_deps() -> bool:
 
 
 def registry_entries(kind: str):
-    """Yield (index, ModelInfo) of a registry kind: text, sparse, reranker, image."""
+    """Yield (index, ModelInfo) of a registry kind: text, sparse, reranker, image.
+
+    The index is the position in the listing, used as the registry enum, so the
+    listing must keep every entry: include_restricted=True, or hiding the
+    restricted-licence models (#201) would shift every later index.
+    """
     from libembedding import models
 
     lister = {
@@ -109,7 +114,7 @@ def registry_entries(kind: str):
         "reranker": models.list_reranker_models,
         "image": models.list_image_models,
     }[kind]
-    return list(enumerate(lister()))
+    return list(enumerate(lister(include_restricted=True)))
 
 
 def model_dir(kind: str, index: int) -> Path | None:
