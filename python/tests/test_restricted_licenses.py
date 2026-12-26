@@ -83,15 +83,24 @@ def test_listing_hides_restricted_by_default(list_fn, code, licence, monkeypatch
     assert all(m.license == "" for m in listed)
 
 
+def _size_limited():
+    """On Android and iOS, list_*_models() also leaves out every model above the
+    mobile download limit (150 MB), and both restricted models are above it: the
+    listings cannot show them there, whatever include_restricted says."""
+    return libembedding.mobile_model_limit_mb() > 0
+
+
 @pytest.mark.parametrize("list_fn,code,licence", _LISTINGS)
 def test_listing_include_restricted(list_fn, code, licence):
     by_code = {m.model_code: m for m in list_fn(include_restricted=True)}
+    # Every unrestricted entry has no licence string, on every platform.
+    others = [m for c, m in by_code.items() if c != code and not m.restricted]
+    assert others and all(m.license == "" for m in others)
+    if _size_limited():
+        pytest.skip("above the mobile size limit, hidden on this platform")
     assert code in by_code
     assert by_code[code].restricted is True
     assert by_code[code].license == licence
-    # Every other entry stays unrestricted, with no licence string.
-    others = [m for c, m in by_code.items() if c != code and not m.restricted]
-    assert others and all(m.license == "" for m in others)
 
 
 def test_listing_exclude_overrides_env(monkeypatch):
@@ -104,6 +113,8 @@ def test_reranker_list_supported_models_follows():
     hidden = {m.model_code for m in libembedding.Reranker.list_supported_models(False)}
     shown = {m.model_code for m in libembedding.Reranker.list_supported_models(True)}
     assert _LISTINGS[0][1] not in hidden
+    if _size_limited():
+        pytest.skip("above the mobile size limit, hidden on this platform")
     assert _LISTINGS[0][1] in shown
 
 
@@ -138,6 +149,8 @@ def test_listing_follows_opt_in_env():
     )
     allowed, codes = json.loads(proc.stdout.strip().splitlines()[-1])
     assert allowed is True
+    if _size_limited():
+        pytest.skip("above the mobile size limit, hidden on this platform")
     assert _LISTINGS[0][1] in codes
 
 
@@ -155,5 +168,10 @@ def test_opt_in_lets_it_through(tmp_path):
         env=env, capture_output=True, text=True, timeout=60, check=True,
     )
     status, message = json.loads(proc.stdout.strip().splitlines()[-1])
-    assert status == lib.LEMBED_ERROR_DOWNLOAD
+    # The licence refusal is gone either way; on mobile, the size limit refuses
+    # the model next, before any download.
     assert "CC-BY-NC" not in message
+    if _size_limited():
+        assert status == lib.LEMBED_ERROR_UNSUPPORTED
+    else:
+        assert status == lib.LEMBED_ERROR_DOWNLOAD
