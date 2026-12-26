@@ -359,6 +359,15 @@ BPE). The reranker (ONNX and GGUF) encodes a real pair, like HF (GGUF builds it 
 the vocabulary's special tokens); its reference is the raw logit over 8 pairs,
 Russian and Chinese included.
 
+**Added tokens** (`added_tokens` of `tokenizer.json`) are cut out of the text as HF does,
+for every family. Tokens with `normalized: false` (most special tokens) are matched in the
+raw text, the others after normalisation, longest match first, with `lstrip`, `rstrip`
+and `single_word` honoured. Before this fix (#206), ModernBERT tokenized its 109 tokens for
+runs of spaces and markers (`|||IP_ADDRESS|||`) as plain text: any text with double
+spaces, indented code or aligned columns got other ids than in HF. Likewise, a literal
+`[SEP]` or `<mask>` was split character by character in the other families. The fidelity
+corpus covers these cases since then.
+
 Not measured here: embeddinggemma-300m and jina-reranker-v2-base-multilingual, whose
 licences are not MIT-compatible (the download is refused), and the GGUF models. The
 image models have their own baselines in the same file.
