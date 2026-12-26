@@ -16,9 +16,10 @@
  *
  * Physical, not logical: on an i7-1065G7 (4 cores, 8 threads) going from 4 to 8
  * ONNX threads loses 20 to 30 % of throughput (docs/performance_tuning.md), two
- * hyper-threads sharing one core's vector units. "May run on": a container,
+ * hyper-threads sharing one core's vector units. "May run on": a cpuset,
  * `taskset` or `start /affinity` restricts the process to fewer CPUs than the
- * machine has, and std::thread::hardware_concurrency() ignores that.
+ * machine has, and std::thread::hardware_concurrency() may ignore that. CPU
+ * quotas (`docker run --cpus`) are not an affinity mask and are not seen.
  *
  * SPDX-License-Identifier: MIT
  */
@@ -50,7 +51,6 @@ extern "C" int sysctlbyname(const char* name, void* oldp, size_t* oldlenp,
 #include <cstdlib>
 #include <set>
 #include <thread>
-#include <utility>
 #include <vector>
 
 namespace lembed { namespace detail {
@@ -100,9 +100,11 @@ inline bool read_sysfs_int(const char* path, long& value) {
 
 /* Number of physical cores this process may run on, at least 1.
  *
- * Linux / Android: the distinct (package, core) pairs of the CPUs in the
- * affinity mask, from /sys/devices/system/cpu/cpuN/topology. When sysfs is not
- * readable, the logical count (ARM SoCs have no SMT anyway).
+ * Linux / Android: the CPUs of the affinity mask, counted once per group of
+ * SMT siblings (/sys/devices/system/cpu/cpuN/topology/thread_siblings_list).
+ * Not (physical_package_id, core_id): on ARM big.LITTLE core_id restarts at 0
+ * in each cluster while recent kernels report a single package. When sysfs is
+ * not readable, the logical count (ARM SoCs have no SMT anyway).
  * Windows: the processor cores (GetLogicalProcessorInformationEx) that hold at
  * least one CPU of the affinity mask; with several processor groups, every core.
  * macOS / iOS: hw.physicalcpu (no affinity masks there).
@@ -138,19 +140,16 @@ inline int usable_physical_core_count() {
     cpu_set_t set;
     CPU_ZERO(&set);
     if (sched_getaffinity(0, sizeof(set), &set) == 0) {
-        std::set<std::pair<long, long>> cores;
+        std::set<long> cores;
         bool readable = true;
         for (int cpu = 0; cpu < CPU_SETSIZE && readable; ++cpu) {
             if (!CPU_ISSET(cpu, &set)) continue;
             char path[96];
-            long package = 0, core = 0;
+            long first_sibling = 0;   /* "0-1" or "0,4": the first number */
             std::snprintf(path, sizeof(path),
-                          "/sys/devices/system/cpu/cpu%d/topology/physical_package_id", cpu);
-            const bool has_package = read_sysfs_int(path, package);
-            std::snprintf(path, sizeof(path),
-                          "/sys/devices/system/cpu/cpu%d/topology/core_id", cpu);
-            if (!read_sysfs_int(path, core)) { readable = false; break; }
-            cores.insert({has_package ? package : 0, core});
+                          "/sys/devices/system/cpu/cpu%d/topology/thread_siblings_list", cpu);
+            if (!read_sysfs_int(path, first_sibling)) { readable = false; break; }
+            cores.insert(first_sibling);
         }
         if (readable) physical = (int)cores.size();
     }

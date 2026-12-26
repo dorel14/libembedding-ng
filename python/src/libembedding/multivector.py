@@ -65,7 +65,7 @@ class MultiVectorEmbedding(_NativeHandle):
             is set to a true value.
         provider: Execution provider (``"cpu"``).
         threads: Number of threads (0 = auto: the physical cores the process
-            may run on, affinity and container limits included).
+            may run on; affinity masks are respected, CPU quotas are not).
         batch_size: Internal batch size (0 = 32).
         query_maxlen: Query length override (None = model default, 32).
         doc_maxlen: Document length override (None = model default, 300).

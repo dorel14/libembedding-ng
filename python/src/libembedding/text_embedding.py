@@ -62,8 +62,8 @@ class TextEmbedding(_NativeHandle):
             or path to a local ONNX model directory.
         provider: Execution provider ("cpu", "cuda", "tensorrt", "rocm").
         threads: Number of threads for inference (0 = auto: the physical
-            cores the process may run on, affinity and container limits
-            included; same rule on the ONNX and llama.cpp backends).
+            cores the process may run on; affinity masks are respected, CPU
+            quotas are not; same rule on the ONNX and llama.cpp backends).
         batch_size: Batch size for inference.
         offline: If True, skip downloads (use cache only).
         show_download_progress: If True, show download progress bar. None

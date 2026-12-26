@@ -333,7 +333,7 @@ public:
         if (ctx_default <= 0) ctx_default = 4096;
         n_ctx_ = (n_ctx > 0) ? n_ctx : ctx_default;
 
-        /* 0 = auto: the usable logical CPUs, not a fixed 4 (#202). */
+        /* 0 = auto: the usable physical cores, not a fixed 4 (#202). */
         n_threads_ = resolve_thread_count(num_threads);
 
         struct llama_context_params cparams = llama_context_default_params();
