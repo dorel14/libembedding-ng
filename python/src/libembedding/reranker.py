@@ -32,6 +32,11 @@ class Reranker(_NativeHandle):
     Release the model with :meth:`close` or a ``with`` block. Once closed,
     methods that need the model raise ``LembedClosedError``.
 
+    One instance may be shared between threads, but its calls run one at a
+    time: parallel ``rerank`` calls are safe and bring no speedup, since a
+    single call already uses every configured thread. For parallelism, create
+    several instances and share the cores between them with ``threads``.
+
     Args:
         model_name: Model name (e.g. "BAAI/bge-reranker-base") or local
             directory path.
@@ -41,7 +46,8 @@ class Reranker(_NativeHandle):
         threads: Number of threads (0 = auto: the physical cores the process
             may run on; affinity masks are respected, CPU quotas are not; same
             rule on the ONNX and llama.cpp backends).
-        batch_size: Internal batch size (default 256).
+        batch_size: Internal batch size (default 256); ``rerank(...,
+            batch_size=)`` overrides it for one call.
         offline: If True, use cached models only (default False).
         show_download_progress: Show download progress bar. None (default)
             shows it only when stderr is a terminal and neither
@@ -73,6 +79,7 @@ class Reranker(_NativeHandle):
         quantization: str | None = None,
         cache_size: int = 0,
     ):
+        """Load the model. The parameters are described on :class:`Reranker`."""
         if num_threads is not None:
             warnings.warn(
                 "num_threads is deprecated, use threads",

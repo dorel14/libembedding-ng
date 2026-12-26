@@ -238,6 +238,7 @@ def test_onnx_reranker_reports_onnxruntime():
     assert model.backend == "onnxruntime"
     assert model.provider == "cpu"
     assert model.info().backend == "onnxruntime"
+    assert model.info().num_threads > 0  # threads=0 (auto) is resolved (#198)
 
 
 @download_test

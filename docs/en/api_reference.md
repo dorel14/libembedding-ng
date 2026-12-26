@@ -364,6 +364,10 @@ Reranker(
 | `list_supported_models()` | `list[ModelInfo]` | (static) List reranker models |
 | `auto(profile="balanced", **kwargs)` | `Reranker` | (static) Create a Reranker auto-configured by profile |
 
+One instance may be shared between threads, but its calls run one at a time: a single
+call already uses every configured thread. See
+[Thread safety](advanced_usage.md#thread-safety).
+
 #### Example
 
 ```python
@@ -700,10 +704,10 @@ class ModelInfo:
 @dataclass(frozen=True)
 class ModelDesc:
     name: str
-    dimension: int
+    dimension: int     # sparse models: vocabulary size
     max_length: int
-    pooling: str   # "cls" or "mean"
-    num_threads: int
+    pooling: str       # "cls" or "mean"; "max" for sparse models
+    num_threads: int   # threads in use: threads=0 (auto) is resolved
     batch_size: int
     provider: str = "cpu"          # requested provider ("llama" for every GGUF context)
     device_id: int = 0

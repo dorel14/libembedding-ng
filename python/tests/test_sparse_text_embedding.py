@@ -113,7 +113,10 @@ def test_sparse_embed_single(sparse_model):
 def test_sparse_info(sparse_model):
     model = sparse_model()
     info = model.info()
-    # Sparse models have dimension 0 (variable dimension)
+    # #198: vocabulary size, max pooling, and the resolved thread count
+    assert info.dimension == 30522
+    assert info.pooling == "max"
+    assert info.num_threads > 0
     assert info.max_length > 0
     assert info.batch_size == 256
     model.close()

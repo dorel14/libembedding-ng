@@ -53,10 +53,10 @@ class ModelDesc:
     """Runtime descriptor of a created model context."""
 
     name: str
-    dimension: int
+    dimension: int  # sparse models: vocabulary size
     max_length: int
-    pooling: str  # "cls" or "mean"
-    num_threads: int
+    pooling: str  # "cls" or "mean"; "max" for sparse models
+    num_threads: int  # threads in use: threads=0 (auto) is resolved
     batch_size: int
     provider: str = "cpu"
     device_id: int = 0

@@ -285,6 +285,10 @@ Reranker(
 | `list_supported_models()` | `list[ModelInfo]` | (static) Liste les modèles reranker |
 | `auto(profile="balanced", **kwargs)` | `Reranker` | (static) Crée un Reranker auto-configuré par profil |
 
+Une instance peut être partagée entre threads, mais ses appels s'exécutent l'un après
+l'autre : un seul appel utilise déjà tous les threads configurés. Voir
+[Thread safety](advanced_usage.md#thread-safety).
+
 #### Exemple
 
 ```python
@@ -628,10 +632,10 @@ class ModelInfo:
 @dataclass(frozen=True)
 class ModelDesc:
     name: str
-    dimension: int
+    dimension: int     # modèles sparse : taille du vocabulaire
     max_length: int
-    pooling: str   # "cls" ou "mean"
-    num_threads: int
+    pooling: str       # "cls" ou "mean" ; "max" pour les modèles sparse
+    num_threads: int   # threads utilisés : threads=0 (auto) est résolu
     batch_size: int
     provider: str = "cpu"          # provider demandé ("llama" pour tout contexte GGUF)
     device_id: int = 0

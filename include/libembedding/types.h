@@ -51,6 +51,9 @@ typedef enum {
 typedef enum {
     LEMBED_POOLING_CLS = 0,
     LEMBED_POOLING_MEAN,
+    /* Max over the tokens, for each vocabulary entry. Only reported by the
+     * sparse models' descriptor; not accepted as an option. */
+    LEMBED_POOLING_MAX,
 } lembed_pooling_t;
 
 /* =========================================================================
@@ -247,10 +250,10 @@ typedef struct {
  * ========================================================================= */
 typedef struct {
     const char*                name;          /* model name or local path */
-    int                        dimension;       /* embedding dimension */
+    int                        dimension;       /* embedding dimension; sparse: vocabulary size */
     int                        max_length;      /* effective max token length */
     int                        pooling;         /* lembed_pooling_t */
-    int                        num_threads;     /* threads configured */
+    int                        num_threads;     /* threads in use (0 = auto is resolved) */
     int                        batch_size;      /* batch_size configured */
     lembed_execution_provider_t provider;       /* execution provider in use */
     int                        device_id;       /* device id in use */

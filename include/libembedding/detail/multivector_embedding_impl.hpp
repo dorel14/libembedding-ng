@@ -499,7 +499,7 @@ lembed_status_t lembed_multivector_create(const lembed_multivector_options_t* op
         std::unique_ptr<lembed_multivector_t, Deleter> mv(new lembed_multivector());
         lembed::detail::mv_load(mv->rt, dir, *options);
         mv->model_name_str = display_name.empty() ? dir : display_name;
-        mv->num_threads = options->num_threads;
+        mv->num_threads = lembed::detail::resolve_thread_count(options->num_threads);
         mv->batch_size = options->batch_size > 0 ? options->batch_size
                                                  : lembed::detail::kMvDefaultBatchSize;
         mv->max_tokens_per_batch = options->max_tokens_per_batch;
