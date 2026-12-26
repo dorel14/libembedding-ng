@@ -66,6 +66,7 @@ ADR-004 plans to remove both from the registry; they are still listed in 2.0.4.
 | reranker | bge-reranker-v2-m3 | rozgo/bge-reranker-v2-m3 (third-party ONNX export) | Apache-2.0 | none |
 | reranker | jina-reranker-v1-turbo-en (+ int8) | jinaai/… | Apache-2.0 | — |
 | reranker | jina-reranker-v2-base-multilingual | jinaai/… | CC-BY-NC-4.0 (**blocked**) | — |
+| reranker | gte-multilingual-reranker-base (int8) | onnx-community/gte-multilingual-reranker-base (third-party ONNX export) | Apache-2.0 | none |
 
 ## GGUF registry (`include/libembedding/detail/gguf_registry_impl.hpp`)
 
@@ -93,6 +94,8 @@ Quantizing or converting a model does not change its licence.
 - **bge-reranker-v2-m3 (ONNX)** is downloaded from a third-party export
   (`rozgo/bge-reranker-v2-m3`) that declares no licence. The source model is
   Apache-2.0 (BAAI).
+- **gte-multilingual-reranker-base** is downloaded from the `onnx-community` export,
+  which declares no licence either. The source model is Apache-2.0 (Alibaba-NLP).
 - **Undeclared download repositories** (Xenova and two others above): the
   licence of the source model applies.
 - **Unicom**: the original model repositories are no longer accessible; the only

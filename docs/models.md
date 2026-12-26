@@ -274,8 +274,9 @@ et les autres noms du modèle ONNX chargent toujours le modèle ONNX.
 > **Reranker multilingue sur petit CPU** (#203) : `Alibaba-NLP/gte-multilingual-reranker-base`
 > (306 M paramètres, tokenizer XLM-R, fichier INT8 dynamique de 325 Mo) classe 20 passages
 > français courts en 0,8 s sur 2 cœurs, contre 5 à 6 s pour `BAAI/bge-reranker-v2-m3`.
-> Sur BEIR SciFact (top 20 de bge-small-en), il donne le meilleur nDCG@10 mesuré : 0,7380,
-> contre 0,7320 pour jina-reranker-v1-turbo INT8 et 0,7127 sans reranker
+> Sur BEIR SciFact (top 20 de bge-small-en), il donne le meilleur nDCG@10 mesuré parmi les
+> modèles du registre : 0,7380, contre 0,7341 pour bge-reranker-v2-m3 Q4_K_M (top 10),
+> 0,7320 pour jina-reranker-v1-turbo INT8 et 0,7127 sans reranker
 > (`benchmarks/reranking/results_beir_multilingual.md`). L'INT8 est dynamique : une
 > paire par run, pour des scores reproductibles (T46).
 

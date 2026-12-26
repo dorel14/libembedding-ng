@@ -166,7 +166,7 @@ with minimal overhead (~13%).
 - **45 text embedding models** (BGE, MiniLM, Nomic, E5, CLIP, Jina, GTE, Snowflake, ModernBERT, EmbeddingGemma, etc.) with quantized variants
 - **2 sparse embedding models** (SPLADE++, BGE-M3)
 - **6 image embedding models** (CLIP ViT-B-32, ResNet-50, Unicom, Nomic Vision, CLIP ViT-B-32 INT8 quantized)
-- **5 reranker models** (BGE Reranker, Jina Reranker, Jina V1 Turbo INT8 quantized)
+- **6 reranker models** (BGE Reranker, Jina Reranker, Jina V1 Turbo INT8 quantized, GTE multilingual INT8)
 - **llama.cpp / GGUF backend** — run any `.gguf` embedding model (Q4_K_M, Q8_0, etc.)
 - **Unified auto-tuner** — single API (`autotune_unified`) for tuning text, sparse, image, and reranker workloads
 - **Autotune cache with hardware fingerprint** — results cached by CPU + OS + RAM + software version for instant re-configuration
@@ -2192,6 +2192,7 @@ Reranker(
 | `jinaai/jina-reranker-v1-turbo-en` | Jina Reranker v1 turbo |
 | `jinaai/jina-reranker-v2-base-multilingual` | Jina Reranker v2 base multilingual |
 | `jinaai/jina-reranker-v1-turbo-en-quantized` | Jina Reranker v1 turbo English (INT8) |
+| `Alibaba-NLP/gte-multilingual-reranker-base` | GTE multilingual reranker, 70+ languages (INT8) |
 
 > **`quantization=` does not change the reranker weights.** Unlike
 > `TextEmbedding`, it does not resolve a registry entry: it only sets ONNX
@@ -3093,7 +3094,8 @@ other names of the ONNX model keep loading the ONNX model.
 > **Multilingual reranker on a small CPU** (#203): `Alibaba-NLP/gte-multilingual-reranker-base`
 > (306M parameters, XLM-R tokenizer, 325 MB dynamic INT8 file) ranks 20 short French
 > passages in 0.8 s on 2 cores, against 5 to 6 s for `BAAI/bge-reranker-v2-m3`. On BEIR
-> SciFact (top 20 of bge-small-en) it gives the best nDCG@10 measured: 0.7380, against
+> SciFact (top 20 of bge-small-en) it gives the best nDCG@10 measured among the
+> registry models: 0.7380, against 0.7341 for bge-reranker-v2-m3 Q4_K_M (top 10),
 > 0.7320 for jina-reranker-v1-turbo INT8 and 0.7127 without a reranker
 > (`benchmarks/reranking/results_beir_multilingual.md`). The INT8 is dynamic: one pair
 > per run, for reproducible scores (T46).
@@ -6576,6 +6578,7 @@ Reranker(
 | `jinaai/jina-reranker-v1-turbo-en` | Jina Reranker v1 turbo |
 | `jinaai/jina-reranker-v2-base-multilingual` | Jina Reranker v2 base multilingue |
 | `jinaai/jina-reranker-v1-turbo-en-quantized` | Jina Reranker v1 turbo English (INT8) |
+| `Alibaba-NLP/gte-multilingual-reranker-base` | GTE Reranker multilingue, 70+ langues (INT8) |
 
 > **`quantization=` ne change pas les poids du reranker.** Contrairement à
 > `TextEmbedding`, il ne résout pas l'entrée de registre : il ne règle que des
@@ -7549,8 +7552,9 @@ et les autres noms du modèle ONNX chargent toujours le modèle ONNX.
 > **Reranker multilingue sur petit CPU** (#203) : `Alibaba-NLP/gte-multilingual-reranker-base`
 > (306 M paramètres, tokenizer XLM-R, fichier INT8 dynamique de 325 Mo) classe 20 passages
 > français courts en 0,8 s sur 2 cœurs, contre 5 à 6 s pour `BAAI/bge-reranker-v2-m3`.
-> Sur BEIR SciFact (top 20 de bge-small-en), il donne le meilleur nDCG@10 mesuré : 0,7380,
-> contre 0,7320 pour jina-reranker-v1-turbo INT8 et 0,7127 sans reranker
+> Sur BEIR SciFact (top 20 de bge-small-en), il donne le meilleur nDCG@10 mesuré parmi les
+> modèles du registre : 0,7380, contre 0,7341 pour bge-reranker-v2-m3 Q4_K_M (top 10),
+> 0,7320 pour jina-reranker-v1-turbo INT8 et 0,7127 sans reranker
 > (`benchmarks/reranking/results_beir_multilingual.md`). L'INT8 est dynamique : une
 > paire par run, pour des scores reproductibles (T46).
 
@@ -11295,6 +11299,7 @@ ADR-004 plans to remove both from the registry; they are still listed in 2.0.4.
 | reranker | bge-reranker-v2-m3 | rozgo/bge-reranker-v2-m3 (third-party ONNX export) | Apache-2.0 | none |
 | reranker | jina-reranker-v1-turbo-en (+ int8) | jinaai/… | Apache-2.0 | — |
 | reranker | jina-reranker-v2-base-multilingual | jinaai/… | CC-BY-NC-4.0 (**blocked**) | — |
+| reranker | gte-multilingual-reranker-base (int8) | onnx-community/gte-multilingual-reranker-base (third-party ONNX export) | Apache-2.0 | none |
 
 ## GGUF registry (`include/libembedding/detail/gguf_registry_impl.hpp`)
 
@@ -11322,6 +11327,8 @@ Quantizing or converting a model does not change its licence.
 - **bge-reranker-v2-m3 (ONNX)** is downloaded from a third-party export
   (`rozgo/bge-reranker-v2-m3`) that declares no licence. The source model is
   Apache-2.0 (BAAI).
+- **gte-multilingual-reranker-base** is downloaded from the `onnx-community` export,
+  which declares no licence either. The source model is Apache-2.0 (Alibaba-NLP).
 - **Undeclared download repositories** (Xenova and two others above): the
   licence of the source model applies.
 - **Unicom**: the original model repositories are no longer accessible; the only
