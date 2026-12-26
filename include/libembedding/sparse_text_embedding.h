@@ -265,7 +265,7 @@ lembed_status_t lembed_sparse_text_embedding_create(
         ctx->model = options->model;
         ctx->max_length = (options->max_length > 0) ? options->max_length : info.max_tokens;
         ctx->model_name_str = info.model_name;
-        ctx->num_threads = options->num_threads;
+        ctx->num_threads = lembed::detail::resolve_thread_count(options->num_threads);
         ctx->batch_size = (options->batch_size > 0) ? options->batch_size
                                                      : LEMBED_DEFAULT_BATCH_SIZE;
         ctx->provider = options->provider;
@@ -280,9 +280,9 @@ lembed_status_t lembed_sparse_text_embedding_create(
         ctx->tokenizer.load_from_file(tok_path, ctx->max_length);
 
         ctx->desc.name = ctx->model_name_str.c_str();
-        ctx->desc.dimension = 0;
+        ctx->desc.dimension = ctx->tokenizer.vocab_size();
         ctx->desc.max_length = ctx->max_length;
-        ctx->desc.pooling = LEMBED_POOLING_MEAN;
+        ctx->desc.pooling = LEMBED_POOLING_MAX;
         ctx->desc.num_threads = ctx->num_threads;
         ctx->desc.batch_size = ctx->batch_size;
         ctx->desc.provider = ctx->provider;
@@ -351,7 +351,7 @@ lembed_status_t lembed_sparse_text_embedding_create_from_path(
         ctx->model = LEMBED_SPARSE_MODEL_COUNT; /* sentinel: local model */
         ctx->max_length = max_length;
         ctx->model_name_str = dir_path;
-        ctx->num_threads = options->num_threads;
+        ctx->num_threads = lembed::detail::resolve_thread_count(options->num_threads);
         ctx->batch_size = (options->batch_size > 0) ? options->batch_size
                                                      : LEMBED_DEFAULT_BATCH_SIZE;
         ctx->provider = options->provider;
@@ -366,9 +366,9 @@ lembed_status_t lembed_sparse_text_embedding_create_from_path(
         ctx->tokenizer.load_from_blob(tok_data, ctx->max_length);
 
         ctx->desc.name = ctx->model_name_str.c_str();
-        ctx->desc.dimension = 0;
+        ctx->desc.dimension = ctx->tokenizer.vocab_size();
         ctx->desc.max_length = ctx->max_length;
-        ctx->desc.pooling = LEMBED_POOLING_MEAN;
+        ctx->desc.pooling = LEMBED_POOLING_MAX;
         ctx->desc.num_threads = ctx->num_threads;
         ctx->desc.batch_size = ctx->batch_size;
         ctx->desc.provider = ctx->provider;

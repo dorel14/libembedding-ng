@@ -114,7 +114,7 @@ réseau, 78 % sans réseau ; le seuil garde de la marge si un téléchargement �
 - GPU (CUDA, DirectML, CoreML, TensorRT, Vulkan, Metal) : hors périmètre jusqu'après 1.x.
 - Ne jamais présumer qu'une quantification est plus rapide : mesurer.
 
-## 6. État de la roadmap (au 2026-12-06)
+## 6. État de la roadmap (au 2026-12-26)
 
 Le détail vit dans `.kilo/plans/roadmap.md` et `.kilo/plans/le11-corrections.md` ;
 cette section n'en est qu'un résumé.
@@ -210,10 +210,36 @@ bloquant), llama.cpp v1.0.0 (T44, #141 : A/B sans régression > 5 %, T45 revéri
   (Spearman 1,0000) ; GGUF Q4_K_M −1,5 point de nDCG sur SciFact ; jina INT8 sans perte.
   Qwen3-Reranker GGUF refusé (décodeur). Un long process qui charge torch et ORT ensemble
   a calé (9 h pour 25 requêtes), non reproduit en process neuf : un process par modèle.
+- **2.1.0 publiée le 2026-12-09** (#197) : sélection automatique de modèle stockée et
+  expliquée (`lembed_auto_select_model_v2`, #196), quantification dans `TextEmbeddingPool`
+  (#195).
+- **2.2.0 publiée le 2026-12-26** (#209) :
+  - `threads=0` = cœurs physiques utilisables sur tous les backends (#204, `cpu_count.hpp`).
+    Le masque d'affinité est respecté, pas les quotas CPU (`docker run --cpus`). Sous Linux,
+    compter par `thread_siblings_list` : `core_id` se répète entre clusters ARM big.LITTLE.
+  - Modèles à licence restreinte absents des listes par défaut (#204, `include_restricted`).
+    Une position dans `list_*_models()` n'est donc un indice d'enum qu'avec
+    `include_restricted=True`.
+  - Reranker gte-multilingual-reranker-base INT8 (#205) : sur i7-1065G7, 1,1 s pour
+    20 passages français contre 5,6 s pour bge-reranker-v2-m3 Q4_K_M ; nDCG@10 SciFact
+    0,7380 ; Pearson 1,0. L'export `onnx-community` ne déclare pas de licence (source
+    Apache-2.0). mMiniLMv2 écarté (sous le premier étage sur SciFact, données MS MARCO).
+  - Tokens ajoutés découpés comme HF pour toutes les familles (#207) : les vecteurs
+    ModernBERT changent sur les textes à espaces multiples ou indentés.
+  - Fusion BPE par tas au-delà de 64 symboles (#208) : 10 000 lettres sans coupure,
+    1,3 s → 20 ms (jina).
 
 Ouvert :
 - Suite T28 close (#183) : le registry garde Q4_K_M pour bge-reranker-v2-m3 (Q8_0
   plus lent, INT8 ONNX 2,6 fois plus de RSS). Scan `DynamicQuantize` remplacé par un
   parcours du graphe protobuf (#184). Coût fixe d'environ 180 ms par `create` : c'est la
   session ORT elle-même (optimisation du graphe), clos sans correctif.
-- Rien d'ouvert en qualité ni en perf à cette date.
+- **#198 et #200 faits après 2.2.0** : le descripteur sparse donne la taille du
+  vocabulaire, `pooling='max'` (`LEMBED_POOLING_MAX`, refusé comme option) et le nombre de
+  threads résolu, ce dernier pour tous les modèles ONNX ; docstrings du `Reranker`.
+- **#199** : note de performance SPLADE sur CPU ; option `quantization` pour le sparse
+  (nouvelle struct d'options, à décider ; mesurer l'INT8 dynamique d'abord).
+- **#206** : tokenizer BPE façon SentencePiece (mmBERT, Gemma). D3 (#208) et D4 (#207)
+  livrées en 2.2.0 ; D2 abandonnée. Restent D1 (le type `BPE_SENTENCEPIECE` : repli sur
+  octets, Metaspace) et D5 (`malloc_trim` après chargement, à mesurer). Débloquerait
+  Horizon-Labs/multilingual-reranker-small.

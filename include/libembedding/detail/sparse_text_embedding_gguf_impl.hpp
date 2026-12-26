@@ -145,12 +145,10 @@ void finish_gguf_ctx(lembed_sparse_embedding_ctx_t* ctx,
     ctx->device_id = options.device_id;
 
     ctx->desc.name = ctx->model_name_str.c_str();
-    /* 0, as on both ONNX paths: a sparse vector has no fixed dimension, the
-     * vocabulary is not a length. Reporting the vocabulary size here would make
-     * the same field mean two different things depending on the backend. */
-    ctx->desc.dimension = 0;
+    /* The vocabulary size, as on both ONNX paths (#198). */
+    ctx->desc.dimension = ctx->gguf ? ctx->gguf->vocab_size() : 0;
     ctx->desc.max_length = ctx->max_length;
-    ctx->desc.pooling = LEMBED_POOLING_MEAN; /* max-pool, as for every SPLADE model */
+    ctx->desc.pooling = LEMBED_POOLING_MAX;
     ctx->desc.num_threads = ctx->num_threads;
     ctx->desc.batch_size = ctx->batch_size;
     ctx->desc.provider = ctx->provider;

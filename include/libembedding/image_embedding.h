@@ -224,7 +224,7 @@ lembed_status_t lembed_image_embedding_create(
         ctx->dim = info.dim;
         ctx->spec = lembed::detail::registry_image_spec(options->model);
         ctx->model_name_str = info.model_name;
-        ctx->num_threads = options->num_threads;
+        ctx->num_threads = lembed::detail::resolve_thread_count(options->num_threads);
         ctx->batch_size = (options->batch_size > 0) ? options->batch_size
                                                      : LEMBED_DEFAULT_BATCH_SIZE;
         ctx->provider = options->provider;
@@ -316,7 +316,7 @@ lembed_status_t lembed_image_embedding_create_from_path(
         ctx->dim = dim;
         ctx->spec = spec;
         ctx->model_name_str = dir_path;
-        ctx->num_threads = options->num_threads;
+        ctx->num_threads = lembed::detail::resolve_thread_count(options->num_threads);
         ctx->batch_size = (options->batch_size > 0) ? options->batch_size
                                                      : LEMBED_DEFAULT_BATCH_SIZE;
         ctx->provider = options->provider;

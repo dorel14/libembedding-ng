@@ -24,23 +24,33 @@ detailed history is in [CHANGELOG.md](CHANGELOG.md).
   libembedding is 55 % faster than both SentenceTransformers and FastEmbed. ColBERT without
   query expansion is 28 % faster at batch 1 and 46 % faster at batch 32, with the same
   ranking (Spearman 1.0000). Methodology and raw tables: `benchmarks/`.
-- AVX2 path for `lembed_maxsim` (2.8 to 3.1 times faster on long documents).
+- AVX2 path for `lembed_maxsim` (2.8 to 3.1 times faster on long documents), and an
+  AVX-512F one (6 to 15 % faster than AVX2).
+- Registry models checked against ONNX Runtime with the Hugging Face tokenizers (fidelity
+  matrix in `docs/en/models.md`), and rerankers scored on BEIR SciFact and NFCorpus
+  (`benchmarks/reranking/results_beir.md`).
+- 2.1.0 (2026-12-09): the automatic model selection is stored and explained; quantization
+  choice in `TextEmbeddingPool`.
+- 2.2.0 (2026-12-26): gte-multilingual-reranker-base (70+ languages, Apache-2.0);
+  `threads=0` means the usable physical cores on every backend; added tokens cut out of the
+  text as Hugging Face does; long BPE pieces merged in O(n log n); models under a
+  restricted licence left out of the listings.
+- After 2.2.0: the sparse descriptor reports its vocabulary size, max pooling and the threads
+  in use (#198); the `Reranker` docstrings state how calls behave between threads (#200).
 
 ## Next, in priority order
 
-1. **Performance**
-   - Finish the CPU-dispatch follow-ups: load time with all ggml variants present, wheel
-     size, and validation of the Linux variants under Intel SDE.
-   - NEON and AVX-512 paths for `lembed_maxsim`.
-2. **Quality**
-   - Validate every registry model against its reference (a fidelity matrix:
-     embeddings against ONNX or PyTorch, Recall@K).
-   - Reranker nDCG and MRR on BEIR: done for SciFact and NFCorpus (T28,
-     `benchmarks/reranking/results_beir.md`). Other bge-reranker-v2-m3 files (ONNX
-     INT8 and FP16, GGUF Q8_0) compared: none justifies a registry change. Left:
-     bge-reranker-v2-m3 on the full 100 candidates, and a reranker path for
+1. **SentencePiece-style BPE tokenizer**
+   ([#206](https://github.com/dorel14/libembedding-ng/issues/206))
+   - Added-token cutting and the fast merge shipped in 2.2.0. Left: the tokenizer type itself
+     (byte fallback, Metaspace), needed by mmBERT models such as
+     Horizon-Labs/multilingual-reranker-small.
+2. **Sparse throughput** ([#199](https://github.com/dorel14/libembedding-ng/issues/199))
+   - A performance note for SPLADE on CPU: what to expect, and which settings do not matter.
+   - A `quantization` option for sparse, if a dynamic INT8 file proves faster at equal quality.
+3. **Optional**
+   - bge-reranker-v2-m3 on the full 100 BEIR candidates, and a reranker path for
      decoder-only models (Qwen3).
-3. **Small and optional**
    - Report a loaded model's memory in `info()`, only if it needs no ABI change.
 
 ## Later (V2)

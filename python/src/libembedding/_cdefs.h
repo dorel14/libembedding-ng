@@ -52,6 +52,7 @@ typedef enum {
 typedef enum {
     LEMBED_POOLING_CLS = 0,
     LEMBED_POOLING_MEAN,
+    LEMBED_POOLING_MAX,
 } lembed_pooling_t;
 
 typedef enum {
