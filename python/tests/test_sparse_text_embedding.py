@@ -122,6 +122,28 @@ def test_sparse_info(sparse_model):
     model.close()
 
 
+def test_local_directory_keeps_requested_max_length(sparse_model):
+    """config.json used to win over the caller's max_length (sparse, reranker)."""
+    import os
+    from pathlib import Path
+
+    from libembedding import Reranker, SparseTextEmbedding
+
+    sparse_model().close()  # in the cache from here on
+    root = Path(
+        os.environ.get("LIBEMBEDDING_CACHE_DIR") or Path.home() / ".cache/libembedding"
+    )
+    path = root / "models--Qdrant-Splade_PP_en_v1"
+    if not path.is_dir():
+        pytest.skip("Splade_PP is not in the default cache layout")
+    # Any BERT-style folder with a config.json loads as a reranker.
+    for cls in (SparseTextEmbedding, Reranker):
+        with cls(str(path), max_length=64) as model:
+            assert model.info().max_length == 64
+        with cls(str(path)) as model:
+            assert model.info().max_length == 512
+
+
 def test_sparse_name(sparse_model):
     model = sparse_model()
     assert "SPLADE" in model.name or "splade" in model.name.lower()

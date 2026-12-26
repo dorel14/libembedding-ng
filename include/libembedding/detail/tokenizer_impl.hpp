@@ -5,7 +5,7 @@
  *
  * Supports the tokenizer types used by embedding models in the registry:
  * - WordPiece (BERT-style: bge, MiniLM, mpnet, etc.)
- * - BPE (GPT/Sentencepiece-style: nomic, jina, CLIP, etc.)
+ * - BPE (byte-level: CLIP, ModernBERT; `Whitespace`: jina; SentencePiece-style: mmBERT, Gemma)
  * - Unigram (XLM-R family: precompiled charsmap + Metaspace, see tokenizer_unigram.hpp)
  *
  * Auteur: David Orel
@@ -335,8 +335,10 @@ class TokenizerWrapper {
 public:
     /* BPE is the legacy approximation; BPE_BYTELEVEL is the HF-exact byte-level
      * path (CLIP, GPT-2 style), chosen only when tokenizer.json is fully
-     * understood (see parse_bytelevel). */
-    enum Type { WORDPIECE, BPE, UNIGRAM, BPE_BYTELEVEL };
+     * understood (see parse_bytelevel). BPE_SENTENCEPIECE is the HF-exact path
+     * of the Gemma family (byte fallback, Metaspace), chosen on the same
+     * condition (see is_sentencepiece_bpe). */
+    enum Type { WORDPIECE, BPE, UNIGRAM, BPE_BYTELEVEL, BPE_SENTENCEPIECE };
 
     TokenizerWrapper()
         : max_length_(512), pad_token_id_(0), cls_token_id_(101),
@@ -393,6 +395,11 @@ public:
                     }
                     item = item->next;
                 }
+            }
+
+            if (type_ == BPE && is_sentencepiece_bpe(root, model)) {
+                type_ = BPE_SENTENCEPIECE;
+                load_sentencepiece_bpe(model);
             }
 
             /* BPE merges */
@@ -484,7 +491,7 @@ public:
          * HF (do_lower_case_ above only drives the legacy BPE path). */
         parse_wordpiece_normalizer(normalizer);
 
-        if (type_ == UNIGRAM) {
+        if (type_ == UNIGRAM || type_ == BPE_SENTENCEPIECE) {
             try {
                 parse_unigram_normalizer(normalizer);
                 parse_metaspace(cJSON_GetObjectItem(root, "pre_tokenizer"));
@@ -501,14 +508,15 @@ public:
 
         /* Post-processor: detect special tokens to add */
         cJSON* post = cJSON_GetObjectItem(root, "post_processor");
-        if (type_ == BPE_BYTELEVEL) add_special_tokens_ = false;
+        if (type_ == BPE_BYTELEVEL || type_ == BPE_SENTENCEPIECE) add_special_tokens_ = false;
         if (post) {
             cJSON* ptype = cJSON_GetObjectItem(post, "type");
             if (ptype && ptype->valuestring &&
                 strcmp(ptype->valuestring, "TemplateProcessing") == 0) {
                 /* Check for [CLS] and [SEP] in template */
                 add_special_tokens_ = true;
-                if (type_ == UNIGRAM || type_ == BPE_BYTELEVEL) parse_single_template(post);
+                if (type_ == UNIGRAM || type_ == BPE_BYTELEVEL || type_ == BPE_SENTENCEPIECE)
+                    parse_single_template(post);
             } else if (type_ == BPE_BYTELEVEL && ptype && ptype->valuestring &&
                        (strcmp(ptype->valuestring, "RobertaProcessing") == 0 ||
                         strcmp(ptype->valuestring, "BertProcessing") == 0)) {
@@ -1118,6 +1126,11 @@ private:
         if (!word.empty()) metaspace_encode(word, ids);
     }
 
+    void encode_metaspace_word(const std::string& word, std::vector<int>& ids) const {
+        if (type_ == BPE_SENTENCEPIECE) sp_encode_word(word, ids);
+        else unigram_.encode_word(word, ids);
+    }
+
     void metaspace_encode(const std::string& s, std::vector<int>& ids) const {
         const std::string& rep = metaspace_.replacement;
         std::string m;
@@ -1127,7 +1140,7 @@ private:
         }
         if (metaspace_.prepend && m.compare(0, rep.size(), rep) != 0) m.insert(0, rep);
         if (!metaspace_.split) {
-            unigram_.encode_word(m, ids);
+            encode_metaspace_word(m, ids);
             return;
         }
         /* split, merged with next: each replacement starts a new word */
@@ -1136,7 +1149,7 @@ private:
         for (size_t i = 1; i <= m.size();) {
             if (i == m.size() || m.compare(i, rep.size(), rep) == 0) {
                 word.assign(m, start, i - start);
-                unigram_.encode_word(word, ids);
+                encode_metaspace_word(word, ids);
                 start = i;
                 i += rep.size();
                 if (i > m.size()) break;
@@ -1172,7 +1185,7 @@ private:
     /* The family's normaliser. WordPiece follows HF's BertNormalizer switches;
      * the legacy BPE path keeps its own. */
     std::string normalize_text(const std::string& text) const {
-        if (type_ == UNIGRAM) return unigram_normalize(text);
+        if (type_ == UNIGRAM || type_ == BPE_SENTENCEPIECE) return unigram_normalize(text);
         if (type_ == BPE_BYTELEVEL) return bl_normalize(text);
         if (type_ == BPE && ws_bpe_) return ws_normalize(text);
         if (type_ == BPE) return do_lower_case_ ? legacy_bert_normalize(text) : text;
@@ -1183,6 +1196,11 @@ private:
     void encode_normalized(const std::string& s, std::vector<int>& ids) const {
         if (type_ == UNIGRAM) {
             unigram_pretokenize(s, ids);
+            return;
+        }
+        if (type_ == BPE_SENTENCEPIECE) {
+            if (metaspace_.enabled) metaspace_encode(s, ids);
+            else sp_encode_word(s, ids);
             return;
         }
         if (type_ == BPE_BYTELEVEL) {
@@ -1206,7 +1224,7 @@ private:
     std::vector<int> encode_single(const std::string& text) const {
         std::vector<int> ids;
 
-        if (type_ == UNIGRAM || type_ == BPE_BYTELEVEL) {
+        if (type_ == UNIGRAM || type_ == BPE_BYTELEVEL || type_ == BPE_SENTENCEPIECE) {
             /* <s> $A </s> (or whatever the single template says) */
             if (add_special_tokens_) {
                 if (single_template_) ids = single_prefix_;
@@ -1437,6 +1455,161 @@ private:
             auto it = vocab_.find(joined.substr(off[i], len[i]));
             ids.push_back(it != vocab_.end() ? it->second : unk_token_id_);
         }
+    }
+
+    /* ---- SentencePiece-style BPE (mmBERT, Gemma), HF semantics (#206) ----
+     * Spaces become U+2581, each Metaspace word (or the whole text when the
+     * pre-tokenizer has nothing left to split) starts as characters, a
+     * character missing from the vocabulary becomes its UTF-8 bytes `<0xXX>`,
+     * and the pairs merge by rank. Merges are keyed by ids: there are 580 000
+     * of them in mmBERT. */
+    struct SpMerge { int rank; int id; };
+    std::unordered_map<uint64_t, SpMerge> sp_merges_;   /* left id << 32 | right id */
+    int sp_bytes_[256];                                 /* id of `<0xXX>`, -1 if missing */
+    bool sp_fuse_unk_ = false;
+
+    static uint64_t sp_key(int left, int right) {
+        return ((uint64_t)(uint32_t)left << 32) | (uint32_t)right;
+    }
+
+    /* True only when every part of the JSON is one we implement; the legacy
+     * BPE path keeps the rest. */
+    static bool is_sentencepiece_bpe(cJSON* root, cJSON* model) {
+        auto str = [](cJSON* n, const char* key) {
+            cJSON* v = n ? cJSON_GetObjectItem(n, key) : nullptr;
+            return std::string(v && v->valuestring ? v->valuestring : "");
+        };
+        if (!cJSON_IsTrue(cJSON_GetObjectItem(model, "byte_fallback")) ||
+            cJSON_IsTrue(cJSON_GetObjectItem(model, "ignore_merges")) ||
+            !str(model, "continuing_subword_prefix").empty() ||
+            !str(model, "end_of_word_suffix").empty()) return false;
+
+        const std::string meta = "\xE2\x96\x81";   /* U+2581 */
+        cJSON* norm = cJSON_GetObjectItem(root, "normalizer");
+        if (str(norm, "type") != "Replace" || str(norm, "content") != meta ||
+            str(cJSON_GetObjectItem(norm, "pattern"), "String") != " ") return false;
+
+        cJSON* pre = cJSON_GetObjectItem(root, "pre_tokenizer");
+        if (!pre || cJSON_IsNull(pre)) return true;
+        const std::string type = str(pre, "type");
+        /* No space is left to split on after the normalizer. */
+        if (type == "Split")
+            return str(cJSON_GetObjectItem(pre, "pattern"), "String") == " " &&
+                   !cJSON_IsTrue(cJSON_GetObjectItem(pre, "invert"));
+        /* "first" depends on the position in the text, which is lost here. */
+        return type == "Metaspace" && str(pre, "replacement") == meta &&
+               str(pre, "prepend_scheme") != "first";
+    }
+
+    /* Byte tokens and merges; vocab_ is already loaded. */
+    void load_sentencepiece_bpe(cJSON* model) {
+        sp_fuse_unk_ = cJSON_IsTrue(cJSON_GetObjectItem(model, "fuse_unk"));
+        for (int b = 0; b < 256; b++) {
+            char name[8];
+            snprintf(name, sizeof(name), "<0x%02X>", b);
+            sp_bytes_[b] = token_to_id(name);
+        }
+        sp_merges_.clear();
+        cJSON* merges = cJSON_GetObjectItem(model, "merges");
+        if (!cJSON_IsArray(merges)) return;
+        sp_merges_.reserve((size_t)cJSON_GetArraySize(merges));
+        int rank = -1;
+        cJSON* m = nullptr;
+        cJSON_ArrayForEach(m, merges) {
+            rank++;
+            /* "a b" or ["a", "b"], as for the other BPE types */
+            std::string a, b;
+            if (cJSON_IsString(m)) {
+                const std::string s = m->valuestring;
+                const size_t sp = s.find(' ');
+                if (sp == std::string::npos) continue;
+                a = s.substr(0, sp);
+                b = s.substr(sp + 1);
+            } else {
+                const cJSON* x = cJSON_IsArray(m) ? m->child : nullptr;
+                const cJSON* y = x ? x->next : nullptr;
+                if (!cJSON_IsString(x) || !cJSON_IsString(y)) continue;
+                a = x->valuestring;
+                b = y->valuestring;
+            }
+            const int left = token_to_id(a), right = token_to_id(b), id = token_to_id(a + b);
+            if (left >= 0 && right >= 0 && id >= 0) sp_merges_[sp_key(left, right)] = {rank, id};
+        }
+    }
+
+    /* HF BPE::merge_word then Word::merge_all, on ids. */
+    void sp_encode_word(const std::string& word, std::vector<int>& ids) const {
+        struct Sym { int id; int prev; int next; };   /* id -1: merged away */
+        std::vector<Sym> syms;
+        syms.reserve(word.size());
+        auto add = [&](int id) {
+            const int i = (int)syms.size();
+            syms.push_back({id, i - 1, i + 1});
+        };
+        bool unk = false;   /* an unknown run not written yet */
+        std::string ch;
+        for (size_t i = 0; i < word.size();) {
+            uint32_t cp;
+            const size_t n = utf8_next(word, i, cp);
+            ch.assign(word, i, n);
+            i += n;
+            auto it = vocab_.find(ch);
+            if (it != vocab_.end()) {
+                if (unk) { add(unk_token_id_); unk = false; }
+                add(it->second);
+                continue;
+            }
+            bool all_bytes = true;
+            for (unsigned char c : ch) all_bytes = all_bytes && sp_bytes_[c] >= 0;
+            if (all_bytes) {
+                /* As in HF, a pending unknown stays pending here. */
+                for (unsigned char c : ch) add(sp_bytes_[c]);
+                continue;
+            }
+            if (unk && !sp_fuse_unk_) add(unk_token_id_);
+            unk = true;
+        }
+        if (unk) add(unk_token_id_);
+        if (syms.empty()) return;
+        syms.back().next = -1;
+
+        struct Cand { int rank; int pos; int id; };
+        struct Later {
+            bool operator()(const Cand& a, const Cand& b) const {
+                return a.rank != b.rank ? a.rank > b.rank : a.pos > b.pos;
+            }
+        };
+        std::vector<Cand> heap;
+        auto merge_at = [&](int l) -> const SpMerge* {
+            const int r = l < 0 ? -1 : syms[l].next;
+            if (r < 0) return nullptr;
+            auto it = sp_merges_.find(sp_key(syms[l].id, syms[r].id));
+            return it == sp_merges_.end() ? nullptr : &it->second;
+        };
+        auto push = [&](int l) {
+            if (const SpMerge* m = merge_at(l)) {
+                heap.push_back({m->rank, l, m->id});
+                std::push_heap(heap.begin(), heap.end(), Later());
+            }
+        };
+        for (int i = 0; i < (int)syms.size(); i++) push(i);
+        while (!heap.empty()) {
+            std::pop_heap(heap.begin(), heap.end(), Later());
+            const Cand c = heap.back();
+            heap.pop_back();
+            if (syms[c.pos].id < 0) continue;
+            /* Stale: the pair at this position no longer gives this token. */
+            const SpMerge* m = merge_at(c.pos);
+            if (!m || m->id != c.id) continue;
+            const int r = syms[c.pos].next;
+            syms[c.pos].id = c.id;
+            syms[c.pos].next = syms[r].next;
+            if (syms[r].next >= 0) syms[syms[r].next].prev = c.pos;
+            syms[r].id = -1;
+            push(syms[c.pos].prev);
+            push(c.pos);
+        }
+        for (int i = 0; i >= 0; i = syms[i].next) ids.push_back(syms[i].id);
     }
 
     /* ---- Byte-level BPE (CLIP, GPT-2 style), HF `tokenizers` semantics ---- */

@@ -341,9 +341,9 @@ lembed_status_t lembed_sparse_text_embedding_create_from_path(
             lembed::detail::parse_config_json(config_data, &dim, &max_len);
         }
 
-        int max_length = (max_len > 0) ? max_len :
-                         (options->max_length > 0) ? options->max_length
-                                                     : LEMBED_DEFAULT_MAX_LENGTH;
+        /* The caller's length wins, as from the registry. */
+        int max_length = (options->max_length > 0) ? options->max_length :
+                         (max_len > 0) ? max_len : LEMBED_DEFAULT_MAX_LENGTH;
 
         std::unique_ptr<lembed_sparse_embedding_ctx_t,
                         decltype(&lembed_sparse_text_embedding_free)>

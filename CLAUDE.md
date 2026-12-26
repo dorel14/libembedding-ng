@@ -239,7 +239,10 @@ Ouvert :
   threads résolu, ce dernier pour tous les modèles ONNX ; docstrings du `Reranker`.
 - **#199** : note de performance SPLADE sur CPU ; option `quantization` pour le sparse
   (nouvelle struct d'options, à décider ; mesurer l'INT8 dynamique d'abord).
-- **#206** : tokenizer BPE façon SentencePiece (mmBERT, Gemma). D3 (#208) et D4 (#207)
-  livrées en 2.2.0 ; D2 abandonnée. Restent D1 (le type `BPE_SENTENCEPIECE` : repli sur
-  octets, Metaspace) et D5 (`malloc_trim` après chargement, à mesurer). Débloquerait
-  Horizon-Labs/multilingual-reranker-small.
+- **#206 fait après 2.2.0** : type `BPE_SENTENCEPIECE` (mmBERT, Gemma), choisi seulement si
+  le JSON est entièrement compris ; 0 écart avec HF sur 9 378 textes (Horizon-Labs et
+  embeddinggemma), Pearson 1,0 sur les scores de Horizon-Labs. Reste D5 : `malloc_trim`
+  après chargement (glibc seulement), à mesurer sous Linux. Horizon-Labs n'est pas dans le
+  registry (PR à part).
+- **`max_length` d'un dossier local** (reranker, sparse) : `config.json` l'emportait sur
+  l'option de l'appelant, donc 8192 jetons au lieu de 384 avec mmBERT ; corrigé avec #206.

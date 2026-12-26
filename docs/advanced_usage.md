@@ -263,6 +263,7 @@ ni de Python ni du paquet `tokenizers`.
 | Unigram (SentencePiece, `nmt_nfkc`) | multilingual-e5, paraphrase-multilingual, bge-m3, bge-reranker | identique à HF, 0/54 (charsmap précompilé, WhitespaceSplit + Metaspace, Viterbi, fusion des inconnus, byte fallback) ; embeddings à cosinus 1,000 de la référence. Paires du reranker : pas encore couvertes |
 | BPE byte-level (`Split` + `ByteLevel`, suffixe `</w>`) | CLIP texte | identique à HF, 0/54 ; embeddings à cosinus 1,000 de la référence (avant : min 0,29, moyenne 0,76). NFC limité au latin (lettres + diacritiques U+0300-036F), tables Unicode 15.0 pour `\p{L}`/`\p{N}` |
 | BPE byte-level, autres (ModernBERT, GPT-2) | ModernBERT, jina-embeddings-v2-base-code | embeddings à cosinus 1,000 de la référence. Fusions BPE lues sous les deux formes, `"a b"` et `["a", "b"]` (tokenizers >= 0.20) ; avant 2.0.4, ModernBERT perdait toutes ses fusions (cosinus moyen 0,70) |
+| BPE façon SentencePiece (`byte_fallback`, `Replace` + `Metaspace` ou `Split`) | modèles mmBERT et Gemma chargés depuis un dossier local, par exemple Horizon-Labs/multilingual-reranker-small | identique à HF, 0/9 378 textes différents (1,8 million de jetons, SciFact et textes aléatoires multi-écritures) pour mmBERT et pour embeddinggemma ; scores du reranker : Pearson 1,000 |
 
 Couverture de la normalisation (strip accents + minuscules), vérifiée point de code par
 point de code jusqu'à U+2FFFF : Latin (Latin-1, Étendu-A/B, Étendu additionnel dont le
