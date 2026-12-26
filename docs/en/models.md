@@ -274,7 +274,7 @@ other names of the ONNX model keep loading the ONNX model.
 
 ---
 
-## Reranker models (6 models)
+## Reranker models (7 models)
 
 | HuggingFace name | Max tokens | Description | Licence |
 |------------------|-----------|-------------|---------|
@@ -284,6 +284,7 @@ other names of the ONNX model keep loading the ONNX model.
 | `jinaai/jina-reranker-v2-base-multilingual` | 8192 | Jina Reranker v2 multilingual | ⚠ CC-BY-NC-4.0, non-commercial |
 | `jinaai/jina-reranker-v1-turbo-en` (quantized) | 8192 | Jina Reranker v1 turbo (INT8) | Apache-2.0 |
 | `Alibaba-NLP/gte-multilingual-reranker-base` | 8192 | GTE multilingual (70+ languages), dynamic INT8 | Apache-2.0 |
+| `Horizon-Labs/multilingual-reranker-small` | 512 | Horizon Labs multilingual small (40+ languages), INT8 embeddings | Apache-2.0 |
 
 > **Multilingual reranker on a small CPU** (#203): `Alibaba-NLP/gte-multilingual-reranker-base`
 > (306M parameters, XLM-R tokenizer, 325 MB dynamic INT8 file) ranks 20 short French
@@ -293,6 +294,12 @@ other names of the ONNX model keep loading the ONNX model.
 > 0.7320 for jina-reranker-v1-turbo INT8 and 0.7127 without a reranker
 > (`benchmarks/reranking/results_beir_multilingual.md`). The INT8 is dynamic: one pair
 > per run, for reproducible scores (T46).
+>
+> `Horizon-Labs/multilingual-reranker-small` (#206, 141M parameters, 268 MB) is on par:
+> nDCG@10 0.7370 on the same SciFact candidates. On an i7-1065G7 (4 cores) it ranks 20 short
+> French passages in 1.0 to 1.1 s, against 1.1 to 1.2 s for gte, but loads more slowly (3.5 s
+> against 1.5 s: its tokenizer has 580,000 merges). It covers 40+ languages and 512 tokens
+> per pair by default; prefer gte for more languages.
 
 > **Warning:** the project accepts only MIT-compatible licences. The CC-BY-NC-4.0 licence
 > of `jinaai/jina-reranker-v2-base-multilingual` is not (the model card restricts it to
@@ -363,6 +370,7 @@ The larger models (up to 2.3 GB) were measured on 2026-12-07; their baselines ar
 | jina-reranker-v1-turbo-en (reranker, Pearson of the scores; quantized 0.99996) | BPE (not byte-level, `Whitespace`) | 1.000 | n/a | validated |
 | bge-reranker-base, bge-reranker-v2-m3 (reranker, Pearson of the scores) | Unigram (SentencePiece) | 1.000 | n/a | validated |
 | gte-multilingual-reranker-base INT8 (reranker, Pearson of the scores, French, German, Spanish, Russian and Chinese pairs included) | Unigram (SentencePiece) | 1.000 | n/a | validated (#203) |
+| Horizon-Labs/multilingual-reranker-small INT8 embeddings (reranker, Pearson of the scores, same pairs) | BPE (SentencePiece-style) | 1.000 | n/a | validated (#206) |
 
 Reading: **every measured model matches the reference** on the whole multilingual
 corpus, whatever the tokenizer family (WordPiece, Unigram, byte-level BPE, `Whitespace`

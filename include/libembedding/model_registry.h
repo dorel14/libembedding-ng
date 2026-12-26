@@ -451,6 +451,15 @@ static const lembed_model_info_t lembed__reranker_models[] = {
     { "Alibaba-NLP/gte-multilingual-reranker-base", "onnx-community/gte-multilingual-reranker-base",
       "onnx/model_quantized.onnx", "GTE multilingual reranker base (dynamic INT8, 70+ languages)",
       0, 8192, 0, LEMBED_QUANTIZATION_DYNAMIC },
+    /* LEMBED_RERANKER_HORIZON_MULTILINGUAL_SMALL (#206): 141M, 40+ languages,
+     * Apache-2.0 (base mmBERT-small, MIT). The INT8 file only quantizes the
+     * embedding table: no DynamicQuantizeLinear, so pairs are batched and the
+     * scores stay within 0.001 of FP32 on average (model card). Trained with
+     * 384 tokens per pair, but 512 ranks better: nDCG@10 on SciFact 0.7370
+     * against 0.7319, and it is the length used in the model card. */
+    { "Horizon-Labs/multilingual-reranker-small", "Horizon-Labs/multilingual-reranker-small",
+      "onnx/model_quantized.onnx", "Horizon Labs multilingual reranker small (INT8 embeddings, 40+ languages)",
+      0, 512, 0, LEMBED_QUANTIZATION_STATIC },
 };
 
 /* =========================================================================
@@ -568,6 +577,7 @@ static const lembed__model_size_t lembed__model_sizes[] = {
     { "jinaai/jina-reranker-v2-base-multilingual", "onnx/model.onnx", 1114 },
     { "jinaai/jina-reranker-v1-turbo-en", "onnx/model_quantized.onnx", 38 },
     { "onnx-community/gte-multilingual-reranker-base", "onnx/model_quantized.onnx", 325 },
+    { "Horizon-Labs/multilingual-reranker-small", "onnx/model_quantized.onnx", 268 },
     /* multivector */
     { "answerdotai/answerai-colbert-small-v1", "vespa_colbert.onnx", 127 },
 };

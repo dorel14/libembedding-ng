@@ -43,6 +43,10 @@
 #include <unordered_map>
 #include <vector>
 
+#if defined(__GLIBC__)
+#include <malloc.h>   /* malloc_trim */
+#endif
+
 namespace lembed { namespace detail {
 
 struct EncodingBatch {
@@ -581,6 +585,12 @@ public:
         }
 
         cJSON_Delete(root);
+#if defined(__GLIBC__)
+        /* glibc keeps the pages of the parsed JSON, and those the ONNX session
+         * freed just before: 35 to 170 MB still resident after inference
+         * without this, for 4 to 40 ms per load (#206). */
+        malloc_trim(0);
+#endif
     }
 
     EncodingBatch encode_batch(const std::vector<std::string>& texts) const {

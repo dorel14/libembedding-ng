@@ -339,6 +339,7 @@ Reranker(
 | `jinaai/jina-reranker-v2-base-multilingual` | Jina Reranker v2 base multilingual |
 | `jinaai/jina-reranker-v1-turbo-en-quantized` | Jina Reranker v1 turbo English (INT8) |
 | `Alibaba-NLP/gte-multilingual-reranker-base` | GTE multilingual reranker, 70+ languages (INT8) |
+| `Horizon-Labs/multilingual-reranker-small` | Horizon Labs multilingual reranker small, 40+ languages (INT8 embeddings) |
 
 > **`quantization=` does not change the reranker weights.** Unlike
 > `TextEmbedding`, it does not resolve a registry entry: it only sets ONNX

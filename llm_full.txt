@@ -166,7 +166,7 @@ with minimal overhead (~13%).
 - **45 text embedding models** (BGE, MiniLM, Nomic, E5, CLIP, Jina, GTE, Snowflake, ModernBERT, EmbeddingGemma, etc.) with quantized variants
 - **2 sparse embedding models** (SPLADE++, BGE-M3)
 - **6 image embedding models** (CLIP ViT-B-32, ResNet-50, Unicom, Nomic Vision, CLIP ViT-B-32 INT8 quantized)
-- **6 reranker models** (BGE Reranker, Jina Reranker, Jina V1 Turbo INT8 quantized, GTE multilingual INT8)
+- **7 reranker models** (BGE Reranker, Jina Reranker, Jina V1 Turbo INT8 quantized, GTE multilingual INT8, Horizon Labs multilingual small)
 - **llama.cpp / GGUF backend** — run any `.gguf` embedding model (Q4_K_M, Q8_0, etc.)
 - **Unified auto-tuner** — single API (`autotune_unified`) for tuning text, sparse, image, and reranker workloads
 - **Autotune cache with hardware fingerprint** — results cached by CPU + OS + RAM + software version for instant re-configuration
@@ -685,6 +685,7 @@ lembed_reranker_free(reranker);
 | `LEMBED_RERANKER_JINA_V2_BASE_MULTILINGUAL` | jinaai/jina-reranker-v2-base-multilingual |
 | `LEMBED_RERANKER_JINA_V1_TURBO_EN_QUANTIZED` | jinaai/jina-reranker-v1-turbo-en (INT8) |
 | `LEMBED_RERANKER_GTE_MULTILINGUAL_BASE` | Alibaba-NLP/gte-multilingual-reranker-base (multilingual, INT8) |
+| `LEMBED_RERANKER_HORIZON_MULTILINGUAL_SMALL` | Horizon-Labs/multilingual-reranker-small (multilingual, INT8 embeddings) |
 
 ---
 
@@ -2193,6 +2194,7 @@ Reranker(
 | `jinaai/jina-reranker-v2-base-multilingual` | Jina Reranker v2 base multilingual |
 | `jinaai/jina-reranker-v1-turbo-en-quantized` | Jina Reranker v1 turbo English (INT8) |
 | `Alibaba-NLP/gte-multilingual-reranker-base` | GTE multilingual reranker, 70+ languages (INT8) |
+| `Horizon-Labs/multilingual-reranker-small` | Horizon Labs multilingual reranker small, 40+ languages (INT8 embeddings) |
 
 > **`quantization=` does not change the reranker weights.** Unlike
 > `TextEmbedding`, it does not resolve a registry entry: it only sets ONNX
@@ -3090,7 +3092,7 @@ other names of the ONNX model keep loading the ONNX model.
 
 ---
 
-## Reranker models (6 models)
+## Reranker models (7 models)
 
 | HuggingFace name | Max tokens | Description | Licence |
 |------------------|-----------|-------------|---------|
@@ -3100,6 +3102,7 @@ other names of the ONNX model keep loading the ONNX model.
 | `jinaai/jina-reranker-v2-base-multilingual` | 8192 | Jina Reranker v2 multilingual | ⚠ CC-BY-NC-4.0, non-commercial |
 | `jinaai/jina-reranker-v1-turbo-en` (quantized) | 8192 | Jina Reranker v1 turbo (INT8) | Apache-2.0 |
 | `Alibaba-NLP/gte-multilingual-reranker-base` | 8192 | GTE multilingual (70+ languages), dynamic INT8 | Apache-2.0 |
+| `Horizon-Labs/multilingual-reranker-small` | 512 | Horizon Labs multilingual small (40+ languages), INT8 embeddings | Apache-2.0 |
 
 > **Multilingual reranker on a small CPU** (#203): `Alibaba-NLP/gte-multilingual-reranker-base`
 > (306M parameters, XLM-R tokenizer, 325 MB dynamic INT8 file) ranks 20 short French
@@ -3109,6 +3112,12 @@ other names of the ONNX model keep loading the ONNX model.
 > 0.7320 for jina-reranker-v1-turbo INT8 and 0.7127 without a reranker
 > (`benchmarks/reranking/results_beir_multilingual.md`). The INT8 is dynamic: one pair
 > per run, for reproducible scores (T46).
+>
+> `Horizon-Labs/multilingual-reranker-small` (#206, 141M parameters, 268 MB) is on par:
+> nDCG@10 0.7370 on the same SciFact candidates. On an i7-1065G7 (4 cores) it ranks 20 short
+> French passages in 1.0 to 1.1 s, against 1.1 to 1.2 s for gte, but loads more slowly (3.5 s
+> against 1.5 s: its tokenizer has 580,000 merges). It covers 40+ languages and 512 tokens
+> per pair by default; prefer gte for more languages.
 
 > **Warning:** the project accepts only MIT-compatible licences. The CC-BY-NC-4.0 licence
 > of `jinaai/jina-reranker-v2-base-multilingual` is not (the model card restricts it to
@@ -3179,6 +3188,7 @@ The larger models (up to 2.3 GB) were measured on 2026-12-07; their baselines ar
 | jina-reranker-v1-turbo-en (reranker, Pearson of the scores; quantized 0.99996) | BPE (not byte-level, `Whitespace`) | 1.000 | n/a | validated |
 | bge-reranker-base, bge-reranker-v2-m3 (reranker, Pearson of the scores) | Unigram (SentencePiece) | 1.000 | n/a | validated |
 | gte-multilingual-reranker-base INT8 (reranker, Pearson of the scores, French, German, Spanish, Russian and Chinese pairs included) | Unigram (SentencePiece) | 1.000 | n/a | validated (#203) |
+| Horizon-Labs/multilingual-reranker-small INT8 embeddings (reranker, Pearson of the scores, same pairs) | BPE (SentencePiece-style) | 1.000 | n/a | validated (#206) |
 
 Reading: **every measured model matches the reference** on the whole multilingual
 corpus, whatever the tokenizer family (WordPiece, Unigram, byte-level BPE, `Whitespace`
@@ -6602,6 +6612,7 @@ Reranker(
 | `jinaai/jina-reranker-v2-base-multilingual` | Jina Reranker v2 base multilingue |
 | `jinaai/jina-reranker-v1-turbo-en-quantized` | Jina Reranker v1 turbo English (INT8) |
 | `Alibaba-NLP/gte-multilingual-reranker-base` | GTE Reranker multilingue, 70+ langues (INT8) |
+| `Horizon-Labs/multilingual-reranker-small` | Horizon Labs Reranker small multilingue, 40+ langues (embeddings INT8) |
 
 > **`quantization=` ne change pas les poids du reranker.** Contrairement à
 > `TextEmbedding`, il ne résout pas l'entrée de registre : il ne règle que des
@@ -7571,7 +7582,7 @@ et les autres noms du modèle ONNX chargent toujours le modèle ONNX.
 
 ---
 
-## Modèles de reranking (6 modèles)
+## Modèles de reranking (7 modèles)
 
 | HuggingFace name | Max tokens | Description | Licence |
 |------------------|-----------|-------------|---------|
@@ -7581,6 +7592,7 @@ et les autres noms du modèle ONNX chargent toujours le modèle ONNX.
 | `jinaai/jina-reranker-v2-base-multilingual` | 8192 | Jina Reranker v2 multilingue | ⚠ CC-BY-NC-4.0, usage non commercial |
 | `jinaai/jina-reranker-v1-turbo-en` (quantized) | 8192 | Jina Reranker v1 turbo (INT8) | Apache-2.0 |
 | `Alibaba-NLP/gte-multilingual-reranker-base` | 8192 | GTE multilingue (70+ langues), INT8 dynamique | Apache-2.0 |
+| `Horizon-Labs/multilingual-reranker-small` | 512 | Horizon Labs multilingue small (40+ langues), embeddings INT8 | Apache-2.0 |
 
 > **Reranker multilingue sur petit CPU** (#203) : `Alibaba-NLP/gte-multilingual-reranker-base`
 > (306 M paramètres, tokenizer XLM-R, fichier INT8 dynamique de 325 Mo) classe 20 passages
@@ -7590,6 +7602,12 @@ et les autres noms du modèle ONNX chargent toujours le modèle ONNX.
 > 0,7320 pour jina-reranker-v1-turbo INT8 et 0,7127 sans reranker
 > (`benchmarks/reranking/results_beir_multilingual.md`). L'INT8 est dynamique : une
 > paire par run, pour des scores reproductibles (T46).
+>
+> `Horizon-Labs/multilingual-reranker-small` (#206, 141 M paramètres, 268 Mo) fait jeu égal :
+> nDCG@10 de 0,7370 sur les mêmes candidats SciFact. Sur un i7-1065G7 (4 cœurs), il classe
+> 20 passages français courts en 1,0 à 1,1 s, contre 1,1 à 1,2 s pour gte, mais se charge
+> plus lentement (3,5 s contre 1,5 s : son tokenizer a 580 000 fusions). Il couvre plus de
+> 40 langues et 512 jetons par paire par défaut ; préférer gte pour davantage de langues.
 
 > **Attention :** le projet n'accepte que des licences compatibles MIT. La licence
 > CC-BY-NC-4.0 de `jinaai/jina-reranker-v2-base-multilingual` ne l'est pas (la carte du
@@ -7660,6 +7678,7 @@ dans la même ligne. Les modèles plus gros (jusqu'à 2,3 Go) ont été mesurés
 | jina-reranker-v1-turbo-en (reranker, Pearson des scores ; quantifié 0,99996) | BPE (non byte-level, `Whitespace`) | 1,000 | n/d | validé |
 | bge-reranker-base, bge-reranker-v2-m3 (reranker, Pearson des scores) | Unigram (SentencePiece) | 1,000 | n/d | validé |
 | gte-multilingual-reranker-base INT8 (reranker, Pearson des scores, paires FR, DE, ES, RU et ZH comprises) | Unigram (SentencePiece) | 1,000 | n/d | validé (#203) |
+| Horizon-Labs/multilingual-reranker-small, embeddings INT8 (reranker, Pearson des scores, mêmes paires) | BPE (façon SentencePiece) | 1,000 | n/d | validé (#206) |
 
 Lecture : **tous les modèles mesurés reproduisent la référence** sur tout le corpus
 multilingue, quelle que soit la famille de tokenizer (WordPiece, Unigram, BPE byte-level,
@@ -11347,6 +11366,7 @@ ADR-004 plans to remove both from the registry; they are still listed in 2.0.4.
 | reranker | jina-reranker-v1-turbo-en (+ int8) | jinaai/… | Apache-2.0 | — |
 | reranker | jina-reranker-v2-base-multilingual | jinaai/… | CC-BY-NC-4.0 (**blocked**) | — |
 | reranker | gte-multilingual-reranker-base (int8) | onnx-community/gte-multilingual-reranker-base (third-party ONNX export) | Apache-2.0 | none |
+| reranker | multilingual-reranker-small (int8 embeddings) | Horizon-Labs/multilingual-reranker-small | Apache-2.0 (base model mmBERT-small: MIT) | — |
 
 ## GGUF registry (`include/libembedding/detail/gguf_registry_impl.hpp`)
 
