@@ -27,6 +27,7 @@
 
 #include "cJSON.h"
 #include "tokenizer_bytelevel.hpp"
+#include "tokenizer_unicode.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -34,6 +35,12 @@
 #include <vector>
 
 namespace lembed { namespace detail {
+
+/* Regex `\w`: letter, number, underscore, combining mark (Mn approximation). */
+inline bool is_regex_word_char(uint32_t cp) {
+    return cp == '_' || unicode::is_letter(cp) || unicode::is_number(cp) ||
+           unicode::bert_is_stripped(cp);
+}
 
 struct AddedToken {
     std::string content;
@@ -135,10 +142,8 @@ private:
         return cp;
     }
     static bool is_space_at(const std::string& s, size_t i) { return unicode::is_space(cp_at(s, i)); }
-    /* HF: char::is_alphanumeric */
     static bool is_word_char_at(const std::string& s, size_t i) {
-        const uint32_t cp = cp_at(s, i);
-        return unicode::is_letter(cp) || unicode::is_number(cp);
+        return is_regex_word_char(cp_at(s, i));
     }
     static bool is_word_char_before(const std::string& s, size_t i) {
         return is_word_char_at(s, prev_char(s, i));
@@ -153,8 +158,11 @@ struct AddedVocabulary {
     void clear() { raw.clear(); normalized.clear(); }
 
     /* `added` is the tokenizer.json "added_tokens" array. A missing
-     * "normalized" defaults to !special, as in HF. */
-    void load(const cJSON* added) {
+     * "normalized" defaults to !special, as in HF. `normalize` is the
+     * tokenizer's normaliser: HF runs it on the content of the normalised
+     * tokens too, so "<IP>" is found in a lowercased text. */
+    template <class Normalize>
+    void load(const cJSON* added, Normalize normalize) {
         clear();
         if (!cJSON_IsArray(added)) return;
         const cJSON* at = nullptr;
@@ -172,8 +180,9 @@ struct AddedVocabulary {
             t.single_word = cJSON_IsTrue(get("single_word"));
             const cJSON* norm = get("normalized");
             const bool special = cJSON_IsTrue(get("special"));
-            const bool normalized = norm ? cJSON_IsTrue(norm) : !special;
-            (normalized ? this->normalized : raw).add(t);
+            const bool is_normalized = norm ? cJSON_IsTrue(norm) : !special;
+            if (is_normalized) t.content = normalize(t.content);
+            (is_normalized ? normalized : raw).add(t);
         }
         raw.finalize();
         normalized.finalize();

@@ -73,6 +73,9 @@ static void test_matcher(void) {
     CHECK(trace(m, "a <w> b") == "'a '#12' b'", "single_word: standalone token is cut");
     CHECK(trace(m, "a<w>b") == "'a<w>b'", "single_word: glued to words, left as text");
     CHECK(trace(m, "a <w>b") == "'a <w>b'", "single_word: glued on the right only");
+    /* HF tests the neighbours with \w, so an underscore glues too. */
+    CHECK(trace(m, "_<w> b") == "'_<w> b'", "single_word: underscore on the left");
+    CHECK(trace(m, "a <w>_") == "'a <w>_'", "single_word: underscore on the right");
     /* lstrip never reaches back over the previous token. */
     CHECK(trace(m, "<r> <m>") == "#11#10", "rstrip then lstrip share the space");
     /* UTF-8: a no-break space (U+00A0) is whitespace for lstrip, as in HF. */
@@ -84,7 +87,8 @@ static void test_matcher(void) {
  *   [MASK] 4                  special, normalized: false, lstrip
  *   <ip> 12                   not special, normalized: true (after lowercasing)
  *   ab 15, abab 16            normalized: true, longest match
- *   <Raw> 17                  special, no "normalized" key: defaults to false */
+ *   <Raw> 17                  special, no "normalized" key: defaults to false
+ *   <ENT> 18                  normalized: true, its content is lowercased too */
 static std::string make_json() {
     return std::string("{") +
         "\"normalizer\":{\"type\":\"BertNormalizer\",\"lowercase\":true}," +
@@ -102,7 +106,8 @@ static std::string make_json() {
             "{\"id\":12,\"content\":\"<ip>\",\"special\":false,\"normalized\":true},"
             "{\"id\":15,\"content\":\"ab\",\"special\":false,\"normalized\":true},"
             "{\"id\":16,\"content\":\"abab\",\"special\":false,\"normalized\":true},"
-            "{\"id\":17,\"content\":\"<Raw>\",\"special\":true}]}";
+            "{\"id\":17,\"content\":\"<Raw>\",\"special\":true},"
+            "{\"id\":18,\"content\":\"<ENT>\",\"special\":false,\"normalized\":true}]}";
 }
 
 static std::vector<int64_t> encode_one(lembed::detail::TokenizerWrapper& t, const std::string& text) {
@@ -132,6 +137,10 @@ static void test_wordpiece_end_to_end(void) {
           "missing 'normalized' on a special token: raw pass");
     CHECK(encode_one(t, "x <raw> y") == ids({2, 7, 9, 11, 10, 8, 3}),
           "raw token not matched on other case: < raw > as text");
+
+    CHECK(encode_one(t, "x <ENT> y") == ids({2, 7, 18, 8, 3}) &&
+          encode_one(t, "x <ent> y") == ids({2, 7, 18, 8, 3}),
+          "uppercase content of a normalized token is normalised too");
 
     /* Pairs go through the same cutting, on both segments. */
     std::vector<int> pi, pt;

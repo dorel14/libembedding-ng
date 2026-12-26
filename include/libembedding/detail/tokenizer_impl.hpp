@@ -541,7 +541,7 @@ public:
         /* Added tokens (for [CLS], [SEP], [PAD], [UNK], etc.) */
         cJSON* added = cJSON_GetObjectItem(root, "added_tokens");
         /* ...and cut out of the text as HF does, every family (#206). */
-        added_vocab_.load(added);
+        added_vocab_.load(added, [this](const std::string& s) { return normalize_text(s); });
         if (added && cJSON_IsArray(added)) {
             /* One walk of the list (cJSON_GetArrayItem in a loop is quadratic,
              * see the merges above); some tokenizers declare thousands. */
@@ -1047,8 +1047,8 @@ private:
         single_template_ = true;
     }
 
-    /* Normalizer ops, then Metaspace, then one Viterbi per pre-token. */
-    void unigram_encode(const std::string& text, std::vector<int>& ids) const {
+    /* Normalizer ops, in order. */
+    std::string unigram_normalize(const std::string& text) const {
         std::string s = text;
         for (const NormOp& op : unigram_norm_) {
             switch (op.kind) {
@@ -1090,17 +1090,7 @@ private:
             }
             }
         }
-        if (s.empty()) return;
-
-        /* Normalized added tokens, then the pre-tokenizer on each piece. */
-        if (!added_vocab_.normalized.empty()) {
-            added_vocab_.normalized.split(
-                s,
-                [&](size_t a, size_t b) { unigram_pretokenize(s.substr(a, b - a), ids); },
-                [&](int id) { ids.push_back(id); });
-            return;
-        }
-        unigram_pretokenize(s, ids);
+        return s;
     }
 
     /* Metaspace (or none) and one Viterbi per pre-token, on normalised text. */
@@ -1169,45 +1159,47 @@ private:
             [&](int id) { ids.push_back(id); });
     }
 
-    /* Normalise, pre-tokenize and sub-tokenize one piece of text. Each path
-     * cuts the normalized added tokens after its own normaliser. */
+    /* Normalise one piece of text, cut the normalized added tokens, then
+     * pre-tokenize and sub-tokenize what is left between them. */
     void tokenize_piece(const std::string& text, std::vector<int>& ids) const {
+        const std::string norm = normalize_text(text);
+        added_vocab_.normalized.split(
+            norm,
+            [&](size_t a, size_t b) { encode_normalized(norm.substr(a, b - a), ids); },
+            [&](int id) { ids.push_back(id); });
+    }
+
+    /* The family's normaliser. WordPiece follows HF's BertNormalizer switches;
+     * the legacy BPE path keeps its own. */
+    std::string normalize_text(const std::string& text) const {
+        if (type_ == UNIGRAM) return unigram_normalize(text);
+        if (type_ == BPE_BYTELEVEL) return bl_normalize(text);
+        if (type_ == BPE && ws_bpe_) return ws_normalize(text);
+        if (type_ == BPE) return do_lower_case_ ? legacy_bert_normalize(text) : text;
+        return bert_normalize(text, lower_, strip_);
+    }
+
+    /* Pre-tokenize and sub-tokenize normalised text. */
+    void encode_normalized(const std::string& s, std::vector<int>& ids) const {
         if (type_ == UNIGRAM) {
-            unigram_encode(text, ids);
+            unigram_pretokenize(s, ids);
             return;
         }
         if (type_ == BPE_BYTELEVEL) {
-            tokenize_bytelevel(text, ids);
+            bl_encode_normalized(s, ids);
             return;
         }
         if (type_ == BPE && ws_bpe_) {
-            /* No registry tokenizer of this family has normalized added
-             * tokens (jina v1: special ones, normalized: false). */
-            ws_bpe_tokenize(text, ids);
+            ws_bpe_encode_normalized(s, ids);
             return;
         }
-        /* Normalise and pre-tokenize into words. WordPiece follows HF's
-         * BertNormalizer switches; the legacy BPE path keeps its own. */
-        const std::string norm = (type_ == BPE)
-            ? (do_lower_case_ ? legacy_bert_normalize(text) : text)
-            : bert_normalize(text, lower_, strip_);
-        auto encode_words = [&](const std::string& n) {
-            const std::vector<std::string> words = (type_ == BPE)
-                ? legacy_basic_tokenize(n)
-                : basic_tokenize(n, clean_text_, handle_chinese_);
-            for (const auto& word : words) {
-                if (type_ == WORDPIECE) wordpiece_tokenize(word, ids);
-                else bpe_tokenize(word, ids);
-            }
-        };
-        if (added_vocab_.normalized.empty()) {
-            encode_words(norm);
-            return;
+        const std::vector<std::string> words = (type_ == BPE)
+            ? legacy_basic_tokenize(s)
+            : basic_tokenize(s, clean_text_, handle_chinese_);
+        for (const auto& word : words) {
+            if (type_ == WORDPIECE) wordpiece_tokenize(word, ids);
+            else bpe_tokenize(word, ids);
         }
-        added_vocab_.normalized.split(
-            norm,
-            [&](size_t a, size_t b) { encode_words(norm.substr(a, b - a)); },
-            [&](int id) { ids.push_back(id); });
     }
 
     /* Encode a single text to token IDs */
@@ -1522,8 +1514,7 @@ private:
         bl_collapse_ws_ = collapse;
         bl_suffix_ = (eow && eow->valuestring) ? eow->valuestring : "";
 
-        /* Added tokens are cut by added_vocab_ (tokenize_body, then
-         * bl_encode_segment for the normalized ones). */
+        /* Added tokens are cut by added_vocab_ (tokenize_body, tokenize_piece). */
         return true;
     }
 
@@ -1618,14 +1609,8 @@ private:
         bl_lower_ = lower;   /* reused by bl_normalize */
     }
 
-    /* Regex `\w`: letter, number, underscore, combining mark (Mn approximation). */
-    static bool ws_is_word(uint32_t cp) {
-        return cp == '_' || unicode::is_letter(cp) || unicode::is_number(cp) ||
-               unicode::bert_is_stripped(cp);
-    }
-
-    /* NFC + Lowercase, then `\w+|[^\w\s]+` words. */
-    void ws_bpe_tokenize(const std::string& raw, std::vector<int>& ids) const {
+    /* NFC + Lowercase. */
+    std::string ws_normalize(const std::string& raw) const {
         const std::string s = (ws_nfc_ ? bl_apply_nfc(raw) : raw);
         std::string text;
         text.reserve(s.size());
@@ -1640,17 +1625,22 @@ private:
             }
             i += n;
         }
+        return text;
+    }
+
+    /* `\w+|[^\w\s]+` words of normalised text. */
+    void ws_bpe_encode_normalized(const std::string& text, std::vector<int>& ids) const {
         size_t i = 0;
         while (i < text.size()) {
             uint32_t cp;
             size_t n = utf8_next(text, i, cp);
             if (cp != kInvalidCp && unicode::is_space(cp)) { i += n; continue; }
-            const bool word = cp != kInvalidCp && ws_is_word(cp);
+            const bool word = cp != kInvalidCp && is_regex_word_char(cp);
             size_t end = i + n;
             while (end < text.size()) {
                 uint32_t c2;
                 const size_t m = utf8_next(text, end, c2);
-                if (c2 == kInvalidCp || unicode::is_space(c2) || ws_is_word(c2) != word) break;
+                if (c2 == kInvalidCp || unicode::is_space(c2) || is_regex_word_char(c2) != word) break;
                 end += m;
             }
             bpe_tokenize(text.substr(i, end - i), ids);
@@ -1748,20 +1738,7 @@ private:
         bpe_merge_symbols(symbols, ids);
     }
 
-    /* Normalise, cut the normalized added tokens (ModernBERT's runs of
-     * spaces, #206), then split and BPE each remaining piece. */
-    void bl_encode_segment(const std::string& raw, std::vector<int>& ids) const {
-        const std::string s = bl_normalize(raw);
-        if (added_vocab_.normalized.empty()) {
-            bl_encode_normalized(s, ids);
-            return;
-        }
-        added_vocab_.normalized.split(
-            s,
-            [&](size_t a, size_t b) { bl_encode_normalized(s.substr(a, b - a), ids); },
-            [&](int id) { ids.push_back(id); });
-    }
-
+    /* Split and BPE one piece of normalised text (see tokenize_piece). */
     void bl_encode_normalized(const std::string& s, std::vector<int>& ids) const {
         std::vector<std::pair<size_t, size_t>> pieces;
         if (bl_split_) bl_split_matches(s, pieces);
@@ -1775,11 +1752,6 @@ private:
                 bl_encode_piece(s, p.first, p.second, ids);
             }
         }
-    }
-
-    /* The raw added tokens are already cut by tokenize_body. */
-    void tokenize_bytelevel(const std::string& text, std::vector<int>& ids) const {
-        bl_encode_segment(text, ids);
     }
 };
 
