@@ -241,8 +241,11 @@ Ouvert :
   (nouvelle struct d'options, à décider ; mesurer l'INT8 dynamique d'abord).
 - **#206 fait après 2.2.0** : type `BPE_SENTENCEPIECE` (mmBERT, Gemma), choisi seulement si
   le JSON est entièrement compris ; 0 écart avec HF sur 9 378 textes (Horizon-Labs et
-  embeddinggemma), Pearson 1,0 sur les scores de Horizon-Labs. Reste D5 : `malloc_trim`
-  après chargement (glibc seulement), à mesurer sous Linux. Horizon-Labs n'est pas dans le
-  registry (PR à part).
+  embeddinggemma), Pearson 1,0 sur les scores de Horizon-Labs. D5 livré : `malloc_trim`
+  à la fin de `load_from_blob` (glibc seulement) ; RSS après 5 inférences, wheel 2.2.0 en
+  conteneur : Horizon 614 → 443 Mo, multilingual-e5-small 644 → 574, MiniLM 219 → 183,
+  pour 4 à 40 ms par chargement. Horizon-Labs est dans le registry (INT8 des embeddings
+  seulement, donc étiquette `STATIC` et lots normaux). 512 jetons par paire : nDCG@10 SciFact 0,7370,
+  contre 0,7319 à 384 ; 7 à 10 % plus rapide que gte sur i7-1065G7, à 384 jetons.
 - **`max_length` d'un dossier local** (reranker, sparse) : `config.json` l'emportait sur
   l'option de l'appelant, donc 8192 jetons au lieu de 384 avec mmBERT ; corrigé avec #206.

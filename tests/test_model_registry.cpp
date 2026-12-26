@@ -283,6 +283,22 @@ int main(void) {
                "gte multilingual reranker has a download size");
     }
 
+    /* #206: only the embedding table of the Horizon file is INT8, so it is not
+     * dynamic and its pairs are batched. */
+    {
+        lembed_model_info_t hi;
+        memset(&hi, 0, sizeof(hi));
+        ASSERT(lembed_resolve_reranker_model("Horizon-Labs/multilingual-reranker-small") ==
+                   LEMBED_RERANKER_HORIZON_MULTILINGUAL_SMALL,
+               "horizon multilingual reranker resolves by its name");
+        ASSERT(lembed_get_reranker_model_info(LEMBED_RERANKER_HORIZON_MULTILINGUAL_SMALL, &hi) ==
+                   LEMBED_OK && hi.quantization == LEMBED_QUANTIZATION_STATIC &&
+                   hi.max_tokens == 512,
+               "horizon multilingual reranker entry");
+        ASSERT(lembed_model_download_size_mb(hi.model_code, hi.model_file) > 0,
+               "horizon multilingual reranker has a download size");
+    }
+
     /* The Qdrant/*-onnx-Q entries ship FP16 weights behind a _Q suffix and a
      * "Quantized" description. Their initializers are all FLOAT16 and their graph
      * is ORT-optimized, so declaring them STATIC made quantization="static" hand

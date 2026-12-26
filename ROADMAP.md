@@ -38,7 +38,8 @@ detailed history is in [CHANGELOG.md](CHANGELOG.md).
 - After 2.2.0: the sparse descriptor reports its vocabulary size, max pooling and the threads
   in use (#198); the `Reranker` docstrings state how calls behave between threads (#200);
   SentencePiece-style BPE tokenizer for mmBERT and Gemma models, token-exact with Hugging
-  Face (#206).
+  Face, and Horizon-Labs/multilingual-reranker-small in the registry (#206); on Linux
+  (glibc), 35 to 170 MB less resident memory per loaded ONNX model.
 
 ## Next, in priority order
 
@@ -46,10 +47,6 @@ detailed history is in [CHANGELOG.md](CHANGELOG.md).
    - A performance note for SPLADE on CPU: what to expect, and which settings do not matter.
    - A `quantization` option for sparse, if a dynamic INT8 file proves faster at equal quality.
 2. **Optional**
-   - Horizon-Labs/multilingual-reranker-small in the registry, now that its tokenizer is
-     supported.
-   - On Linux, return the memory of the parsed `tokenizer.json` to the system
-     (`malloc_trim`), if a measurement on a whole session shows a gain.
    - bge-reranker-v2-m3 on the full 100 BEIR candidates, and a reranker path for
      decoder-only models (Qwen3).
    - Report a loaded model's memory in `info()`, only if it needs no ABI change.
