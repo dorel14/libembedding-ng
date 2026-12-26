@@ -138,3 +138,28 @@ def test_local_dynamic_int8_dir_keeps_one_text_per_run(tmp_path):
         single = np.vstack([np.asarray(m.embed([t])) for t in TEXTS[:6]])
     # One text per run: a text's vector does not depend on its batch.
     assert np.abs(batch[:6] - single).max() < 1e-6
+
+
+def test_local_dynamic_int8_sparse_dir_keeps_one_text_per_run(tmp_path):
+    """Same rule for sparse: it used to batch a dynamic int8 graph.
+
+    Any [batch, tokens, n] output goes through the SPLADE pooling, so the small
+    dense file above stands in for a 200 MB int8 SPLADE.
+    """
+    from libembedding import SparseTextEmbedding
+
+    src = _cache_root() / "models--Xenova-all-MiniLM-L6-v2"
+    onnx = src / "onnx" / "model_quantized.onnx"
+    if not onnx.is_file() or not (src / "tokenizer.json").is_file():
+        pytest.skip("dynamic int8 all-MiniLM-L6-v2 is not in the local cache")
+    shutil.copyfile(onnx, tmp_path / "model.onnx")
+    shutil.copyfile(src / "tokenizer.json", tmp_path / "tokenizer.json")
+
+    with SparseTextEmbedding(str(tmp_path), offline=True) as m:
+        before = m.stats().batches_run
+        batch = m.embed(TEXTS, batch_size=32)
+        assert m.stats().batches_run - before == len(TEXTS)
+        for i in range(6):
+            alone = m.embed([TEXTS[i]])[0]
+            assert np.array_equal(batch[i].indices, alone.indices)
+            assert np.allclose(batch[i].values, alone.values, atol=1e-6)

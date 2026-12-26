@@ -149,6 +149,7 @@ lembed_status_t lembed_sparse_text_embedding_set_max_batch_tokens(
 #include "downloader.h"
 #include "detail/enum_check.hpp"
 #include "detail/model_loader_impl.hpp"
+#include "detail/onnx_quant_detect.hpp"
 #include "detail/onnx_session_impl.hpp"
 #include "detail/tokenizer_impl.hpp"
 #include "detail/sparse_batching.hpp"
@@ -185,6 +186,9 @@ struct lembed_sparse_embedding {
     lembed_model_desc_t desc;
     int top_k;
     float min_weight;
+    /* Dynamic int8 graph: a batch would make a text's vector depend on its
+     * neighbours (see detail/onnx_quant_detect.hpp). */
+    bool one_text_per_run = false;
 
     /* Stats counters */
     uint64_t texts_embedded = 0;
@@ -361,6 +365,8 @@ lembed_status_t lembed_sparse_text_embedding_create_from_path(
         ctx->session.load_from_memory(
             (const void*)onnx_data.data(), onnx_data.size(),
             options->num_threads, (int)options->provider);
+        ctx->one_text_per_run = lembed::detail::onnx_bytes_use_dynamic_quantization(
+            onnx_data.data(), onnx_data.size());
 
         /* Load tokenizer from memory */
         ctx->tokenizer.load_from_blob(tok_data, ctx->max_length);
@@ -408,6 +414,7 @@ lembed_status_t lembed_sparse_text_embedding_embed(
                                                        batch_size, sparse_opts,
                                                        result);
     }
+    if (ctx->one_text_per_run) batch_size = 1;
 
     try {
         result->count = num_texts;

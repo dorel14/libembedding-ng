@@ -168,6 +168,63 @@ python benchmarks/reranking/bench_rerank_beir.py `
 
 Le script écrit `results_beir.json` et `results_beir.md` dans `benchmarks/reranking/`, avec les métadonnées de la machine. Les scores sont mis en cache par requête (`--cache-dir`), donc une exécution interrompue reprend où elle s'était arrêtée.
 
+## SPLADE sur CPU : débit et INT8
+
+L'encodage sparse est lent par nature : pour chaque token, SPLADE calcule un score sur tout le vocabulaire (30 522 termes). Comptez 1 à 2 documents par seconde sur un portable, pour des résumés d'environ 200 mots.
+
+| `prithivida/Splade_PP_en_v1` | docs/s |
+|---|---:|
+| FP32, `threads=4`, `batch_size=32` | 1,52 |
+| FP32, `threads=4`, `batch_size=1` | 1,57 |
+| FP32, `threads=8`, `batch_size=32` | 1,53 |
+| INT8 (ci-dessous), `threads=4` | 3,8 |
+| INT8 (ci-dessous), `threads=8` | 3,3 |
+
+- **`batch_size` et `threads` ne changent presque rien.** Gardez les valeurs par défaut : `threads=0` utilise déjà les cœurs physiques.
+- **`max_length` compte** : passer de 512 à 128 tokens va environ 3 fois plus vite en FP32, mais les textes plus longs sont coupés.
+- **L'INT8 est le vrai levier** : 2,5 fois plus rapide.
+
+`SparseTextEmbedding` n'a pas d'option `quantization`, car aucun fichier INT8 compatible n'est publié. Vous pouvez en fabriquer un une fois, puis charger le dossier :
+
+```python
+# pip install onnx onnxruntime
+import shutil
+from pathlib import Path
+
+from onnxruntime.quantization import QuantType, quantize_dynamic
+
+from libembedding import SparseTextEmbedding
+
+SparseTextEmbedding("prithivida/Splade_PP_en_v1").close()  # télécharge le modèle FP32
+src = Path.home() / ".cache/libembedding/models--Qdrant-Splade_PP_en_v1"
+dst = Path("splade-int8")
+dst.mkdir(exist_ok=True)
+quantize_dynamic(
+    src / "model.onnx",
+    dst / "model.onnx",
+    weight_type=QuantType.QInt8,
+    per_channel=True,
+    op_types_to_quantize=["MatMul"],
+)
+for name in ("tokenizer.json", "config.json"):
+    shutil.copy(src / name, dst)
+
+model = SparseTextEmbedding(str(dst))
+```
+
+Qualité sur BEIR SciFact (300 requêtes, 1 000 documents, 512 tokens) :
+
+| | nDCG@10 | Recall@100 | MRR@10 | Fichier | Pic RSS |
+|---|---:|---:|---:|---:|---:|
+| FP32 | 0,8110 | 0,9660 | 0,7908 | 532 Mo | 917 Mo |
+| INT8 | 0,8136 | 0,9667 | 0,7947 | 205 Mo | 603 Mo |
+
+- Les scores sont égaux au bruit près. Les poids, eux, changent (cosinus moyen de 0,997 avec le FP32) : encodez documents et requêtes avec le même fichier, et reconstruisez un index existant.
+- Un tel fichier traite un texte par appel ONNX, pour qu'un vecteur ne dépende jamais de ses voisins (depuis la version qui suit la 2.3.0).
+- Ces chiffres viennent d'un CPU doté des instructions VNNI. Sans VNNI (AVX2 seul), le gain est plus faible et les produits INT8 peuvent saturer : ajoutez `reduce_range=True` et vérifiez la qualité.
+
+Mesuré le 2026-12-26 sur un i7-1065G7 (ONNX Runtime 1.31.0) : débit sur 24 documents SciFact en un seul run, qualité et pic RSS avec ONNX Runtime seul, un texte par appel.
+
 ## Mesurer
 
 Une quantification plus petite n'est pas forcément plus rapide : cela dépend du CPU, du modèle, du batch et de la longueur des séquences. Avant de choisir :

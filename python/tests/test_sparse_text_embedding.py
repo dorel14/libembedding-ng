@@ -122,26 +122,41 @@ def test_sparse_info(sparse_model):
     model.close()
 
 
-def test_local_directory_keeps_requested_max_length(sparse_model):
+def test_local_directory_keeps_requested_max_length(sparse_model, tmp_path):
     """config.json used to win over the caller's max_length (sparse, reranker)."""
+    import json
     import os
+    import shutil
     from pathlib import Path
 
     from libembedding import Reranker, SparseTextEmbedding
+    from libembedding._binding import ffi, lib
 
     sparse_model().close()  # in the cache from here on
-    root = Path(
-        os.environ.get("LIBEMBEDDING_CACHE_DIR") or Path.home() / ".cache/libembedding"
+    out = ffi.new("char **")
+    status = lib.lembed_ensure_sparse_model(
+        lib.LEMBED_SPARSE_SPLADE_PP_V1, ffi.NULL, 0, 1, out
     )
-    path = root / "models--Qdrant-Splade_PP_en_v1"
-    if not path.is_dir():
-        pytest.skip("Splade_PP is not in the default cache layout")
+    assert status == lib.LEMBED_OK
+    cached = Path(ffi.string(out[0]).decode("utf-8"))
+    lib.lembed_free_string(out[0])
+
+    shutil.copy(cached / "tokenizer.json", tmp_path)
+    try:
+        os.link(cached / "model.onnx", tmp_path / "model.onnx")
+    except OSError:  # the cache is on another volume
+        shutil.copy(cached / "model.onnx", tmp_path)
+    # Not 512, which is also the library's own fallback.
+    config = json.loads((cached / "config.json").read_text(encoding="utf-8"))
+    config["max_position_embeddings"] = 128
+    (tmp_path / "config.json").write_text(json.dumps(config), encoding="utf-8")
+
     # Any BERT-style folder with a config.json loads as a reranker.
     for cls in (SparseTextEmbedding, Reranker):
-        with cls(str(path), max_length=64) as model:
+        with cls(str(tmp_path), max_length=64) as model:
             assert model.info().max_length == 64
-        with cls(str(path)) as model:
-            assert model.info().max_length == 512
+        with cls(str(tmp_path)) as model:
+            assert model.info().max_length == 128
 
 
 def test_sparse_name(sparse_model):

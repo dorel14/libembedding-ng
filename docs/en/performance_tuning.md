@@ -770,6 +770,20 @@ benchmark does not measure.
   this model already grouped only pairs of equal length), nDCG@10 unchanged
   (0.7320). FP32 gives 0.7329 at 7.1 pairs/s.
 
+  On the CPU with more than one thread, these pairs now run several at a time:
+  the ONNX session runs on one thread and as many pairs as threads are scored
+  at once, each alone in its call. The scores stay bit-identical. A 30-token
+  pair does not keep two threads busy all the time, hence the gain. Measured on
+  2026-12-26 on 2 vCPUs with gte-multilingual-reranker-base INT8, 20 short
+  French passages: 298 → 226 ms (median of 5 alternating rounds). In
+  hermes-whoosh-memory, a search with reranking goes from 345-439 ms to
+  264-276 ms at p50. The downside: a query with a single document has nothing
+  to run in parallel and runs on one thread, so about twice as slow (16 → 26 ms
+  for a short pair, 87 → 170 ms for 300 tokens). With an odd number of
+  documents the last pair runs alone: at 3 or 5 documents the time is the same
+  as before. With `num_threads = 1`, the pairs run one after the other on a
+  single thread.
+
 Full report, machine block included, archived verbatim in
 `docs/archive/benchmarks/quantization-2026-10-01/` — every figure published above
 is traceable to it line by line.
