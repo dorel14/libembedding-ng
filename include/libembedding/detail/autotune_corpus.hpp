@@ -7,7 +7,7 @@
  * which is what lets the cache recognise it.
  *
  * Auteur: David Orel
- * Version: 2.3.0
+ * Version: 2.3.1
  *
  * SPDX-License-Identifier: MIT
  */
