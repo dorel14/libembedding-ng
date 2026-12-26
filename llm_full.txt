@@ -1,6 +1,6 @@
 # libembedding-ng — Full Technical Documentation
 
-Version: 2.0.5
+Version: 2.1.0
 Source: https://github.com/dorel14/libembedding
 Site: https://dorel14.github.io/libembedding-ng/
 
@@ -166,7 +166,7 @@ with minimal overhead (~13%).
 - **45 text embedding models** (BGE, MiniLM, Nomic, E5, CLIP, Jina, GTE, Snowflake, ModernBERT, EmbeddingGemma, etc.) with quantized variants
 - **2 sparse embedding models** (SPLADE++, BGE-M3)
 - **6 image embedding models** (CLIP ViT-B-32, ResNet-50, Unicom, Nomic Vision, CLIP ViT-B-32 INT8 quantized)
-- **5 reranker models** (BGE Reranker, Jina Reranker, Jina V1 Turbo INT8 quantized)
+- **6 reranker models** (BGE Reranker, Jina Reranker, Jina V1 Turbo INT8 quantized, GTE multilingual INT8)
 - **llama.cpp / GGUF backend** — run any `.gguf` embedding model (Q4_K_M, Q8_0, etc.)
 - **Unified auto-tuner** — single API (`autotune_unified`) for tuning text, sparse, image, and reranker workloads
 - **Autotune cache with hardware fingerprint** — results cached by CPU + OS + RAM + software version for instant re-configuration
@@ -684,6 +684,7 @@ lembed_reranker_free(reranker);
 | `LEMBED_RERANKER_JINA_V1_TURBO_EN` | jinaai/jina-reranker-v1-turbo-en |
 | `LEMBED_RERANKER_JINA_V2_BASE_MULTILINGUAL` | jinaai/jina-reranker-v2-base-multilingual |
 | `LEMBED_RERANKER_JINA_V1_TURBO_EN_QUANTIZED` | jinaai/jina-reranker-v1-turbo-en (INT8) |
+| `LEMBED_RERANKER_GTE_MULTILINGUAL_BASE` | Alibaba-NLP/gte-multilingual-reranker-base (multilingual, INT8) |
 
 ---
 
@@ -2191,6 +2192,7 @@ Reranker(
 | `jinaai/jina-reranker-v1-turbo-en` | Jina Reranker v1 turbo |
 | `jinaai/jina-reranker-v2-base-multilingual` | Jina Reranker v2 base multilingual |
 | `jinaai/jina-reranker-v1-turbo-en-quantized` | Jina Reranker v1 turbo English (INT8) |
+| `Alibaba-NLP/gte-multilingual-reranker-base` | GTE multilingual reranker, 70+ languages (INT8) |
 
 > **`quantization=` does not change the reranker weights.** Unlike
 > `TextEmbedding`, it does not resolve a registry entry: it only sets ONNX
@@ -2683,6 +2685,12 @@ libembedding.list_sparse_models()    # list[ModelInfo]
 libembedding.list_image_models()     # list[ModelInfo]
 libembedding.list_reranker_models()  # list[ModelInfo]
 
+# Models under a licence that is not MIT-compatible (ModelInfo.restricted,
+# licence in ModelInfo.license) are refused at load time and left out of the
+# listings, unless LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES is set (#201).
+libembedding.list_reranker_models(include_restricted=True)  # lists them too
+libembedding.restricted_licenses_allowed()                  # bool
+
 # Size limit for registry models (MB): 150 on Android and iOS, 0 (no limit)
 # elsewhere. On mobile, list_*_models() only returns models within the limit.
 # See Platforms.
@@ -2935,7 +2943,7 @@ for m in libembedding.list_text_models():
 > downloaded through `onnx-community/embeddinggemma-300m-ONNX`). It is therefore refused
 > by default (`LEMBED_ERROR_UNSUPPORTED`, before any download);
 > `LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES=1` loads it anyway, once you have read its
-> licence. It leaves the registry in 2.0.
+> licence. It is also left out of `list_text_models()` unless that variable is set.
 
 ### Snowflake Arctic
 
@@ -3078,7 +3086,7 @@ other names of the ONNX model keep loading the ONNX model.
 
 ---
 
-## Reranker models (5 models)
+## Reranker models (6 models)
 
 | HuggingFace name | Max tokens | Description | Licence |
 |------------------|-----------|-------------|---------|
@@ -3087,13 +3095,23 @@ other names of the ONNX model keep loading the ONNX model.
 | `jinaai/jina-reranker-v1-turbo-en` | 8192 | Jina Reranker v1 turbo English | Apache-2.0 |
 | `jinaai/jina-reranker-v2-base-multilingual` | 8192 | Jina Reranker v2 multilingual | ⚠ CC-BY-NC-4.0, non-commercial |
 | `jinaai/jina-reranker-v1-turbo-en` (quantized) | 8192 | Jina Reranker v1 turbo (INT8) | Apache-2.0 |
+| `Alibaba-NLP/gte-multilingual-reranker-base` | 8192 | GTE multilingual (70+ languages), dynamic INT8 | Apache-2.0 |
+
+> **Multilingual reranker on a small CPU** (#203): `Alibaba-NLP/gte-multilingual-reranker-base`
+> (306M parameters, XLM-R tokenizer, 325 MB dynamic INT8 file) ranks 20 short French
+> passages in 0.8 s on 2 cores, against 5 to 6 s for `BAAI/bge-reranker-v2-m3`. On BEIR
+> SciFact (top 20 of bge-small-en) it gives the best nDCG@10 measured among the
+> registry models: 0.7380, against 0.7341 for bge-reranker-v2-m3 Q4_K_M (top 10),
+> 0.7320 for jina-reranker-v1-turbo INT8 and 0.7127 without a reranker
+> (`benchmarks/reranking/results_beir_multilingual.md`). The INT8 is dynamic: one pair
+> per run, for reproducible scores (T46).
 
 > **Warning:** the project accepts only MIT-compatible licences. The CC-BY-NC-4.0 licence
 > of `jinaai/jina-reranker-v2-base-multilingual` is not (the model card restricts it to
 > research and evaluation). It is therefore refused by default
 > (`LEMBED_ERROR_UNSUPPORTED`, before any download);
 > `LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES=1` loads it anyway, once you have read its
-> licence. It leaves the registry in 2.0.
+> licence. It is also left out of `list_reranker_models()` unless that variable is set.
 
 ---
 
@@ -3156,12 +3174,22 @@ The larger models (up to 2.3 GB) were measured on 2026-12-07; their baselines ar
 | modernbert-embed-large | BPE byte-level | 1.000 / 1.000 | 1.000 | validated since 2.0.4 (before: mean 0.70, BPE merges written as `["a", "b"]` pairs were ignored) |
 | jina-reranker-v1-turbo-en (reranker, Pearson of the scores; quantized 0.99996) | BPE (not byte-level, `Whitespace`) | 1.000 | n/a | validated |
 | bge-reranker-base, bge-reranker-v2-m3 (reranker, Pearson of the scores) | Unigram (SentencePiece) | 1.000 | n/a | validated |
+| gte-multilingual-reranker-base INT8 (reranker, Pearson of the scores, French, German, Spanish, Russian and Chinese pairs included) | Unigram (SentencePiece) | 1.000 | n/a | validated (#203) |
 
 Reading: **every measured model matches the reference** on the whole multilingual
 corpus, whatever the tokenizer family (WordPiece, Unigram, byte-level BPE, `Whitespace`
 BPE). The reranker (ONNX and GGUF) encodes a real pair, like HF (GGUF builds it from
 the vocabulary's special tokens); its reference is the raw logit over 8 pairs,
 Russian and Chinese included.
+
+**Added tokens** (`added_tokens` of `tokenizer.json`) are cut out of the text as HF does,
+for every family. Tokens with `normalized: false` (most special tokens) are matched in the
+raw text, the others after normalisation, longest match first, with `lstrip`, `rstrip`
+and `single_word` honoured. Before this fix (#206), ModernBERT tokenized its 109 tokens for
+runs of spaces and markers (`|||IP_ADDRESS|||`) as plain text: any text with double
+spaces, indented code or aligned columns got other ids than in HF. Likewise, a literal
+`[SEP]` or `<mask>` was split character by character in the other families. The fidelity
+corpus covers these cases since then.
 
 Not measured here: embeddinggemma-300m and jina-reranker-v2-base-multilingual, whose
 licences are not MIT-compatible (the download is refused), and the GGUF models. The
@@ -3310,10 +3338,13 @@ cores**.
 
 Defaults when `threads` is not set (`threads=0`):
 
-- **ONNX**: the library does not set a thread count and lets ONNX Runtime
-  choose. On the measurement machine, that choice is already right (4).
-- **GGUF (llama.cpp)**: a fixed 4 threads, whatever the processor. On a machine
-  with 2 physical cores, or with several workers, pass `threads=` explicitly.
+- **ONNX and GGUF (llama.cpp)**: one rule for both backends (#202): the number
+  of **physical cores** the process may run on. The affinity mask is respected
+  (`taskset`, a container's cpuset, `start /affinity`) and SMT threads are not
+  counted. A 2-core VM gets 2 threads, the i7-1065G7 measurement machine gets 4.
+  With several workers, pass `threads=` explicitly.
+- **Sparse GGUF**: every allowed logical CPU, two threads per worker (the
+  configuration that measured fastest).
 - **Autotune and `TextEmbeddingRouter`**: they start from the detected number of
   physical cores, so they already follow this rule.
 
@@ -6565,6 +6596,7 @@ Reranker(
 | `jinaai/jina-reranker-v1-turbo-en` | Jina Reranker v1 turbo |
 | `jinaai/jina-reranker-v2-base-multilingual` | Jina Reranker v2 base multilingue |
 | `jinaai/jina-reranker-v1-turbo-en-quantized` | Jina Reranker v1 turbo English (INT8) |
+| `Alibaba-NLP/gte-multilingual-reranker-base` | GTE Reranker multilingue, 70+ langues (INT8) |
 
 > **`quantization=` ne change pas les poids du reranker.** Contrairement à
 > `TextEmbedding`, il ne résout pas l'entrée de registre : il ne règle que des
@@ -7157,6 +7189,12 @@ libembedding.list_sparse_models()    # list[ModelInfo]
 libembedding.list_image_models()     # list[ModelInfo]
 libembedding.list_reranker_models()  # list[ModelInfo]
 
+# Les modèles sous licence non compatible MIT (ModelInfo.restricted, licence
+# dans ModelInfo.license) sont refusés au chargement et absents des listes,
+# sauf si LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES est défini (#201).
+libembedding.list_reranker_models(include_restricted=True)  # les inclut
+libembedding.restricted_licenses_allowed()                  # bool
+
 # Limite de taille des modèles du registre (Mo) : 150 sur Android et iOS,
 # 0 (aucune limite) ailleurs. Sur mobile, list_*_models() ne renvoie que les
 # modèles dans la limite. Voir Plateformes.
@@ -7396,7 +7434,7 @@ for m in libembedding.list_text_models():
 > le modèle est téléchargé via `onnx-community/embeddinggemma-300m-ONNX`). Il est donc
 > refusé par défaut (`LEMBED_ERROR_UNSUPPORTED`, avant tout téléchargement) ;
 > `LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES=1` le charge quand même, une fois sa licence lue.
-> Il quittera le registre en 2.0.
+> Il est aussi absent de `list_text_models()` tant que cette variable n'est pas définie.
 
 ### Snowflake Arctic
 
@@ -7524,7 +7562,7 @@ et les autres noms du modèle ONNX chargent toujours le modèle ONNX.
 
 ---
 
-## Modèles de reranking (5 modèles)
+## Modèles de reranking (6 modèles)
 
 | HuggingFace name | Max tokens | Description | Licence |
 |------------------|-----------|-------------|---------|
@@ -7533,13 +7571,23 @@ et les autres noms du modèle ONNX chargent toujours le modèle ONNX.
 | `jinaai/jina-reranker-v1-turbo-en` | 8192 | Jina Reranker v1 turbo anglais | Apache-2.0 |
 | `jinaai/jina-reranker-v2-base-multilingual` | 8192 | Jina Reranker v2 multilingue | ⚠ CC-BY-NC-4.0, usage non commercial |
 | `jinaai/jina-reranker-v1-turbo-en` (quantized) | 8192 | Jina Reranker v1 turbo (INT8) | Apache-2.0 |
+| `Alibaba-NLP/gte-multilingual-reranker-base` | 8192 | GTE multilingue (70+ langues), INT8 dynamique | Apache-2.0 |
+
+> **Reranker multilingue sur petit CPU** (#203) : `Alibaba-NLP/gte-multilingual-reranker-base`
+> (306 M paramètres, tokenizer XLM-R, fichier INT8 dynamique de 325 Mo) classe 20 passages
+> français courts en 0,8 s sur 2 cœurs, contre 5 à 6 s pour `BAAI/bge-reranker-v2-m3`.
+> Sur BEIR SciFact (top 20 de bge-small-en), il donne le meilleur nDCG@10 mesuré parmi les
+> modèles du registre : 0,7380, contre 0,7341 pour bge-reranker-v2-m3 Q4_K_M (top 10),
+> 0,7320 pour jina-reranker-v1-turbo INT8 et 0,7127 sans reranker
+> (`benchmarks/reranking/results_beir_multilingual.md`). L'INT8 est dynamique : une
+> paire par run, pour des scores reproductibles (T46).
 
 > **Attention :** le projet n'accepte que des licences compatibles MIT. La licence
 > CC-BY-NC-4.0 de `jinaai/jina-reranker-v2-base-multilingual` ne l'est pas (la carte du
 > modèle le réserve à la recherche et à l'évaluation). Il est donc refusé par défaut
 > (`LEMBED_ERROR_UNSUPPORTED`, avant tout téléchargement) ;
 > `LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES=1` le charge quand même, une fois sa licence lue.
-> Il quittera le registre en 2.0.
+> Il est aussi absent de `list_reranker_models()` tant que cette variable n'est pas définie.
 
 ---
 
@@ -7602,12 +7650,23 @@ dans la même ligne. Les modèles plus gros (jusqu'à 2,3 Go) ont été mesurés
 | modernbert-embed-large | BPE byte-level | 1,000 / 1,000 | 1,000 | validé depuis 2.0.4 (avant : moyenne 0,70, les fusions BPE écrites en paires `["a", "b"]` étaient ignorées) |
 | jina-reranker-v1-turbo-en (reranker, Pearson des scores ; quantifié 0,99996) | BPE (non byte-level, `Whitespace`) | 1,000 | n/d | validé |
 | bge-reranker-base, bge-reranker-v2-m3 (reranker, Pearson des scores) | Unigram (SentencePiece) | 1,000 | n/d | validé |
+| gte-multilingual-reranker-base INT8 (reranker, Pearson des scores, paires FR, DE, ES, RU et ZH comprises) | Unigram (SentencePiece) | 1,000 | n/d | validé (#203) |
 
 Lecture : **tous les modèles mesurés reproduisent la référence** sur tout le corpus
 multilingue, quelle que soit la famille de tokenizer (WordPiece, Unigram, BPE byte-level,
 BPE `Whitespace`). Le reranker (ONNX et GGUF) encode une vraie paire, comme HF (le GGUF
 la construit depuis les tokens spéciaux du vocabulaire) ; sa référence est le logit brut
 sur 8 paires, dont russe et chinois.
+
+**Tokens ajoutés** (`added_tokens` du `tokenizer.json`) : ils sont découpés dans le texte
+comme le fait HF, pour toutes les familles. Les tokens `normalized: false` (la plupart
+des tokens spéciaux) sont cherchés dans le texte brut, les autres après normalisation,
+avec la correspondance la plus longue et les options `lstrip`, `rstrip` et `single_word`.
+Avant ce correctif (#206), ModernBERT tokenisait comme du texte ordinaire ses 109 tokens de
+suites d'espaces et de marqueurs (`|||IP_ADDRESS|||`) : tout texte à doubles espaces, code
+indenté ou tableau aligné recevait d'autres ids que dans HF. De même, un `[SEP]` ou un
+`<mask>` écrit en clair était découpé caractère par caractère dans les autres familles.
+Le corpus de fidélité couvre ces cas depuis.
 
 Non mesurés ici : embeddinggemma-300m et jina-reranker-v2-base-multilingual, dont la
 licence n'est pas compatible MIT (le téléchargement est refusé), et les modèles GGUF.
@@ -7757,11 +7816,14 @@ doit donc rester inférieur ou égal au nombre de **cœurs physiques**.
 
 Valeurs par défaut quand `threads` n'est pas fixé (`threads=0`) :
 
-- **ONNX** : la bibliothèque ne fixe pas le nombre de threads et laisse ONNX
-  Runtime choisir. Sur la machine de mesure, ce choix est déjà correct (4).
-- **GGUF (llama.cpp)** : 4 threads fixes, quel que soit le processeur. Sur une
-  machine à 2 cœurs physiques, ou avec plusieurs workers, passez `threads=`
-  explicitement.
+- **ONNX et GGUF (llama.cpp)** : même règle pour les deux backends (#202) :
+  le nombre de **cœurs physiques** sur lesquels le processus peut tourner. Le
+  masque d'affinité est respecté (`taskset`, cpuset d'un conteneur,
+  `start /affinity`), les threads SMT ne sont pas comptés. Une VM à 2 cœurs
+  prend 2 threads, l'i7-1065G7 de mesure en prend 4. Avec plusieurs workers,
+  passez `threads=` explicitement.
+- **Sparse GGUF** : tous les CPU logiques autorisés, deux threads par worker
+  (le réglage mesuré le plus rapide).
 - **Autotune et `TextEmbeddingRouter`** : ils partent du nombre de cœurs
   physiques détecté, donc ils appliquent déjà cette règle.
 
@@ -11274,6 +11336,7 @@ ADR-004 plans to remove both from the registry; they are still listed in 2.0.4.
 | reranker | bge-reranker-v2-m3 | rozgo/bge-reranker-v2-m3 (third-party ONNX export) | Apache-2.0 | none |
 | reranker | jina-reranker-v1-turbo-en (+ int8) | jinaai/… | Apache-2.0 | — |
 | reranker | jina-reranker-v2-base-multilingual | jinaai/… | CC-BY-NC-4.0 (**blocked**) | — |
+| reranker | gte-multilingual-reranker-base (int8) | onnx-community/gte-multilingual-reranker-base (third-party ONNX export) | Apache-2.0 | none |
 
 ## GGUF registry (`include/libembedding/detail/gguf_registry_impl.hpp`)
 
@@ -11301,6 +11364,8 @@ Quantizing or converting a model does not change its licence.
 - **bge-reranker-v2-m3 (ONNX)** is downloaded from a third-party export
   (`rozgo/bge-reranker-v2-m3`) that declares no licence. The source model is
   Apache-2.0 (BAAI).
+- **gte-multilingual-reranker-base** is downloaded from the `onnx-community` export,
+  which declares no licence either. The source model is Apache-2.0 (Alibaba-NLP).
 - **Undeclared download repositories** (Xenova and two others above): the
   licence of the source model applies.
 - **Unicom**: the original model repositories are no longer accessible; the only

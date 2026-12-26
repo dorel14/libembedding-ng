@@ -38,6 +38,7 @@
 #include <vector>
 
 #include "../error.h"
+#include "cpu_count.hpp"
 
 /* Implementation of the public lembed_onnxruntime_version() declared in
  * config.h. It lives here because this is the first header that includes
@@ -289,11 +290,11 @@ public:
         /* Graph optimization level 3 (all optimizations) */
         ort_check(api->SetSessionGraphOptimizationLevel(opts, ORT_ENABLE_ALL));
 
-        /* Thread configuration */
-        if (num_threads > 0) {
-            ort_check(api->SetIntraOpNumThreads(opts, num_threads));
-            ort_check(api->SetInterOpNumThreads(opts, 1));
-        }
+        /* Thread configuration. 0 = auto is resolved here rather than left to
+         * ONNX Runtime, whose own default behaved like a single thread on a
+         * 2-core Linux VM (#202): every backend now reads "auto" the same way. */
+        ort_check(api->SetIntraOpNumThreads(opts, resolve_thread_count(num_threads)));
+        ort_check(api->SetInterOpNumThreads(opts, 1));
 
         /* Execution provider */
         apply_provider_config(api, opts, provider);
@@ -329,10 +330,9 @@ public:
         ort_check(api->EnableCpuMemArena(opts));
         ort_check(api->SetSessionGraphOptimizationLevel(opts, ORT_ENABLE_ALL));
 
-        if (num_threads > 0) {
-            ort_check(api->SetIntraOpNumThreads(opts, num_threads));
-            ort_check(api->SetInterOpNumThreads(opts, 1));
-        }
+        /* 0 = auto, resolved as in load_from_file() (#202). */
+        ort_check(api->SetIntraOpNumThreads(opts, resolve_thread_count(num_threads)));
+        ort_check(api->SetInterOpNumThreads(opts, 1));
 
         apply_provider_config(api, opts, provider);
         apply_quantization_config(api, opts, quantization);

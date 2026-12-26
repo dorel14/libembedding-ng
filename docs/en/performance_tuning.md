@@ -100,10 +100,13 @@ cores**.
 
 Defaults when `threads` is not set (`threads=0`):
 
-- **ONNX**: the library does not set a thread count and lets ONNX Runtime
-  choose. On the measurement machine, that choice is already right (4).
-- **GGUF (llama.cpp)**: a fixed 4 threads, whatever the processor. On a machine
-  with 2 physical cores, or with several workers, pass `threads=` explicitly.
+- **ONNX and GGUF (llama.cpp)**: one rule for both backends (#202): the number
+  of **physical cores** the process may run on. The affinity mask is respected
+  (`taskset`, a container's cpuset, `start /affinity`) and SMT threads are not
+  counted. A 2-core VM gets 2 threads, the i7-1065G7 measurement machine gets 4.
+  With several workers, pass `threads=` explicitly.
+- **Sparse GGUF**: every allowed logical CPU, two threads per worker (the
+  configuration that measured fastest).
 - **Autotune and `TextEmbeddingRouter`**: they start from the detected number of
   physical cores, so they already follow this rule.
 

@@ -328,7 +328,7 @@ model = TextEmbedding("/path/to/model_dir")
 
 **2 sparse models**: SPLADE++, BGE-M3.
 
-**5 reranker models**: BGE Reranker, Jina Reranker (including INT8 quantized variant).
+**6 reranker models**: BGE Reranker, Jina Reranker (including INT8 quantized variant), GTE multilingual (INT8).
 
 **GGUF/llama.cpp models**: Run quantized GGUF models (Q4_K_M, Q8_0) via the llama.cpp backend.
 

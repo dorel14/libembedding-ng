@@ -18,10 +18,12 @@ set(LEMBED_UNIT_TEST_TARGETS
     test_struct_sizes test_enum_validation test_cpp_wrappers
     test_quantization_auto test_autotune_core test_model_selection_record
     test_tokenizer test_tokenizer_unigram test_tokenizer_bytelevel
-    test_tokenizer_wsbpe test_tokenizer_fidelity
+    test_tokenizer_wsbpe test_tokenizer_added test_tokenizer_fidelity
+    test_tokenizer_bytelevel_heap test_tokenizer_wsbpe_heap
+    test_tokenizer_fidelity_heap
     test_gguf_inspect test_sparse_gguf test_matryoshka
     test_lifecycle_memory test_backend_introspection test_text_max_length
-    test_dynamic_quant_sequential)
+    test_dynamic_quant_sequential test_cpu_count)
 add_custom_target(lembed_unit_tests)
 
 # Test model registry
@@ -33,6 +35,11 @@ add_test(NAME test_model_registry COMMAND test_model_registry)
 add_executable(test_pooling test_pooling.cpp)
 target_link_libraries(test_pooling PRIVATE libembedding)
 add_test(NAME test_pooling COMMAND test_pooling)
+
+# Test the "0 = auto" thread count shared by the backends (#202)
+add_executable(test_cpu_count test_cpu_count.cpp)
+target_link_libraries(test_cpu_count PRIVATE libembedding)
+add_test(NAME test_cpu_count COMMAND test_cpu_count)
 
 # Test similarity functions (no download required)
 add_executable(test_similarity test_similarity.cpp)
@@ -194,6 +201,11 @@ add_executable(test_tokenizer_bytelevel test_tokenizer_bytelevel.cpp)
 target_link_libraries(test_tokenizer_bytelevel PRIVATE libembedding)
 add_test(NAME test_tokenizer_bytelevel COMMAND test_tokenizer_bytelevel)
 
+# Added tokens cut out of the text, raw and normalised passes (#206)
+add_executable(test_tokenizer_added test_tokenizer_added.cpp)
+target_link_libraries(test_tokenizer_added PRIVATE libembedding)
+add_test(NAME test_tokenizer_added COMMAND test_tokenizer_added)
+
 # Non byte-level BPE with the Whitespace pre-tokenizer (jina-reranker-v1-turbo-en
 # style) on a synthetic tokenizer.json: Cyrillic / CJK words, punctuation runs.
 add_executable(test_tokenizer_wsbpe test_tokenizer_wsbpe.cpp)
@@ -209,6 +221,18 @@ target_link_libraries(test_tokenizer_fidelity PRIVATE libembedding)
 target_compile_definitions(test_tokenizer_fidelity PRIVATE
     LEMBED_TOKENIZER_FIXTURES_DEFAULT="${CMAKE_SOURCE_DIR}/tests/data/tokenizer")
 add_test(NAME test_tokenizer_fidelity COMMAND test_tokenizer_fidelity)
+
+# The same three BPE tests with the heap merge forced on every piece (it only
+# runs above 64 symbols otherwise), so both merge paths meet the same
+# expectations (#206).
+foreach(_bpe_test test_tokenizer_bytelevel test_tokenizer_wsbpe test_tokenizer_fidelity)
+    add_executable(${_bpe_test}_heap ${_bpe_test}.cpp)
+    target_link_libraries(${_bpe_test}_heap PRIVATE libembedding)
+    target_compile_definitions(${_bpe_test}_heap PRIVATE LIBEMBEDDING_BPE_HEAP_THRESHOLD=0)
+    add_test(NAME ${_bpe_test}_heap COMMAND ${_bpe_test}_heap)
+endforeach()
+target_compile_definitions(test_tokenizer_fidelity_heap PRIVATE
+    LEMBED_TOKENIZER_FIXTURES_DEFAULT="${CMAKE_SOURCE_DIR}/tests/data/tokenizer")
 
 # The GGUF capability convention (no network): fixtures are synthesised in a
 # temp directory, so the suite is hermetic and runs in milliseconds.

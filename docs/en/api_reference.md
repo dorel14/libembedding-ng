@@ -338,6 +338,7 @@ Reranker(
 | `jinaai/jina-reranker-v1-turbo-en` | Jina Reranker v1 turbo |
 | `jinaai/jina-reranker-v2-base-multilingual` | Jina Reranker v2 base multilingual |
 | `jinaai/jina-reranker-v1-turbo-en-quantized` | Jina Reranker v1 turbo English (INT8) |
+| `Alibaba-NLP/gte-multilingual-reranker-base` | GTE multilingual reranker, 70+ languages (INT8) |
 
 > **`quantization=` does not change the reranker weights.** Unlike
 > `TextEmbedding`, it does not resolve a registry entry: it only sets ONNX
@@ -829,6 +830,12 @@ libembedding.list_text_models()      # list[ModelInfo]
 libembedding.list_sparse_models()    # list[ModelInfo]
 libembedding.list_image_models()     # list[ModelInfo]
 libembedding.list_reranker_models()  # list[ModelInfo]
+
+# Models under a licence that is not MIT-compatible (ModelInfo.restricted,
+# licence in ModelInfo.license) are refused at load time and left out of the
+# listings, unless LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES is set (#201).
+libembedding.list_reranker_models(include_restricted=True)  # lists them too
+libembedding.restricted_licenses_allowed()                  # bool
 
 # Size limit for registry models (MB): 150 on Android and iOS, 0 (no limit)
 # elsewhere. On mobile, list_*_models() only returns models within the limit.

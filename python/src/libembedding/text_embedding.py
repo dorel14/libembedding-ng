@@ -61,7 +61,9 @@ class TextEmbedding(_NativeHandle):
         model_name: HuggingFace model code (e.g. "BAAI/bge-small-en-v1.5")
             or path to a local ONNX model directory.
         provider: Execution provider ("cpu", "cuda", "tensorrt", "rocm").
-        threads: Number of threads for inference.
+        threads: Number of threads for inference (0 = auto: the physical
+            cores the process may run on; affinity masks are respected, CPU
+            quotas are not; same rule on the ONNX and llama.cpp backends).
         batch_size: Batch size for inference.
         offline: If True, skip downloads (use cache only).
         show_download_progress: If True, show download progress bar. None

@@ -138,6 +138,8 @@ lembed_resolve_sparse_model
     lembed_resolve_multivector_model
     lembed_model_download_size_mb
     lembed_mobile_model_limit_mb
+    lembed_model_license_restriction
+    lembed_restricted_licenses_allowed
 
     ; ---- Downloader ----
     lembed_ensure_text_model

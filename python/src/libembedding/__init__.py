@@ -57,6 +57,7 @@ from .models import (
     list_sparse_models,
     list_text_models,
     mobile_model_limit_mb,
+    restricted_licenses_allowed,
 )
 from .multivector import LateInteractionTextEmbedding, MultiVectorEmbedding
 from .reranker import (
@@ -240,6 +241,7 @@ __all__ = [
     "reranker_autotune",
     "reranker_autotune_constrained",
     "reranker_autotune_custom",
+    "restricted_licenses_allowed",
     "sparse_autotune",
     "sparse_best_config",
 ]

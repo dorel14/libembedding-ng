@@ -38,7 +38,9 @@ class Reranker(_NativeHandle):
         provider: Execution provider.
         cache_dir: Model cache directory.
         max_length: Max token length (0 = model default).
-        threads: Number of threads (0 = auto).
+        threads: Number of threads (0 = auto: the physical cores the process
+            may run on; affinity masks are respected, CPU quotas are not; same
+            rule on the ONNX and llama.cpp backends).
         batch_size: Internal batch size (default 256).
         offline: If True, use cached models only (default False).
         show_download_progress: Show download progress bar. None (default)
@@ -148,9 +150,14 @@ class Reranker(_NativeHandle):
         self._batch_size = batch_size
 
     @staticmethod
-    def list_supported_models():
-        """Return a list of all supported reranker models."""
-        return list_reranker_models()
+    def list_supported_models(include_restricted: bool | None = None):
+        """Return the reranker models of the registry that can be loaded.
+
+        Models under a restricted licence are left out unless
+        ``include_restricted`` is True or, when it is None,
+        ``LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES`` is set.
+        """
+        return list_reranker_models(include_restricted)
 
     @staticmethod
     def auto(profile: str = "balanced", **kwargs) -> Reranker:

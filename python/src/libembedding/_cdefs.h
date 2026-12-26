@@ -143,6 +143,7 @@ typedef enum {
     LEMBED_RERANKER_JINA_V1_TURBO_EN,
     LEMBED_RERANKER_JINA_V2_BASE_MULTILINGUAL,
     LEMBED_RERANKER_JINA_V1_TURBO_EN_QUANTIZED,
+    LEMBED_RERANKER_GTE_MULTILINGUAL_BASE,
     LEMBED_RERANKER_MODEL_COUNT,
 } lembed_reranker_model_t;
 
@@ -483,6 +484,12 @@ int lembed_resolve_multivector_model(const char* model);
 int lembed_model_download_size_mb(const char* model_code, const char* model_file);
 /* Largest registry model (MB) loadable here; 0 = no limit (150 on Android/iOS). */
 int lembed_mobile_model_limit_mb(void);
+/* 1 and the licence/detail strings when a registry model is under a restricted
+ * licence, 0 otherwise (#201). */
+int lembed_model_license_restriction(const char* model_code,
+                                     const char** licence, const char** detail);
+/* 1 when LIBEMBEDDING_ALLOW_RESTRICTED_LICENSES is set (not "" nor "0"). */
+int lembed_restricted_licenses_allowed(void);
 
 /* ═══ Functions: Downloader ════════════════════════════════════════ */
 
