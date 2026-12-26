@@ -36,19 +36,20 @@ detailed history is in [CHANGELOG.md](CHANGELOG.md).
   text as Hugging Face does; long BPE pieces merged in O(n log n); models under a
   restricted licence left out of the listings.
 - After 2.2.0: the sparse descriptor reports its vocabulary size, max pooling and the threads
-  in use (#198); the `Reranker` docstrings state how calls behave between threads (#200).
+  in use (#198); the `Reranker` docstrings state how calls behave between threads (#200);
+  SentencePiece-style BPE tokenizer for mmBERT and Gemma models, token-exact with Hugging
+  Face (#206).
 
 ## Next, in priority order
 
-1. **SentencePiece-style BPE tokenizer**
-   ([#206](https://github.com/dorel14/libembedding-ng/issues/206))
-   - Added-token cutting and the fast merge shipped in 2.2.0. Left: the tokenizer type itself
-     (byte fallback, Metaspace), needed by mmBERT models such as
-     Horizon-Labs/multilingual-reranker-small.
-2. **Sparse throughput** ([#199](https://github.com/dorel14/libembedding-ng/issues/199))
+1. **Sparse throughput** ([#199](https://github.com/dorel14/libembedding-ng/issues/199))
    - A performance note for SPLADE on CPU: what to expect, and which settings do not matter.
    - A `quantization` option for sparse, if a dynamic INT8 file proves faster at equal quality.
-3. **Optional**
+2. **Optional**
+   - Horizon-Labs/multilingual-reranker-small in the registry, now that its tokenizer is
+     supported.
+   - On Linux, return the memory of the parsed `tokenizer.json` to the system
+     (`malloc_trim`), if a measurement on a whole session shows a gain.
    - bge-reranker-v2-m3 on the full 100 BEIR candidates, and a reranker path for
      decoder-only models (Qwen3).
    - Report a loaded model's memory in `info()`, only if it needs no ABI change.
