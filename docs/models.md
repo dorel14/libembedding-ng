@@ -345,6 +345,16 @@ BPE `Whitespace`). Le reranker (ONNX et GGUF) encode une vraie paire, comme HF (
 la construit depuis les tokens spéciaux du vocabulaire) ; sa référence est le logit brut
 sur 8 paires, dont russe et chinois.
 
+**Tokens ajoutés** (`added_tokens` du `tokenizer.json`) : ils sont découpés dans le texte
+comme le fait HF, pour toutes les familles. Les tokens `normalized: false` (la plupart
+des tokens spéciaux) sont cherchés dans le texte brut, les autres après normalisation,
+avec la correspondance la plus longue et les options `lstrip`, `rstrip` et `single_word`.
+Avant ce correctif (#206), ModernBERT tokenisait comme du texte ordinaire ses 109 tokens de
+suites d'espaces et de marqueurs (`|||IP_ADDRESS|||`) : tout texte à doubles espaces, code
+indenté ou tableau aligné recevait d'autres ids que dans HF. De même, un `[SEP]` ou un
+`<mask>` écrit en clair était découpé caractère par caractère dans les autres familles.
+Le corpus de fidélité couvre ces cas depuis.
+
 Non mesurés ici : embeddinggemma-300m et jina-reranker-v2-base-multilingual, dont la
 licence n'est pas compatible MIT (le téléchargement est refusé), et les modèles GGUF.
 Les modèles d'image ont leurs propres baselines dans le même fichier.
