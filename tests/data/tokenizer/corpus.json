@@ -54,6 +54,13 @@
     {"id": "combining", "script": "combining", "text": "é é̈̃ ño àb̧"},
     {"id": "fullwidth", "script": "fullwidth", "text": "ＡＢＣ ｄｅｆ １２３ ！？"},
     {"id": "mixed-scripts", "script": "mixed", "text": "Hello 世界 안녕 こんにちは مرحبا Привет Γειά"},
-    {"id": "ligatures", "script": "latin-accented", "text": "ﬁnance ﬂow Ĳssel ŉ ſ ı µ ª º ¹ ½"}
+    {"id": "ligatures", "script": "latin-accented", "text": "ﬁnance ﬂow Ĳssel ŉ ſ ı µ ª º ¹ ½"},
+    {"id": "added-double-space", "script": "added-tokens", "text": "Phrase un.  Phrase deux.  a    b"},
+    {"id": "added-code-indent", "script": "added-tokens", "text": "def f(x):\n        return x  # carré\n    pass"},
+    {"id": "added-table", "script": "added-tokens", "text": "| col |      | col2 |\n|-----|      |------|"},
+    {"id": "added-markers", "script": "added-tokens", "text": "contact |||IP_ADDRESS||| et |||EMAIL_ADDRESS|||, tel |||PHONE_NUMBER|||"},
+    {"id": "added-special-bert", "script": "added-tokens", "text": "The capital of France is [MASK]. [CLS] texte [SEP] et [PAD] [UNK]"},
+    {"id": "added-special-roberta", "script": "added-tokens", "text": "hello   <mask>   world <s>balise</s> <pad> <unk>"},
+    {"id": "added-special-gpt", "script": "added-tokens", "text": "x<|startoftext|>y <|endoftext|> fin"}
   ]
 }

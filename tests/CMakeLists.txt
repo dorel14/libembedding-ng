@@ -18,7 +18,7 @@ set(LEMBED_UNIT_TEST_TARGETS
     test_struct_sizes test_enum_validation test_cpp_wrappers
     test_quantization_auto test_autotune_core test_model_selection_record
     test_tokenizer test_tokenizer_unigram test_tokenizer_bytelevel
-    test_tokenizer_wsbpe test_tokenizer_fidelity
+    test_tokenizer_wsbpe test_tokenizer_added test_tokenizer_fidelity
     test_gguf_inspect test_sparse_gguf test_matryoshka
     test_lifecycle_memory test_backend_introspection test_text_max_length
     test_dynamic_quant_sequential)
@@ -193,6 +193,11 @@ add_test(NAME test_tokenizer_unigram COMMAND test_tokenizer_unigram)
 add_executable(test_tokenizer_bytelevel test_tokenizer_bytelevel.cpp)
 target_link_libraries(test_tokenizer_bytelevel PRIVATE libembedding)
 add_test(NAME test_tokenizer_bytelevel COMMAND test_tokenizer_bytelevel)
+
+# Added tokens cut out of the text, raw and normalised passes (#206)
+add_executable(test_tokenizer_added test_tokenizer_added.cpp)
+target_link_libraries(test_tokenizer_added PRIVATE libembedding)
+add_test(NAME test_tokenizer_added COMMAND test_tokenizer_added)
 
 # Non byte-level BPE with the Whitespace pre-tokenizer (jina-reranker-v1-turbo-en
 # style) on a synthetic tokenizer.json: Cyrillic / CJK words, punctuation runs.
