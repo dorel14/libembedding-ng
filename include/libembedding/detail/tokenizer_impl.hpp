@@ -1297,7 +1297,12 @@ private:
     /* Merge `symbols` by rank, then look each result up in the vocabulary
      * (unknown symbols become the unk id, unfused, as HF with fuse_unk=false). */
     void bpe_merge_symbols(std::vector<std::string>& symbols, std::vector<int>& ids) const {
-        /* Iteratively merge the highest-priority pair */
+        if (symbols.size() > kBpeHeapThreshold) {
+            bpe_merge_symbols_heap(symbols, ids);
+            return;
+        }
+        /* Short pieces (almost every word): rescanning the pairs costs less
+         * than building a heap. */
         while (symbols.size() > 1) {
             int best_rank = INT_MAX;
             int best_pos = -1;
@@ -1329,6 +1334,78 @@ private:
             } else {
                 ids.push_back(unk_token_id_);
             }
+        }
+    }
+
+    /* Above this many symbols, bpe_merge_symbols uses the heap: the rescan
+     * is quadratic (0.7 s for a 10k-letter run, #206). The tests build a
+     * copy with the threshold at 0, so both paths are checked on the same
+     * fixtures. */
+#ifndef LIBEMBEDDING_BPE_HEAP_THRESHOLD
+#define LIBEMBEDDING_BPE_HEAP_THRESHOLD 64
+#endif
+    static constexpr size_t kBpeHeapThreshold = LIBEMBEDDING_BPE_HEAP_THRESHOLD;
+
+    /* Same result as the rescan loop, in O(n log n), as HF's Word::merge_all:
+     * a min-heap of (rank, position) over the adjacent pairs, the lowest rank
+     * merged first and, at equal rank, the leftmost. Symbols live as spans of
+     * one joined string; a symbol keeps the start offset of its first
+     * original symbol, so (start, length) of both sides tells whether a
+     * popped pair still exists. */
+    void bpe_merge_symbols_heap(std::vector<std::string>& symbols, std::vector<int>& ids) const {
+        const int n = (int)symbols.size();
+        std::string joined;
+        std::vector<size_t> off(n), len(n);
+        std::vector<int> prev(n), next(n);
+        for (int i = 0; i < n; i++) {
+            off[i] = joined.size();
+            len[i] = symbols[i].size();
+            joined += symbols[i];
+            prev[i] = i - 1;
+            next[i] = i + 1 < n ? i + 1 : -1;
+        }
+
+        struct Cand { int rank; int pos; int right; size_t llen; size_t rlen; };
+        struct Later {
+            bool operator()(const Cand& a, const Cand& b) const {
+                return a.rank != b.rank ? a.rank > b.rank : a.pos > b.pos;
+            }
+        };
+        std::vector<Cand> heap;
+        heap.reserve((size_t)n);
+        auto push_pair = [&](int l) {
+            if (l < 0) return;
+            const int r = next[l];
+            if (r < 0) return;
+            bpe_scratch_.assign(joined, off[l], len[l]);
+            bpe_scratch_.push_back(' ');
+            bpe_scratch_.append(joined, off[r], len[r]);
+            auto it = bpe_ranks_.find(bpe_scratch_);
+            if (it == bpe_ranks_.end()) return;
+            heap.push_back({it->second, l, r, len[l], len[r]});
+            std::push_heap(heap.begin(), heap.end(), Later());
+        };
+        for (int i = 0; i + 1 < n; i++) push_pair(i);
+
+        std::vector<char> alive((size_t)n, 1);
+        while (!heap.empty()) {
+            std::pop_heap(heap.begin(), heap.end(), Later());
+            const Cand c = heap.back();
+            heap.pop_back();
+            /* Stale: one side was merged away or has grown since. */
+            if (!alive[c.pos] || next[c.pos] != c.right ||
+                len[c.pos] != c.llen || len[c.right] != c.rlen) continue;
+            len[c.pos] += len[c.right];
+            alive[c.right] = 0;
+            next[c.pos] = next[c.right];
+            if (next[c.pos] >= 0) prev[next[c.pos]] = c.pos;
+            push_pair(prev[c.pos]);
+            push_pair(c.pos);
+        }
+
+        for (int i = 0; i >= 0; i = next[i]) {
+            auto it = vocab_.find(joined.substr(off[i], len[i]));
+            ids.push_back(it != vocab_.end() ? it->second : unk_token_id_);
         }
     }
 
