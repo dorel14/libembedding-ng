@@ -1,7 +1,7 @@
 """Model name resolution and registry queries.
 
 Auteur: Adib Mohsin (pacifio/libembedding), David Orel
-Version: 2.1.0
+Version: 2.2.0
 """
 
 from __future__ import annotations

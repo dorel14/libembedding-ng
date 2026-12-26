@@ -3,7 +3,7 @@
  * Sparse text embedding C API (SPLADE, BGE-M3)
  *
  * Auteur: David Orel
- * Version: 2.1.0
+ * Version: 2.2.0
  *
  * SPDX-License-Identifier: MIT
  */
