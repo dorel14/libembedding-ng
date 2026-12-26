@@ -785,6 +785,21 @@ arbitrage ici, sauf la précision — que ce benchmark ne mesure pas.
   de même longueur), nDCG@10 inchangé (0,7320). Le FP32 donne 0,7329 à
   7,1 paires/s.
 
+  Sur CPU, avec plus d'un thread, ces paires passent maintenant plusieurs à la
+  fois : la session ONNX tourne sur un thread et autant de paires que de
+  threads sont notées en même temps, chacune seule dans son appel. Les scores
+  restent identiques au bit près. Une paire de 30 jetons n'occupe pas deux
+  threads tout le temps, d'où le gain. Mesuré le 2026-12-26 sur 2 vCPU avec
+  gte-multilingual-reranker-base INT8, 20 passages français courts : 298 →
+  226 ms (médiane de 5 tours alternés). Côté hermes-whoosh-memory, une
+  recherche avec reclassement passe de 345-439 ms à 264-276 ms au p50. Le
+  revers : une requête d'un seul document n'a rien à faire en parallèle et
+  tourne sur un thread, donc environ deux fois plus lente (16 → 26 ms pour une
+  paire courte, 87 → 170 ms pour 300 jetons). Avec un nombre impair de
+  documents, la dernière paire tourne seule : à 3 ou 5 documents, le temps est
+  celui d'avant. Avec `num_threads = 1`, les paires passent l'une après
+  l'autre sur un seul thread.
+
 Rapport complet, bloc d'environnement inclus, archivé verbatim dans
 `docs/archive/benchmarks/quantization-2026-10-01/` : chaque chiffre publié
 ci-dessus s'y retrouve ligne à ligne.

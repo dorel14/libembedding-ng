@@ -362,6 +362,34 @@ static void part_c_reranker() {
     ASSERT(batch.size() == docs.size() && worst < 1e-6f,
            "a pair scores the same alone and among other pairs");
     lembed_reranker_free(ctx);
+
+    /* Several pairs at once on a one-thread session (threads > 1), or one
+     * after the other (threads = 1): the same scores either way, with and
+     * without the score cache. 4 workers on 5 pairs: uneven shares. */
+    for (int threads : {1, 4}) {
+        for (int cache : {0, 64}) {
+            lembed_reranker_options_t o = opts;
+            o.num_threads = threads;
+            o.cache_size = cache;
+            lembed_reranker_t* c = nullptr;
+            if (lembed_reranker_create(&o, &c) != LEMBED_OK) {
+                ASSERT(false, "create the reranker with an explicit thread count");
+                continue;
+            }
+            std::vector<float> got, again;
+            bool ok = rerank(c, query, docs, got) && rerank(c, query, docs, again);
+            float diff = 0.0f;
+            for (size_t i = 0; ok && i < docs.size(); i++) {
+                diff = std::fmax(diff, std::fabs(got[i] - batch[i]));
+                diff = std::fmax(diff, std::fabs(again[i] - batch[i]));
+            }
+            char msg[96];
+            snprintf(msg, sizeof msg, "threads=%d cache=%d: same scores as the default run",
+                     threads, cache);
+            ASSERT(ok && diff < 1e-6f, msg);
+            lembed_reranker_free(c);
+        }
+    }
 }
 
 int main() {

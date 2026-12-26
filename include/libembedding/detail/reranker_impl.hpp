@@ -35,8 +35,11 @@
 #include <string>
 #include <vector>
 #include <chrono>
+#include <atomic>
+#include <exception>
 #include <filesystem>
 #include <mutex>
+#include <thread>
 
 /**
  * @brief Reranker context struct (ONNX + llama.cpp backends).
@@ -73,6 +76,13 @@ struct lembed_reranker {
      * the other pairs of its batch. Every pair then runs alone, which keeps
      * scores reproducible and the query+document cache key valid (T46). */
     bool one_pair_per_run = false;
+
+    /* With one_pair_per_run on the CPU: the session runs on one thread and
+     * this many pairs run at once, each from its own calling thread. A
+     * 30-token pair keeps two threads busy only part of the time: on 2 cores,
+     * 20 such pairs take 0.77x the time of the sequential 2-thread runs, with
+     * bit-identical scores (gte-multilingual-reranker-base int8). 1 = off. */
+    int pair_workers = 1;
 
     /* Runtime metadata for introspection */
     std::string model_name_str;
@@ -125,9 +135,18 @@ static void lembed__reranker_keep_dynamic_quant_sequential(lembed_reranker_t* ct
                                                            bool dynamic_quant) {
     if (!dynamic_quant) return;
     ctx->one_pair_per_run = true;
+    /* CPU only: other providers run the graph themselves. */
+    if (ctx->provider == LEMBED_PROVIDER_CPU && ctx->num_threads > 1)
+        ctx->pair_workers = ctx->num_threads;
     lembed::detail::log_info(
-        "libembedding: reranker '%s': dynamic int8 graph, one pair per ONNX run\n",
-        ctx->model_name_str.c_str());
+        "libembedding: reranker '%s': dynamic int8 graph, one pair per ONNX run, "
+        "%d at once\n", ctx->model_name_str.c_str(), ctx->pair_workers);
+}
+
+/* Intra-op threads of the ONNX session: one when the pairs run side by side
+ * (pair_workers), else the caller's setting (0 = auto). */
+static int lembed__reranker_session_threads(const lembed_reranker_t* ctx, int requested) {
+    return ctx->pair_workers > 1 ? 1 : requested;
 }
 
 static bool lembed__path_ends_with_gguf(const char* path) {
@@ -186,16 +205,17 @@ static lembed_status_t lembed__reranker_create_onnx_impl(
         }
 
         std::string onnx_path = model_dir + "/" + info.model_file;
-        ctx->onnx.session.load_from_file(onnx_path.c_str(),
-                                         options->num_threads,
-                                         (int)options->provider,
-                                         (int)ctx->quantization);
         /* Only quantized registry entries are scanned: an FP32 export has no
          * DynamicQuantizeLinear, and jina v2 is a 1.1 GB file. The registry
-         * tag decides, not the v2 option, which defaults to NONE in Python. */
+         * tag decides, not the v2 option, which defaults to NONE in Python.
+         * Scanned before the session is made: it decides its thread count. */
         lembed__reranker_keep_dynamic_quant_sequential(
             ctx, info.quantization != LEMBED_QUANTIZATION_NONE &&
                      lembed::detail::onnx_file_uses_dynamic_quantization(onnx_path));
+        ctx->onnx.session.load_from_file(onnx_path.c_str(),
+                                         lembed__reranker_session_threads(ctx, options->num_threads),
+                                         (int)options->provider,
+                                         (int)ctx->quantization);
 
         std::string tok_path = model_dir + "/tokenizer.json";
         ctx->onnx.tokenizer.load_from_file(tok_path, ctx->max_length);
@@ -387,15 +407,16 @@ lembed_status_t lembed_reranker_create_from_path(
             ctx->cache = new lembed::detail::LRUCache((size_t)options->cache_size, 0);
         }
 
-        ctx->onnx.session.load_from_memory(
-            (const void*)onnx_data.data(), onnx_data.size(),
-            options->num_threads, (int)options->provider,
-            (int)ctx->quantization);
         /* A local directory has no registry tag: the bytes are already in
-         * memory, so the whole graph is scanned. */
+         * memory, so the whole graph is scanned, before the session is made
+         * since it decides its thread count. */
         lembed__reranker_keep_dynamic_quant_sequential(
             ctx, lembed::detail::onnx_bytes_use_dynamic_quantization(
                      onnx_data.data(), onnx_data.size()));
+        ctx->onnx.session.load_from_memory(
+            (const void*)onnx_data.data(), onnx_data.size(),
+            lembed__reranker_session_threads(ctx, options->num_threads),
+            (int)options->provider, (int)ctx->quantization);
 
         ctx->onnx.tokenizer.load_from_blob(tok_data, ctx->max_length);
 
@@ -515,30 +536,15 @@ lembed_status_t lembed_reranker_rerank(
                 });
                 const int max_batch_tokens = lembed::detail::kRerankMaxBatchTokens;
 
-                for (int start = 0; start < n_miss;) {
-                    lembed::detail::BatchRange range;
-                    range.start = start;
-                    const int first_len = pair_tokens[(size_t)order[(size_t)start]];
-                    range.end = (int)lembed::detail::sparse_batch_end(
-                        (size_t)start, (size_t)n_miss, (size_t)first_len, batch_size,
-                        max_batch_tokens);
-                    if (ctx->one_pair_per_run) {
-                        range.end = start + 1;
-                    } else if (ctx->padding_sensitive) {
-                        /* Never pad: keep only the pairs as long as the first. */
-                        int end = start + 1;
-                        while (end < range.end && pair_tokens[(size_t)order[(size_t)end]] == first_len)
-                            end++;
-                        range.end = end;
-                    }
-                    start = range.end;
-                    onnx_batches++;
-                    int bsz = range.end - range.start;
+                /* Scores the pairs order[rs, re) in one ONNX run. Touches only
+                 * their own all_scores slots, so runs may go side by side. */
+                auto score_range = [&](int rs, int re) {
+                    int bsz = re - rs;
 
                     std::vector<std::vector<int>> b_ids, b_types;
                     b_ids.reserve(bsz);
                     b_types.reserve(bsz);
-                    for (int i = range.start; i < range.end; i++) {
+                    for (int i = rs; i < re; i++) {
                         b_ids.push_back(pair_ids[(size_t)order[(size_t)i]]);
                         b_types.push_back(pair_types[(size_t)order[(size_t)i]]);
                     }
@@ -564,12 +570,61 @@ lembed_status_t lembed_reranker_rerank(
 
                     auto& output = outputs[0];
                     for (int i = 0; i < bsz; i++) {
-                        int doc_idx = miss_indices[order[(size_t)(range.start + i)]];
+                        int doc_idx = miss_indices[order[(size_t)(rs + i)]];
                         all_scores[doc_idx] = output.data[i * ((int)output.shape.back())];
-                        if (ctx->cache) {
-                            ctx->cache->put(std::string(query) + "\n" + documents[doc_idx],
-                                            &all_scores[doc_idx], 1);
+                    }
+                };
+
+                const int workers = ctx->one_pair_per_run
+                                        ? std::min(ctx->pair_workers, n_miss) : 1;
+                if (workers > 1) {
+                    /* Every pair alone (dynamic int8), several at once: each
+                     * worker takes the next pair, longest first, so they end
+                     * together. The scores are those of sequential runs. */
+                    std::atomic<int> next(0);
+                    std::exception_ptr failure;
+                    std::mutex failure_mutex;
+                    auto work = [&]() {
+                        try {
+                            for (int i = next++; i < n_miss; i = next++) score_range(i, i + 1);
+                        } catch (...) {
+                            std::lock_guard<std::mutex> lock(failure_mutex);
+                            if (!failure) failure = std::current_exception();
+                            next = n_miss; /* the others stop at their next pair */
                         }
+                    };
+                    std::vector<std::thread> pool;
+                    pool.reserve((size_t)workers - 1);
+                    for (int w = 1; w < workers; w++) pool.emplace_back(work);
+                    work();
+                    for (auto& t : pool) t.join();
+                    if (failure) std::rethrow_exception(failure);
+                    onnx_batches = n_miss;
+                } else {
+                    for (int start = 0; start < n_miss;) {
+                        const int first_len = pair_tokens[(size_t)order[(size_t)start]];
+                        int end = (int)lembed::detail::sparse_batch_end(
+                            (size_t)start, (size_t)n_miss, (size_t)first_len, batch_size,
+                            max_batch_tokens);
+                        if (ctx->one_pair_per_run) {
+                            end = start + 1;
+                        } else if (ctx->padding_sensitive) {
+                            /* Never pad: keep only the pairs as long as the first. */
+                            int same = start + 1;
+                            while (same < end && pair_tokens[(size_t)order[(size_t)same]] == first_len)
+                                same++;
+                            end = same;
+                        }
+                        score_range(start, end);
+                        start = end;
+                        onnx_batches++;
+                    }
+                }
+
+                if (ctx->cache) {
+                    for (int idx : miss_indices) {
+                        ctx->cache->put(std::string(query) + "\n" + documents[idx],
+                                        &all_scores[idx], 1);
                     }
                 }
             }
