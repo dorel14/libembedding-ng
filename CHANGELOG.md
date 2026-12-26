@@ -1,6 +1,35 @@
 # CHANGELOG
 
 
+## v2.3.0 (2026-12-26)
+
+### Bug Fixes
+
+- **info**: Report sparse vocabulary size, max pooling and resolved threads
+  ([`16272fe`](https://github.com/dorel14/libembedding-ng/commit/16272fee7f2f0c7b0be6395daa36c1a0533654e1))
+
+- **loading**: Honour the caller's max_length for a local reranker or sparse folder
+  ([`85ed3d0`](https://github.com/dorel14/libembedding-ng/commit/85ed3d0c3084f1563def420aaa259c59bb7f944e))
+
+### Chores
+
+- **release**: Sync version stamps to 2.3.0 [skip ci]
+  ([`1241522`](https://github.com/dorel14/libembedding-ng/commit/1241522d22392b4a276997562e7842a46752d4eb))
+
+### Features
+
+- **registry**: Add Horizon-Labs/multilingual-reranker-small
+  ([`e5c5d78`](https://github.com/dorel14/libembedding-ng/commit/e5c5d78577d30b13e0972b6eb02d3bd1f8e63a83))
+
+- **tokenizer**: Support SentencePiece-style BPE (mmBERT, Gemma)
+  ([`2c0dfe1`](https://github.com/dorel14/libembedding-ng/commit/2c0dfe129ae92747c8893a9d030d2c25721543eb))
+
+### Performance Improvements
+
+- **memory**: Give the pages freed while loading back to the system on glibc
+  ([`4d067da`](https://github.com/dorel14/libembedding-ng/commit/4d067da0454e296eb0be20b89b628e7a7b35b0be))
+
+
 ## v2.2.0 (2026-12-26)
 
 ### Bug Fixes
