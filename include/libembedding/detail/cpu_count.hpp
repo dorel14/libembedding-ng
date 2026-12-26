@@ -37,8 +37,13 @@
 #elif defined(__linux__)
 #include <sched.h>
 #elif defined(__APPLE__)
-#include <sys/sysctl.h>
-#include <sys/types.h>
+#include <cstddef>
+/* Declared here rather than through <sys/sysctl.h>, as in
+ * autotune_cache_impl.hpp: that header pulls in <sys/proc.h>, which fails in
+ * the iOS build of libembedding_shlib.cpp ("field has incomplete type 'struct
+ * itimerval'"). Signature from sysctlbyname(3), the same declaration. */
+extern "C" int sysctlbyname(const char* name, void* oldp, size_t* oldlenp,
+                            void* newp, size_t newlen);
 #endif
 
 #include <cstdio>
