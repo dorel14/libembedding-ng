@@ -260,6 +260,7 @@ Reranker(
 | `jinaai/jina-reranker-v2-base-multilingual` | Jina Reranker v2 base multilingue |
 | `jinaai/jina-reranker-v1-turbo-en-quantized` | Jina Reranker v1 turbo English (INT8) |
 | `Alibaba-NLP/gte-multilingual-reranker-base` | GTE Reranker multilingue, 70+ langues (INT8) |
+| `Horizon-Labs/multilingual-reranker-small` | Horizon Labs Reranker small multilingue, 40+ langues (embeddings INT8) |
 
 > **`quantization=` ne change pas les poids du reranker.** Contrairement à
 > `TextEmbedding`, il ne résout pas l'entrée de registre : il ne règle que des
@@ -284,6 +285,10 @@ Reranker(
 | `close()` | `None` | Libère les ressources |
 | `list_supported_models()` | `list[ModelInfo]` | (static) Liste les modèles reranker |
 | `auto(profile="balanced", **kwargs)` | `Reranker` | (static) Crée un Reranker auto-configuré par profil |
+
+Une instance peut être partagée entre threads, mais ses appels s'exécutent l'un après
+l'autre : un seul appel utilise déjà tous les threads configurés. Voir
+[Thread safety](advanced_usage.md#thread-safety).
 
 #### Exemple
 
@@ -628,10 +633,10 @@ class ModelInfo:
 @dataclass(frozen=True)
 class ModelDesc:
     name: str
-    dimension: int
+    dimension: int     # modèles sparse : taille du vocabulaire
     max_length: int
-    pooling: str   # "cls" ou "mean"
-    num_threads: int
+    pooling: str       # "cls" ou "mean" ; "max" pour les modèles sparse
+    num_threads: int   # threads utilisés : threads=0 (auto) est résolu
     batch_size: int
     provider: str = "cpu"          # provider demandé ("llama" pour tout contexte GGUF)
     device_id: int = 0

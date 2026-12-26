@@ -67,6 +67,7 @@ ADR-004 plans to remove both from the registry; they are still listed in 2.0.4.
 | reranker | jina-reranker-v1-turbo-en (+ int8) | jinaai/… | Apache-2.0 | — |
 | reranker | jina-reranker-v2-base-multilingual | jinaai/… | CC-BY-NC-4.0 (**blocked**) | — |
 | reranker | gte-multilingual-reranker-base (int8) | onnx-community/gte-multilingual-reranker-base (third-party ONNX export) | Apache-2.0 | none |
+| reranker | multilingual-reranker-small (int8 embeddings) | Horizon-Labs/multilingual-reranker-small | Apache-2.0 (base model mmBERT-small: MIT) | — |
 
 ## GGUF registry (`include/libembedding/detail/gguf_registry_impl.hpp`)
 

@@ -27,8 +27,8 @@ _PROVIDER_NAMES = {v: k for k, v in _PROVIDER_MAP.items()}
 # Prefer "llama" for provider value 5
 _PROVIDER_NAMES[5] = "llama"
 
-_POOLING_NAMES = {0: "cls", 1: "mean"}
-_POOLING_ENUM = {v: k for k, v in _POOLING_NAMES.items()}
+_POOLING_NAMES = {0: "cls", 1: "mean", 2: "max"}
+_POOLING_ENUM = {"cls": 0, "mean": 1}  # "max" is reported (sparse), not an option
 
 _QUANTIZATION_NAMES = {
     0: "none",

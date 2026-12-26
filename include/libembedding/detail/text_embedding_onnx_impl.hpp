@@ -184,7 +184,7 @@ lembed_status_t lembed_text_embedding_create(
             options->max_length, model_dir, info.max_tokens);
         ctx->model_name_str = info.model_name;
         ctx->batch_strategy = (lembed_batch_strategy_t)options->batch_strategy;
-        ctx->num_threads = options->num_threads;
+        ctx->num_threads = lembed::detail::resolve_thread_count(options->num_threads);
         ctx->batch_size = (options->batch_size > 0) ? options->batch_size
                                                      : LEMBED_DEFAULT_BATCH_SIZE;
         ctx->provider = options->provider;
@@ -356,7 +356,7 @@ lembed_status_t lembed_text_embedding_create_custom(
         ctx->dim = model->dim;
         ctx->max_length = (model->max_length > 0) ? model->max_length : LEMBED_DEFAULT_MAX_LENGTH;
         ctx->model_name_str = "custom-model";
-        ctx->num_threads = num_threads;
+        ctx->num_threads = lembed::detail::resolve_thread_count(num_threads);
         ctx->batch_size = LEMBED_DEFAULT_BATCH_SIZE;
         ctx->batch_strategy = LEMBED_BATCH_LENGTH_BUCKET;
         ctx->provider = provider;

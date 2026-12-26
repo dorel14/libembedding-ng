@@ -297,6 +297,10 @@
    "family": "unigram",
    "pearson": 1.0
   },
+  "reranker|Horizon-Labs/multilingual-reranker-small|onnx/model_quantized.onnx": {
+   "family": "bpe-other",
+   "pearson": 1.0
+  },
   "image|openai/clip-vit-base-patch32|model.onnx": {
    "family": "image",
    "min": 0.9997,

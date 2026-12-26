@@ -260,7 +260,7 @@ et les autres noms du modèle ONNX chargent toujours le modèle ONNX.
 
 ---
 
-## Modèles de reranking (6 modèles)
+## Modèles de reranking (7 modèles)
 
 | HuggingFace name | Max tokens | Description | Licence |
 |------------------|-----------|-------------|---------|
@@ -270,6 +270,7 @@ et les autres noms du modèle ONNX chargent toujours le modèle ONNX.
 | `jinaai/jina-reranker-v2-base-multilingual` | 8192 | Jina Reranker v2 multilingue | ⚠ CC-BY-NC-4.0, usage non commercial |
 | `jinaai/jina-reranker-v1-turbo-en` (quantized) | 8192 | Jina Reranker v1 turbo (INT8) | Apache-2.0 |
 | `Alibaba-NLP/gte-multilingual-reranker-base` | 8192 | GTE multilingue (70+ langues), INT8 dynamique | Apache-2.0 |
+| `Horizon-Labs/multilingual-reranker-small` | 512 | Horizon Labs multilingue small (40+ langues), embeddings INT8 | Apache-2.0 |
 
 > **Reranker multilingue sur petit CPU** (#203) : `Alibaba-NLP/gte-multilingual-reranker-base`
 > (306 M paramètres, tokenizer XLM-R, fichier INT8 dynamique de 325 Mo) classe 20 passages
@@ -279,6 +280,12 @@ et les autres noms du modèle ONNX chargent toujours le modèle ONNX.
 > 0,7320 pour jina-reranker-v1-turbo INT8 et 0,7127 sans reranker
 > (`benchmarks/reranking/results_beir_multilingual.md`). L'INT8 est dynamique : une
 > paire par run, pour des scores reproductibles (T46).
+>
+> `Horizon-Labs/multilingual-reranker-small` (#206, 141 M paramètres, 268 Mo) fait jeu égal :
+> nDCG@10 de 0,7370 sur les mêmes candidats SciFact. Sur un i7-1065G7 (4 cœurs), il classe
+> 20 passages français courts en 1,0 à 1,1 s, contre 1,1 à 1,2 s pour gte, mais se charge
+> plus lentement (3,5 s contre 1,5 s : son tokenizer a 580 000 fusions). Il couvre plus de
+> 40 langues et 512 jetons par paire par défaut ; préférer gte pour davantage de langues.
 
 > **Attention :** le projet n'accepte que des licences compatibles MIT. La licence
 > CC-BY-NC-4.0 de `jinaai/jina-reranker-v2-base-multilingual` ne l'est pas (la carte du
@@ -349,6 +356,7 @@ dans la même ligne. Les modèles plus gros (jusqu'à 2,3 Go) ont été mesurés
 | jina-reranker-v1-turbo-en (reranker, Pearson des scores ; quantifié 0,99996) | BPE (non byte-level, `Whitespace`) | 1,000 | n/d | validé |
 | bge-reranker-base, bge-reranker-v2-m3 (reranker, Pearson des scores) | Unigram (SentencePiece) | 1,000 | n/d | validé |
 | gte-multilingual-reranker-base INT8 (reranker, Pearson des scores, paires FR, DE, ES, RU et ZH comprises) | Unigram (SentencePiece) | 1,000 | n/d | validé (#203) |
+| Horizon-Labs/multilingual-reranker-small, embeddings INT8 (reranker, Pearson des scores, mêmes paires) | BPE (façon SentencePiece) | 1,000 | n/d | validé (#206) |
 
 Lecture : **tous les modèles mesurés reproduisent la référence** sur tout le corpus
 multilingue, quelle que soit la famille de tokenizer (WordPiece, Unigram, BPE byte-level,

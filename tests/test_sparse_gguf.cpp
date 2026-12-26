@@ -676,6 +676,9 @@ static void test_output_shape(void) {
     const lembed_model_desc_t* desc = lembed_sparse_text_embedding_desc(ctx);
     CHECK(desc && desc->batch_size == LEMBED_GGUF_DEFAULT_BATCH_SIZE,
           "GGUF uses its measured default batch size");
+    CHECK(desc && desc->dimension > 0 && desc->pooling == LEMBED_POOLING_MAX &&
+              desc->num_threads > 0,
+          "GGUF descriptor: vocabulary size, max pooling, resolved threads");
 
     const char* texts[] = {
         "hello world",

@@ -175,7 +175,7 @@ static lembed_status_t lembed__reranker_create_onnx_impl(
         ctx->model_name_str = info.model_name;
         ctx->padding_sensitive = lembed__reranker_padding_sensitive(info.model_code) ||
                                  lembed__reranker_padding_sensitive(info.model_name);
-        ctx->num_threads = options->num_threads;
+        ctx->num_threads = lembed::detail::resolve_thread_count(options->num_threads);
         ctx->batch_size = (options->batch_size > 0) ? options->batch_size
                                                      : LEMBED_DEFAULT_BATCH_SIZE;
         ctx->provider = options->provider;
@@ -367,9 +367,9 @@ lembed_status_t lembed_reranker_create_from_path(
             lembed::detail::parse_config_json(config_data, &dim, &max_len);
         }
 
-        int max_length = (max_len > 0) ? max_len :
-                         (options->max_length > 0) ? options->max_length
-                                                     : LEMBED_DEFAULT_MAX_LENGTH;
+        /* The caller's length wins, as from the registry. */
+        int max_length = (options->max_length > 0) ? options->max_length :
+                         (max_len > 0) ? max_len : LEMBED_DEFAULT_MAX_LENGTH;
 
         ctx = new lembed_reranker();
         ctx->backend_type = LEMBED_BACKEND_ONNX;
@@ -377,7 +377,7 @@ lembed_status_t lembed_reranker_create_from_path(
         ctx->max_length = max_length;
         ctx->model_name_str = path;
         ctx->padding_sensitive = lembed__reranker_padding_sensitive(path);
-        ctx->num_threads = options->num_threads;
+        ctx->num_threads = lembed::detail::resolve_thread_count(options->num_threads);
         ctx->batch_size = (options->batch_size > 0) ? options->batch_size
                                                      : LEMBED_DEFAULT_BATCH_SIZE;
         ctx->provider = options->provider;
