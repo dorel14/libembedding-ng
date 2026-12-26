@@ -1429,7 +1429,12 @@ static void test_buffer_and_file_agree_on_every_fixture(void) {
 #endif
 }
 
-[[maybe_unused]] static void test_autotune_gguf(void) {
+/* Compiled on Windows only, like its call in main(): the autotune entry points
+ * exist only in the shared library. [[maybe_unused]] silenced the warning but
+ * not the references, so a Debug build (no dead-code removal) failed to link
+ * on Linux with undefined lembed_sparse_autotune*. */
+#ifdef _WIN32
+static void test_autotune_gguf(void) {
     const std::string path = fixture("autotune", VARIANT_PLAIN);
     if (path.empty()) return;
 
@@ -1502,6 +1507,7 @@ static void test_buffer_and_file_agree_on_every_fixture(void) {
     if (!saved_local.empty()) set_test_env("LOCALAPPDATA", saved_local);
     if (!saved_home.empty()) set_test_env("HOME", saved_home);
 }
+#endif /* _WIN32 */
 
 /* `test_sparse_gguf --write-fuzz-seeds <dir>` writes the fuzzer's seed corpus
  * instead of running the tests (see write_fuzz_seeds()). */

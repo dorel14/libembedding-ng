@@ -64,7 +64,8 @@ class MultiVectorEmbedding(_NativeHandle):
             ``LIBEMBEDDING_NO_PROGRESS`` nor ``HF_HUB_DISABLE_PROGRESS_BARS``
             is set to a true value.
         provider: Execution provider (``"cpu"``).
-        threads: Number of threads (0 = auto).
+        threads: Number of threads (0 = auto: the physical cores the process
+            may run on; affinity masks are respected, CPU quotas are not).
         batch_size: Internal batch size (0 = 32).
         query_maxlen: Query length override (None = model default, 32).
         doc_maxlen: Document length override (None = model default, 300).
@@ -132,9 +133,14 @@ class MultiVectorEmbedding(_NativeHandle):
     _closed_error = _MultiVectorClosedError
 
     @staticmethod
-    def list_supported_models() -> list[ModelInfo]:
-        """Return the multi-vector models of the registry."""
-        return list_multivector_models()
+    def list_supported_models(
+        include_restricted: bool | None = None,
+    ) -> list[ModelInfo]:
+        """Return the multi-vector models of the registry that can be loaded.
+
+        See :meth:`Reranker.list_supported_models` for ``include_restricted``.
+        """
+        return list_multivector_models(include_restricted)
 
     @property
     def dim(self) -> int:

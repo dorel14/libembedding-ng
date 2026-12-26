@@ -67,7 +67,8 @@ lembed_status_t lembed_reranker_create_from_gguf_path(
         ctx->backend_type = LEMBED_BACKEND_LLAMACPP;
         ctx->max_length = (options->max_length > 0) ? options->max_length : 512;
         ctx->model_name_str = std::filesystem::path(resolved_path).filename().string();
-        ctx->num_threads = (options->num_threads > 0) ? options->num_threads : 4;
+        /* 0 = auto: the usable physical cores, not a fixed 4 (#202). */
+        ctx->num_threads = lembed::detail::resolve_thread_count(options->num_threads);
         ctx->batch_size = (options->batch_size > 0) ? options->batch_size
                                                      : LEMBED_DEFAULT_BATCH_SIZE;
         ctx->provider = LEMBED_PROVIDER_LLAMACPP;

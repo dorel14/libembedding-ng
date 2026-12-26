@@ -102,11 +102,14 @@ doit donc rester inférieur ou égal au nombre de **cœurs physiques**.
 
 Valeurs par défaut quand `threads` n'est pas fixé (`threads=0`) :
 
-- **ONNX** : la bibliothèque ne fixe pas le nombre de threads et laisse ONNX
-  Runtime choisir. Sur la machine de mesure, ce choix est déjà correct (4).
-- **GGUF (llama.cpp)** : 4 threads fixes, quel que soit le processeur. Sur une
-  machine à 2 cœurs physiques, ou avec plusieurs workers, passez `threads=`
-  explicitement.
+- **ONNX et GGUF (llama.cpp)** : même règle pour les deux backends (#202) :
+  le nombre de **cœurs physiques** sur lesquels le processus peut tourner. Le
+  masque d'affinité est respecté (`taskset`, cpuset d'un conteneur,
+  `start /affinity`), les threads SMT ne sont pas comptés. Une VM à 2 cœurs
+  prend 2 threads, l'i7-1065G7 de mesure en prend 4. Avec plusieurs workers,
+  passez `threads=` explicitement.
+- **Sparse GGUF** : tous les CPU logiques autorisés, deux threads par worker
+  (le réglage mesuré le plus rapide).
 - **Autotune et `TextEmbeddingRouter`** : ils partent du nombre de cœurs
   physiques détecté, donc ils appliquent déjà cette règle.
 
