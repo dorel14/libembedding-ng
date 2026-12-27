@@ -232,12 +232,21 @@ Tout autre fichier GGUF reste chargeable par chemin ; le registre ne recense que
 
 ---
 
-## Modèles sparse (2 modèles)
+## Modèles sparse (3 modèles)
 
 | Nom HuggingFace | Dim | Tokens max | Description | Licence |
 |-----------------|-----|-----------|-------------|---------|
 | `prithivida/Splade_PP_en_v1` | variable | 512 | SPLADE++ v1 (défaut) | Apache-2.0 |
 | `BAAI/bge-m3` | variable | 8192 | BGE-M3, 100+ langues | MIT |
+| `dorel14/Splade_PP_en_v1-int8` | variable | 512 | SPLADE++ v1 en INT8 : 2,5 fois plus rapide sur CPU, même qualité | Apache-2.0 |
+
+`dorel14/Splade_PP_en_v1-int8` est le même modèle, avec les poids des MatMul en INT8
+(par canal, activations dynamiques) : 206 Mo au lieu de 532. Il est construit et
+vérifié par [dorel14/splade-pp-en-v1-int8](https://github.com/dorel14/splade-pp-en-v1-int8).
+BEIR SciFact (300 requêtes, 1 000 documents) : nDCG@10 0,8136 contre 0,8110 en FP32.
+Ses poids de termes diffèrent un peu du FP32 (cosinus 0,997) : encodez documents et
+requêtes avec le même modèle, et reconstruisez un index existant. Il traite un texte
+par appel ONNX, comme tout modèle INT8 dynamique (voir [Quantification](quantization.md)).
 
 > **Note :** Les embeddings sparse n'ont pas de dimension fixe. La dimension retournée correspond au nombre de tokens actifs dans le vocabulaire.
 

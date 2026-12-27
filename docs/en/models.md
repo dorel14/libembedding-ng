@@ -246,12 +246,21 @@ for (int i = 0; i < count; i++) {
 
 ---
 
-## Sparse models (2 models)
+## Sparse models (3 models)
 
 | HuggingFace name | Dim | Max tokens | Description | Licence |
 |------------------|-----|-----------|-------------|---------|
 | `prithivida/Splade_PP_en_v1` | variable | 512 | SPLADE++ v1 (default) | Apache-2.0 |
 | `BAAI/bge-m3` | variable | 8192 | BGE-M3, 100+ languages | MIT |
+| `dorel14/Splade_PP_en_v1-int8` | variable | 512 | SPLADE++ v1 in INT8: 2.5 times faster on CPU, same quality | Apache-2.0 |
+
+`dorel14/Splade_PP_en_v1-int8` is the same model with its MatMul weights in INT8 (per
+channel, dynamic activations): 206 MB instead of 532. It is built and checked by
+[dorel14/splade-pp-en-v1-int8](https://github.com/dorel14/splade-pp-en-v1-int8).
+BEIR SciFact (300 queries, 1,000 documents): nDCG@10 0.8136 against 0.8110 in FP32.
+Its term weights differ slightly from FP32 (cosine 0.997): encode documents and queries
+with the same model, and rebuild an existing index. It runs one text per ONNX call, like
+any dynamic INT8 model (see [Quantization](quantization.md)).
 
 > **Note:** Sparse embeddings have no fixed dimension. The returned dimension equals the number of active tokens in the vocabulary.
 

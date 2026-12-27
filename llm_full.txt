@@ -1,6 +1,6 @@
 # libembedding-ng — Full Technical Documentation
 
-Version: 2.3.0
+Version: 2.3.1
 Source: https://github.com/dorel14/libembedding
 Site: https://dorel14.github.io/libembedding-ng/
 
@@ -3064,12 +3064,21 @@ for (int i = 0; i < count; i++) {
 
 ---
 
-## Sparse models (2 models)
+## Sparse models (3 models)
 
 | HuggingFace name | Dim | Max tokens | Description | Licence |
 |------------------|-----|-----------|-------------|---------|
 | `prithivida/Splade_PP_en_v1` | variable | 512 | SPLADE++ v1 (default) | Apache-2.0 |
 | `BAAI/bge-m3` | variable | 8192 | BGE-M3, 100+ languages | MIT |
+| `dorel14/Splade_PP_en_v1-int8` | variable | 512 | SPLADE++ v1 in INT8: 2.5 times faster on CPU, same quality | Apache-2.0 |
+
+`dorel14/Splade_PP_en_v1-int8` is the same model with its MatMul weights in INT8 (per
+channel, dynamic activations): 206 MB instead of 532. It is built and checked by
+[dorel14/splade-pp-en-v1-int8](https://github.com/dorel14/splade-pp-en-v1-int8).
+BEIR SciFact (300 queries, 1,000 documents): nDCG@10 0.8136 against 0.8110 in FP32.
+Its term weights differ slightly from FP32 (cosine 0.997): encode documents and queries
+with the same model, and rebuild an existing index. It runs one text per ONNX call, like
+any dynamic INT8 model (see [Quantization](quantization.md)).
 
 > **Note:** Sparse embeddings have no fixed dimension. The returned dimension equals the number of active tokens in the vocabulary.
 
@@ -7568,12 +7577,21 @@ Tout autre fichier GGUF reste chargeable par chemin ; le registre ne recense que
 
 ---
 
-## Modèles sparse (2 modèles)
+## Modèles sparse (3 modèles)
 
 | Nom HuggingFace | Dim | Tokens max | Description | Licence |
 |-----------------|-----|-----------|-------------|---------|
 | `prithivida/Splade_PP_en_v1` | variable | 512 | SPLADE++ v1 (défaut) | Apache-2.0 |
 | `BAAI/bge-m3` | variable | 8192 | BGE-M3, 100+ langues | MIT |
+| `dorel14/Splade_PP_en_v1-int8` | variable | 512 | SPLADE++ v1 en INT8 : 2,5 fois plus rapide sur CPU, même qualité | Apache-2.0 |
+
+`dorel14/Splade_PP_en_v1-int8` est le même modèle, avec les poids des MatMul en INT8
+(par canal, activations dynamiques) : 206 Mo au lieu de 532. Il est construit et
+vérifié par [dorel14/splade-pp-en-v1-int8](https://github.com/dorel14/splade-pp-en-v1-int8).
+BEIR SciFact (300 requêtes, 1 000 documents) : nDCG@10 0,8136 contre 0,8110 en FP32.
+Ses poids de termes diffèrent un peu du FP32 (cosinus 0,997) : encodez documents et
+requêtes avec le même modèle, et reconstruisez un index existant. Il traite un texte
+par appel ONNX, comme tout modèle INT8 dynamique (voir [Quantification](quantization.md)).
 
 > **Note :** Les embeddings sparse n'ont pas de dimension fixe. La dimension retournée correspond au nombre de tokens actifs dans le vocabulaire.
 
@@ -13271,7 +13289,15 @@ L'encodage sparse est lent par nature : pour chaque token, SPLADE calcule un sco
 - **`max_length` compte** : passer de 512 à 128 tokens va environ 3 fois plus vite en FP32, mais les textes plus longs sont coupés.
 - **L'INT8 est le vrai levier** : 2,5 fois plus rapide.
 
-`SparseTextEmbedding` n'a pas d'option `quantization`, car aucun fichier INT8 compatible n'est publié. Vous pouvez en fabriquer un une fois, puis charger le dossier :
+Ce fichier est publié dans le registry sous le nom `dorel14/Splade_PP_en_v1-int8` (recette et contrôles dans [dorel14/splade-pp-en-v1-int8](https://github.com/dorel14/splade-pp-en-v1-int8)) :
+
+```python
+from libembedding import SparseTextEmbedding
+
+model = SparseTextEmbedding("dorel14/Splade_PP_en_v1-int8")
+```
+
+`SparseTextEmbedding` n'a pas d'option `quantization` : on choisit l'INT8 par son nom. Pour fabriquer le fichier vous-même, puis charger le dossier :
 
 ```python
 # pip install onnx onnxruntime

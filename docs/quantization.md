@@ -184,7 +184,15 @@ L'encodage sparse est lent par nature : pour chaque token, SPLADE calcule un sco
 - **`max_length` compte** : passer de 512 à 128 tokens va environ 3 fois plus vite en FP32, mais les textes plus longs sont coupés.
 - **L'INT8 est le vrai levier** : 2,5 fois plus rapide.
 
-`SparseTextEmbedding` n'a pas d'option `quantization`, car aucun fichier INT8 compatible n'est publié. Vous pouvez en fabriquer un une fois, puis charger le dossier :
+Ce fichier est publié dans le registry sous le nom `dorel14/Splade_PP_en_v1-int8` (recette et contrôles dans [dorel14/splade-pp-en-v1-int8](https://github.com/dorel14/splade-pp-en-v1-int8)) :
+
+```python
+from libembedding import SparseTextEmbedding
+
+model = SparseTextEmbedding("dorel14/Splade_PP_en_v1-int8")
+```
+
+`SparseTextEmbedding` n'a pas d'option `quantization` : on choisit l'INT8 par son nom. Pour fabriquer le fichier vous-même, puis charger le dossier :
 
 ```python
 # pip install onnx onnxruntime

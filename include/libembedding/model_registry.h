@@ -363,6 +363,15 @@ static const lembed_model_info_t lembed__sparse_models[] = {
     { "BAAI/bge-m3", "BAAI/bge-m3",
       "onnx/model.onnx", "BGE-M3 sparse embedding, 8192 context, 100+ languages",
       0, 8192, 0, LEMBED_QUANTIZATION_NONE },
+    /* LEMBED_SPARSE_SPLADE_PP_V1_INT8: SPLADE++ v1 with INT8 MatMul weights
+     * (per channel, dynamic activations), built and checked by
+     * github.com/dorel14/splade-pp-en-v1-int8. 206 MB instead of 532; 3.8
+     * docs/s instead of 1.5 on an i7-1065G7; BEIR SciFact nDCG@10 0.8136
+     * against 0.8110. Its term weights differ from FP32 (cosine 0.997): an
+     * index built with one cannot be queried with the other. */
+    { "dorel14/Splade_PP_en_v1-int8", "dorel14/Splade_PP_en_v1-int8",
+      "model.onnx", "SPLADE++ v1, INT8 (2.5x faster on CPU, same quality)",
+      0, 512, 0, LEMBED_QUANTIZATION_DYNAMIC },
 };
 
 /* =========================================================================
@@ -563,6 +572,7 @@ static const lembed__model_size_t lembed__model_sizes[] = {
     { "onnx-community/bge-small-en-v1.5-ONNX", "onnx/model_quantized.onnx", 34 },
     /* sparse */
     { "Qdrant/Splade_PP_en_v1", "model.onnx", 532 },
+    { "dorel14/Splade_PP_en_v1-int8", "model.onnx", 206 },
     /* image */
     { "Qdrant/clip-ViT-B-32-vision", "model.onnx", 352 },
     { "Qdrant/resnet50-onnx", "model.onnx", 94 },
