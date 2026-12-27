@@ -55,9 +55,18 @@ def _cached(name):
         pytest.skip(f"{name} not cached: {exc}")
 
 
+def _vocab(folder):
+    """tokenizer.json read as data: token -> id, and the special ids."""
+    cfg = json.loads((folder / "tokenizer.json").read_text(encoding="utf-8"))
+    vocab = dict(cfg["model"]["vocab"])
+    special = {t["id"] for t in cfg.get("added_tokens", []) if t.get("special")}
+    return vocab, special
+
+
 @pytest.mark.network
 def test_query_embed_is_idf_of_the_query_tokens():
-    from tokenizers import Tokenizer
+    # The reference tokenization is HF's: skip where `tokenizers` is absent.
+    Tokenizer = pytest.importorskip("tokenizers").Tokenizer
 
     m = _cached(OPENSEARCH)
     try:
@@ -80,12 +89,11 @@ def test_query_embed_is_idf_of_the_query_tokens():
 
 @pytest.mark.network
 def test_documents_have_no_special_tokens_and_prune():
-    from tokenizers import Tokenizer
-
     m = _cached(OPENSEARCH)
     try:
-        tok = Tokenizer.from_file(str(_model_dir(OPENSEARCH) / "tokenizer.json"))
-        special = {tok.token_to_id(t) for t in ("[PAD]", "[UNK]", "[CLS]", "[SEP]", "[MASK]")}
+        vocab, special = _vocab(_model_dir(OPENSEARCH))
+        id_to_token = {i: t for t, i in vocab.items()}
+        assert special
         [d] = m.embed(["Paris est la capitale et la ville la plus peuplée de France."])
         assert d.indices.size > 0 and not special & set(d.indices.tolist())
         [p] = m.embed(["Paris est la capitale et la ville la plus peuplée de France."],
@@ -93,7 +101,7 @@ def test_documents_have_no_special_tokens_and_prune():
         assert 0 < p.indices.size < d.indices.size
         assert p.values.min() >= 0.1 * d.values.max() - 1e-6
         # Paris and France are among the document's heaviest terms.
-        top = {tok.id_to_token(int(i)) for i in d.indices[np.argsort(-d.values)[:10]]}
+        top = {id_to_token[int(i)] for i in d.indices[np.argsort(-d.values)[:10]]}
         assert {"paris", "france"} <= {t.lower() for t in top}
     finally:
         m.close()

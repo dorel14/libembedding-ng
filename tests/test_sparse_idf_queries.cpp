@@ -70,6 +70,10 @@ static void opensearch() {
         return;
     }
     ASSERT(lembed_sparse_text_embedding_has_query_idf(ctx) == 1, "has IDF query weights");
+    {
+        std::ifstream idf_file(dir + "/idf.json");
+        ASSERT(idf_file.good(), "the registry download fetched idf.json");
+    }
 
     /* idf.json and the tokenizer's special tokens, read independently. */
     cJSON* idf = cJSON_Parse(read_all(dir + "/idf.json").c_str());

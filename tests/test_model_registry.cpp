@@ -360,8 +360,9 @@ int main(void) {
                "INT8 SPLADE declares dynamic INT8 and 512 tokens");
     }
 
-    /* The INT8 OpenSearch multilingual entry (#220): appended, dynamic INT8,
-     * and its idf.json is among the files the downloader fetches. */
+    /* The INT8 OpenSearch multilingual entry (#220): appended, dynamic INT8.
+     * That its idf.json is downloaded is checked by test_sparse_idf_queries
+     * (the additional-files table is internal, not exported by the DLL). */
     {
         const char* code = "dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8";
         ASSERT(lembed_find_sparse_model_by_code(code) ==
@@ -372,11 +373,6 @@ int main(void) {
                "OpenSearch multilingual INT8 readable");
         ASSERT(oi.quantization == LEMBED_QUANTIZATION_DYNAMIC && oi.max_tokens == 512,
                "OpenSearch multilingual INT8 declares dynamic INT8 and 512 tokens");
-        const char* const* extra = lembed::detail::get_additional_files(
-            (int)LEMBED_SPARSE_OPENSEARCH_MULTILINGUAL_V1_INT8, LEMBED__MODEL_TYPE_SPARSE);
-        bool idf = false;
-        for (int i = 0; extra && extra[i]; i++) idf = idf || strcmp(extra[i], "idf.json") == 0;
-        ASSERT(idf, "OpenSearch multilingual INT8 downloads idf.json");
     }
 
     /* BGE-small now has a real INT8 sibling, so quantization="dynamic" resolves
