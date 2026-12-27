@@ -34,6 +34,33 @@ lembed_status_t lembed_sparse_text_embedding_embed(
     const lembed_sparse_options_t* sparse_opts,
     lembed_sparse_embeddings_t* result);
 
+/**
+ * @brief Encode queries without running the model ("inference-free").
+ *
+ * For asymmetric sparse models that ship an idf.json next to the ONNX graph
+ * (opensearch-neural-sparse-encoding-*): a query is its own distinct tokens,
+ * special tokens excluded, each weighted by its IDF; tokens of weight 0 are
+ * dropped. This is how those models were trained: on French Alloprof,
+ * nDCG@10 0.549 against 0.495 for queries encoded by the model (#220).
+ * Documents still go through lembed_sparse_text_embedding_embed().
+ *
+ * top_k, min_weight and storage_format of @p sparse_opts apply as for
+ * documents (NULL: the context's values).
+ *
+ * @return LEMBED_ERROR_UNSUPPORTED when the model has no idf.json; use
+ *         lembed_sparse_text_embedding_embed() for queries then.
+ */
+lembed_status_t lembed_sparse_text_embedding_embed_query(
+    lembed_sparse_embedding_ctx_t* ctx,
+    const char* const* texts,
+    int num_texts,
+    const lembed_sparse_options_t* sparse_opts,
+    lembed_sparse_embeddings_t* result);
+
+/** @brief 1 when the model has IDF weights for inference-free queries
+ *  (lembed_sparse_text_embedding_embed_query()), 0 otherwise. */
+int lembed_sparse_text_embedding_has_query_idf(const lembed_sparse_embedding_ctx_t* ctx);
+
 /* Introspection
  * NOTE: desc/model_name return memory owned by the context: the pointers are
  * dangling after lembed_sparse_text_embedding_free(). Copy the fields you need. */
@@ -190,6 +217,14 @@ struct lembed_sparse_embedding {
      * neighbours (see detail/onnx_quant_detect.hpp). */
     bool one_text_per_run = false;
 
+    /* Inference-free queries (OpenSearch-style asymmetric models): idf.json
+     * next to the model gives each vocabulary token a weight. A query is
+     * then its own distinct tokens weighted by idf, with no ONNX run, and the
+     * special tokens are dropped from document vectors, as the model was
+     * trained. Empty for every other model. */
+    std::vector<float> idf;
+    std::vector<int32_t> special_ids; /* sorted; filled only with idf */
+
     /* Stats counters */
     uint64_t texts_embedded = 0;
     uint64_t batches_run = 0;
@@ -230,6 +265,56 @@ static bool ends_with_gguf(const char* path, size_t len) {
     return s[0] == '.' &&
            (s[1] == 'g' || s[1] == 'G') && (s[2] == 'g' || s[2] == 'G') &&
            (s[3] == 'u' || s[3] == 'U') && (s[4] == 'f' || s[4] == 'F');
+}
+
+/* Reads <dir>/idf.json ({"token": weight, ...}) when it exists: the model is
+ * then an asymmetric, inference-free one (see embed_query). Tokens unknown to
+ * the tokenizer are ignored. A missing file leaves the context as it was; a
+ * malformed one throws, since the model would silently score queries wrong. */
+static void lembed__sparse_load_idf(lembed_sparse_embedding* ctx, const std::string& dir) {
+    const std::string path = dir + "/idf.json";
+    if (!lembed::detail::file_exists(path)) return;
+    const std::string blob = lembed::detail::read_file_to_string(path);
+    cJSON* root = cJSON_ParseWithLength(blob.data(), blob.size());
+    if (!root || !cJSON_IsObject(root)) {
+        cJSON_Delete(root);
+        throw std::runtime_error("idf.json is not a JSON object: " + path);
+    }
+    const int vocab = ctx->tokenizer.vocab_size();
+    std::vector<float> idf((size_t)(vocab > 0 ? vocab : 0), 0.0f);
+    int known = 0;
+    cJSON* item = nullptr;
+    cJSON_ArrayForEach(item, root) {  /* linear walk: 100k+ entries */
+        if (!item->string || !cJSON_IsNumber(item)) continue;
+        const int id = ctx->tokenizer.token_to_id(item->string);
+        if (id < 0 || id >= vocab) continue;
+        idf[(size_t)id] = (float)item->valuedouble;
+        known++;
+    }
+    cJSON_Delete(root);
+    if (known == 0) throw std::runtime_error("idf.json matches no vocabulary token: " + path);
+    ctx->idf = std::move(idf);
+    ctx->special_ids.assign(ctx->tokenizer.special_token_ids().begin(),
+                            ctx->tokenizer.special_token_ids().end());
+    std::sort(ctx->special_ids.begin(), ctx->special_ids.end());
+    ctx->special_ids.erase(std::unique(ctx->special_ids.begin(), ctx->special_ids.end()),
+                           ctx->special_ids.end());
+}
+
+/* Drops the special tokens from a document vector (asymmetric models only). */
+static void lembed__sparse_drop_special(const lembed_sparse_embedding* ctx,
+                                        lembed::detail::SparseResult& sr) {
+    if (ctx->special_ids.empty()) return;
+    size_t w = 0;
+    for (size_t r = 0; r < sr.indices.size(); r++) {
+        if (std::binary_search(ctx->special_ids.begin(), ctx->special_ids.end(), sr.indices[r]))
+            continue;
+        sr.indices[w] = sr.indices[r];
+        sr.values[w] = sr.values[r];
+        w++;
+    }
+    sr.indices.resize(w);
+    sr.values.resize(w);
 }
 
 #ifdef __cplusplus
@@ -288,6 +373,7 @@ lembed_status_t lembed_sparse_text_embedding_create(
 
         std::string tok_path = model_dir + "/tokenizer.json";
         ctx->tokenizer.load_from_file(tok_path, ctx->max_length);
+        lembed__sparse_load_idf(ctx.get(), model_dir);
 
         ctx->desc.name = ctx->model_name_str.c_str();
         ctx->desc.dimension = ctx->tokenizer.vocab_size();
@@ -376,6 +462,7 @@ lembed_status_t lembed_sparse_text_embedding_create_from_path(
 
         /* Load tokenizer from memory */
         ctx->tokenizer.load_from_blob(tok_data, ctx->max_length);
+        lembed__sparse_load_idf(ctx.get(), dir_path);
 
         ctx->desc.name = ctx->model_name_str.c_str();
         ctx->desc.dimension = ctx->tokenizer.vocab_size();
@@ -498,6 +585,7 @@ lembed_status_t lembed_sparse_text_embedding_embed(
             for (int i = 0; i < bsz; i++) {
                 auto& sr = sparse_results[i];
 
+                lembed__sparse_drop_special(ctx, sr);
                 lembed::detail::sparse_prune_and_sort(sr, top_k, min_weight,
                                                       storage_format);
                 lembed::detail::sparse_result_store(
@@ -520,6 +608,63 @@ lembed_status_t lembed_sparse_text_embedding_embed(
         lembed_sparse_embeddings_free(result);
         return LEMBED_ERROR_ONNX_RUNTIME;
     }
+}
+
+lembed_status_t lembed_sparse_text_embedding_embed_query(
+        lembed_sparse_embedding_ctx_t* ctx,
+        const char* const* texts,
+        int num_texts,
+        const lembed_sparse_options_t* sparse_opts,
+        lembed_sparse_embeddings_t* result) {
+    if (!ctx || !texts || num_texts <= 0 || !result)
+        return LEMBED_ERROR_INVALID_ARGUMENT;
+    result->items = nullptr;
+    result->count = 0;
+    if (ctx->idf.empty()) {
+        lembed::detail::set_error(
+            "this sparse model has no idf.json: encode queries with "
+            "lembed_sparse_text_embedding_embed()");
+        return LEMBED_ERROR_UNSUPPORTED;
+    }
+    std::lock_guard<std::mutex> call_lock(ctx->call_mutex);
+    try {
+        result->items = (lembed_sparse_embedding_t*)calloc(
+            (size_t)num_texts, sizeof(lembed_sparse_embedding_t));
+        if (!result->items) return LEMBED_ERROR_OUT_OF_MEMORY;
+        result->count = num_texts;
+        const int top_k = sparse_opts ? sparse_opts->top_k : ctx->top_k;
+        const float min_weight = sparse_opts ? sparse_opts->min_weight : ctx->min_weight;
+        const int storage_format = sparse_opts ? sparse_opts->storage_format
+                                               : ctx->storage_format;
+        for (int i = 0; i < num_texts; i++) {
+            std::vector<int> ids = ctx->tokenizer.encode_plain(texts[i] ? texts[i] : "");
+            std::sort(ids.begin(), ids.end());
+            ids.erase(std::unique(ids.begin(), ids.end()), ids.end());
+            lembed::detail::SparseResult sr;
+            for (int id : ids) {
+                if (id < 0 || id >= (int)ctx->idf.size() || ctx->idf[(size_t)id] <= 0.0f)
+                    continue;
+                if (std::binary_search(ctx->special_ids.begin(), ctx->special_ids.end(), id))
+                    continue;
+                sr.indices.push_back(id);
+                sr.values.push_back(ctx->idf[(size_t)id]);
+            }
+            lembed::detail::sparse_prune_and_sort(sr, top_k, min_weight, storage_format);
+            lembed::detail::sparse_result_store(result, i, sr);
+        }
+        std::lock_guard<std::mutex> stats_lock(ctx->stats_mutex);
+        ctx->texts_embedded += (uint64_t)num_texts;
+        ctx->stats_calls++;
+        return LEMBED_OK;
+    } catch (const std::exception& e) {
+        lembed::detail::set_error(e.what());
+        lembed_sparse_embeddings_free(result);
+        return LEMBED_ERROR_TOKENIZER;
+    }
+}
+
+int lembed_sparse_text_embedding_has_query_idf(const lembed_sparse_embedding_ctx_t* ctx) {
+    return (ctx && !ctx->idf.empty()) ? 1 : 0;
 }
 
 const lembed_model_desc_t* lembed_sparse_text_embedding_desc(const lembed_sparse_embedding_ctx_t* ctx) {

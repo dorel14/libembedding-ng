@@ -148,6 +148,7 @@ class Reference:
         import onnxruntime as ort
         from tokenizers import Tokenizer
 
+        self.directory = directory
         self.tok = Tokenizer.from_file(str(directory / "tokenizer.json"))
         self.tok.enable_truncation(max_length=max_len)
         self.tok.no_padding()
@@ -193,7 +194,20 @@ class Reference:
         enc = self.tok.encode(text)
         out = self.sess.run([self.out_names[0]], self._feed(enc))[0][0]
         scores = np.log1p(np.maximum(out, 0.0)).max(axis=0)
+        if self.asymmetric:
+            # OpenSearch-style models (idf.json): special tokens are dropped
+            # from document vectors, as in training (#220).
+            scores[self.special_ids] = 0.0
         return {int(i): float(scores[i]) for i in np.nonzero(scores)[0]}
+
+    @property
+    def asymmetric(self) -> bool:
+        return (self.directory / "idf.json").exists()
+
+    @property
+    def special_ids(self) -> list[int]:
+        added = json.loads((self.directory / "tokenizer.json").read_text(encoding="utf-8"))
+        return [t["id"] for t in added.get("added_tokens", []) if t.get("special")]
 
     def pair_logit(self, query: str, doc: str) -> float:
         enc = self.tok.encode(query, doc)

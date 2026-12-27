@@ -573,6 +573,8 @@ public:
                     if (tok == "[SEP]" || tok == "</s>") sep_token_id_ = tid;
                     if (tok == "[PAD]" || tok == "<pad>") pad_token_id_ = tid;
                     if (tok == "[UNK]" || tok == "<unk>") unk_token_id_ = tid;
+                    if (cJSON_IsTrue(cJSON_GetObjectItem(at, "special")))
+                        special_ids_.push_back(tid);
                 }
             }
         }
@@ -776,7 +778,21 @@ public:
         return it == vocab_.end() ? -1 : it->second;
     }
 
+    /* The text's own tokens: no [CLS]/[SEP] or template tokens, truncated to
+     * max_length. Used by inference-free sparse queries, which weight the
+     * query's tokens and never run the model. */
+    std::vector<int> encode_plain(const std::string& text) const {
+        std::vector<int> ids;
+        tokenize_body(text, ids);
+        if ((int)ids.size() > max_length_) ids.resize(max_length_);
+        return ids;
+    }
+
+    /* Ids of the added tokens that tokenizer.json marks "special": true. */
+    const std::vector<int>& special_token_ids() const { return special_ids_; }
+
 private:
+    std::vector<int> special_ids_;
     /* An explicit id wins over the surface form: the metadata is what the model
      * was exported with. `fallback_id` is the conventional BERT value, tried
      * only when the caller passed nothing and the vocabulary carries no such

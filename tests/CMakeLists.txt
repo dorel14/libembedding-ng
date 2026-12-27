@@ -23,7 +23,7 @@ set(LEMBED_UNIT_TEST_TARGETS
     test_tokenizer_fidelity_heap test_tokenizer_spbpe
     test_gguf_inspect test_sparse_gguf test_matryoshka
     test_lifecycle_memory test_backend_introspection test_text_max_length
-    test_dynamic_quant_sequential test_cpu_count)
+    test_dynamic_quant_sequential test_cpu_count test_sparse_idf_queries)
 add_custom_target(lembed_unit_tests)
 
 # Test model registry
@@ -317,6 +317,12 @@ add_test(NAME test_text_max_length COMMAND test_text_max_length)
 add_executable(test_dynamic_quant_sequential test_dynamic_quant_sequential.cpp)
 target_link_libraries(test_dynamic_quant_sequential PRIVATE libembedding)
 add_test(NAME test_dynamic_quant_sequential COMMAND test_dynamic_quant_sequential)
+
+# Inference-free sparse queries (#220): the cached OpenSearch INT8 and SPLADE
+# INT8 entries, skipped when absent.
+add_executable(test_sparse_idf_queries test_sparse_idf_queries.cpp)
+target_link_libraries(test_sparse_idf_queries PRIVATE libembedding)
+add_test(NAME test_sparse_idf_queries COMMAND test_sparse_idf_queries)
 
 # Image preprocessing recipes (no network, no model): per-model spec table,
 # HF resize/crop arithmetic, preprocessor_config.json parsing, and the

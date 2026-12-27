@@ -1998,13 +1998,17 @@ SparseTextEmbedding(
 | HuggingFace name | Description |
 |------------------|-------------|
 | `prithivida/Splade_PP_en_v1` | SPLADE++ (default) |
-| `BAAI/bge-m3` | Multilingual BGE-M3 |
+| `BAAI/bge-m3` | Multilingual BGE-M3 (wrong vectors, see #221) |
+| `dorel14/Splade_PP_en_v1-int8` | SPLADE++ in INT8 |
+| `dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8` | OpenSearch multilingual (15 languages), IDF queries |
 
 #### Methods and properties
 
 | Member | Type | Description |
 |--------|------|-------------|
-| `embed(texts, batch_size=0)` | `list[SparseEmbedding]` | Returns a list of `SparseEmbedding` objects |
+| `embed(texts, batch_size=0, prune_ratio=None)` | `list[SparseEmbedding]` | Encodes documents. `prune_ratio` (e.g. `0.1`) keeps only the weights of at least that fraction of the vector's largest weight |
+| `query_embed(texts)` | `list[SparseEmbedding]` | Encodes queries. With an asymmetric model (`inference_free_queries`), without running the model: the query's tokens weighted by `idf.json`. Otherwise the same as `embed()` |
+| `inference_free_queries` | `bool` (property) | `True` when the model ships IDF weights for queries |
 | `batch_size` | `int` (property) | Configured batch size |
 | `name` | `str` (property) | Model name |
 | `backend` | `str` (property) | `"onnxruntime"` or `"ggml-sparse"` (the library's own ggml runtime for GGUF SPLADE models, not llama.cpp) |
@@ -3071,6 +3075,30 @@ for (int i = 0; i < count; i++) {
 | `prithivida/Splade_PP_en_v1` | variable | 512 | SPLADE++ v1 (default) | Apache-2.0 |
 | `BAAI/bge-m3` | variable | 8192 | BGE-M3, 100+ languages | MIT |
 | `dorel14/Splade_PP_en_v1-int8` | variable | 512 | SPLADE++ v1 in INT8: 2.5 times faster on CPU, same quality | Apache-2.0 |
+| `dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8` | variable | 512 | OpenSearch multilingual v1 in INT8: 15 languages including French, inference-free queries | Apache-2.0 |
+
+**For non-English text, take `dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8`.**
+It is OpenSearch's multilingual model, exported to ONNX and quantized to INT8 by
+[dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8](https://github.com/dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8).
+The FFN projection of layer 9 stays in FP32, because it carries most of the quantization
+error. The model is 503 MB.
+
+It is asymmetric: documents go through the model (`embed()`), queries do not.
+`query_embed()` weights the query's tokens with `idf.json`, without running the model.
+Encoding queries with `embed()` costs 5 points of nDCG@10.
+
+Measurements (#220) on `mteb/AlloprofRetrieval` (French), 300 queries and 1,000 documents,
+on 2 vCPUs:
+
+| | nDCG@10 | Recall@100 | docs/s |
+|---|---:|---:|---:|
+| BM25 | 0.429 | 0.803 | — |
+| English SPLADE++ INT8 | 0.317 | 0.770 | 2.1 |
+| OpenSearch FP32 | 0.549 | 0.883 | 1.2 |
+| OpenSearch INT8 (registry) | 0.540 | 0.887 | 4.4 |
+
+`embed(..., prune_ratio=0.1)` halves the terms per document for 0.1 point of nDCG@10.
+Special tokens are dropped from document vectors, as in training.
 
 `dorel14/Splade_PP_en_v1-int8` is the same model with its MatMul weights in INT8 (per
 channel, dynamic activations): 206 MB instead of 532. It is built and checked by
@@ -6519,13 +6547,17 @@ SparseTextEmbedding(
 | Nom HuggingFace | Description |
 |-----------------|-------------|
 | `prithivida/Splade_PP_en_v1` | SPLADE++ (défaut) |
-| `BAAI/bge-m3` | BGE-M3 multilingue |
+| `BAAI/bge-m3` | BGE-M3 multilingue (vecteurs faux, voir #221) |
+| `dorel14/Splade_PP_en_v1-int8` | SPLADE++ en INT8 |
+| `dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8` | OpenSearch multilingue (15 langues), requêtes par IDF |
 
 #### Méthodes et propriétés
 
 | Membre | Type | Description |
 |--------|------|-------------|
-| `embed(texts, batch_size=0)` | `list[SparseEmbedding]` | Retourne une liste d'objets `SparseEmbedding` |
+| `embed(texts, batch_size=0, prune_ratio=None)` | `list[SparseEmbedding]` | Encode des documents. `prune_ratio` (par exemple `0.1`) ne garde que les poids d'au moins cette fraction du plus grand poids du vecteur |
+| `query_embed(texts)` | `list[SparseEmbedding]` | Encode des requêtes. Avec un modèle asymétrique (`inference_free_queries`), sans faire tourner le modèle : les tokens de la requête pondérés par `idf.json`. Sinon, identique à `embed()` |
+| `inference_free_queries` | `bool` (property) | `True` si le modèle fournit des poids IDF pour les requêtes |
 | `batch_size` | `int` (property) | Taille de batch configurée |
 | `name` | `str` (property) | Nom du modèle |
 | `backend` | `str` (property) | `"onnxruntime"` ou `"ggml-sparse"` (runtime ggml maison des GGUF SPLADE, pas llama.cpp) |
@@ -7584,6 +7616,30 @@ Tout autre fichier GGUF reste chargeable par chemin ; le registre ne recense que
 | `prithivida/Splade_PP_en_v1` | variable | 512 | SPLADE++ v1 (défaut) | Apache-2.0 |
 | `BAAI/bge-m3` | variable | 8192 | BGE-M3, 100+ langues | MIT |
 | `dorel14/Splade_PP_en_v1-int8` | variable | 512 | SPLADE++ v1 en INT8 : 2,5 fois plus rapide sur CPU, même qualité | Apache-2.0 |
+| `dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8` | variable | 512 | OpenSearch multilingue v1 en INT8 : 15 langues dont le français, requêtes sans inférence | Apache-2.0 |
+
+**Pour du texte français, prenez `dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8`.**
+C'est le modèle multilingue d'OpenSearch, exporté en ONNX et quantifié en INT8 par
+[dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8](https://github.com/dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8).
+La projection FFN de la couche 9 y reste en FP32, car c'est elle qui porte l'essentiel de
+l'erreur de quantification. Le modèle fait 503 Mo.
+
+Il est asymétrique : les documents passent par le modèle (`embed()`), les requêtes non.
+`query_embed()` pondère les tokens de la requête par `idf.json`, sans faire tourner le
+modèle. Encoder les requêtes avec `embed()` coûte 5 points de nDCG@10.
+
+Mesures (#220) sur `mteb/AlloprofRetrieval`, 300 requêtes et 1 000 documents, sur 2 vCPU :
+
+| | nDCG@10 | Recall@100 | docs/s |
+|---|---:|---:|---:|
+| BM25 | 0,429 | 0,803 | — |
+| SPLADE++ anglais INT8 | 0,317 | 0,770 | 2,1 |
+| OpenSearch FP32 | 0,549 | 0,883 | 1,2 |
+| OpenSearch INT8 (registry) | 0,540 | 0,887 | 4,4 |
+
+`embed(..., prune_ratio=0.1)` divise par deux le nombre de termes par document, pour
+0,1 point de nDCG@10. Les tokens spéciaux sont retirés des vecteurs de documents, comme à
+l'entraînement.
 
 `dorel14/Splade_PP_en_v1-int8` est le même modèle, avec les poids des MatMul en INT8
 (par canal, activations dynamiques) : 206 Mo au lieu de 532. Il est construit et
