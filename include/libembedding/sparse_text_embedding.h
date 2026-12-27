@@ -181,6 +181,7 @@ lembed_status_t lembed_sparse_text_embedding_set_max_batch_tokens(
 #include "detail/tokenizer_impl.hpp"
 #include "detail/sparse_batching.hpp"
 #include "detail/sparse_postprocess.hpp"
+#include "detail/bge_m3_sparse_head.hpp"
 #include "detail/batch.hpp"
 #include "detail/gguf/gguf_sparse_session.hpp"
 
@@ -224,6 +225,12 @@ struct lembed_sparse_embedding {
      * trained. Empty for every other model. */
     std::vector<float> idf;
     std::vector<int32_t> special_ids; /* sorted; filled only with idf */
+
+    /* BAAI/bge-m3: the graph outputs hidden states, not vocabulary logits.
+     * Weights come from its separate sparse head (detail/bge_m3_sparse_head.hpp,
+     * #221); bge_m3_skip holds <s>, </s>, <pad>, <unk>. */
+    bool bge_m3_head = false;
+    std::vector<int> bge_m3_skip;
 
     /* Stats counters */
     uint64_t texts_embedded = 0;
@@ -374,6 +381,11 @@ lembed_status_t lembed_sparse_text_embedding_create(
         std::string tok_path = model_dir + "/tokenizer.json";
         ctx->tokenizer.load_from_file(tok_path, ctx->max_length);
         lembed__sparse_load_idf(ctx.get(), model_dir);
+        if (options->model == LEMBED_SPARSE_BGE_M3) {
+            ctx->bge_m3_head = true;
+            ctx->bge_m3_skip = {ctx->tokenizer.cls_token_id(), ctx->tokenizer.sep_token_id(),
+                                ctx->tokenizer.pad_token_id(), ctx->tokenizer.unk_token_id()};
+        }
 
         ctx->desc.name = ctx->model_name_str.c_str();
         ctx->desc.dimension = ctx->tokenizer.vocab_size();
@@ -567,9 +579,24 @@ lembed_status_t lembed_sparse_text_embedding_embed(
                 ? (int)output.shape[2]
                 : (int)output.shape[1];
 
-            auto sparse_results = lembed::detail::splade_postprocess(
-                output.data.data(), mask_flat.data(),
-                bsz, seq_len, vocab_size);
+            std::vector<lembed::detail::SparseResult> sparse_results;
+            if (ctx->bge_m3_head) {
+                /* bge-m3: [batch, seq_len, 1024] hidden states, weighted by
+                 * its sparse head, one weight per input token (#221). */
+                if (output.shape.size() < 3 || vocab_size != lembed::detail::kBgeM3Hidden)
+                    throw std::runtime_error("bge-m3: expected token_embeddings [batch, seq, 1024]");
+                sparse_results.reserve((size_t)bsz);
+                for (int i = 0; i < bsz; i++) {
+                    sparse_results.push_back(lembed::detail::bge_m3_token_weights(
+                        output.data.data() + (size_t)i * seq_len * lembed::detail::kBgeM3Hidden,
+                        ids_flat.data() + (size_t)i * seq_len,
+                        mask_flat.data() + (size_t)i * seq_len, seq_len, ctx->bge_m3_skip));
+                }
+            } else {
+                sparse_results = lembed::detail::splade_postprocess(
+                    output.data.data(), mask_flat.data(),
+                    bsz, seq_len, vocab_size);
+            }
 
             /* Resolve filtering parameters.
              * An explicit sparse_opts always wins, including top_k == 0

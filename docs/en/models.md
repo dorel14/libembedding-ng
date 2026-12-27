@@ -251,7 +251,7 @@ for (int i = 0; i < count; i++) {
 | HuggingFace name | Dim | Max tokens | Description | Licence |
 |------------------|-----|-----------|-------------|---------|
 | `prithivida/Splade_PP_en_v1` | variable | 512 | SPLADE++ v1 (default) | Apache-2.0 |
-| `BAAI/bge-m3` | variable | 8192 | BGE-M3, 100+ languages | MIT |
+| `BAAI/bge-m3` | variable | 8192 | BGE-M3, 100+ languages: lexical weights from its sparse head, one per token of the text (French Alloprof nDCG@10 0.524, 0.54 docs/s on 2 vCPUs) | MIT |
 | `dorel14/Splade_PP_en_v1-int8` | variable | 512 | SPLADE++ v1 in INT8: 2.5 times faster on CPU, same quality | Apache-2.0 |
 | `dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8` | variable | 512 | OpenSearch multilingual v1 in INT8: 15 languages including French, inference-free queries | Apache-2.0 |
 
@@ -396,7 +396,7 @@ The larger models (up to 2.3 GB) were measured on 2026-12-07; their baselines ar
 | Splade_PP_en_v1 (sparse, cosine of the vectors) | WordPiece | 1.000 / 1.000 | 1.000 | validated |
 | paraphrase-multilingual-MiniLM-L12-v2, paraphrase-multilingual-mpnet-base-v2 | Unigram (SentencePiece) | 1.000 / 1.000 | 1.000 | validated |
 | multilingual-e5-small / base / large | Unigram (SentencePiece) | 1.000 / 1.000 | 1.000 | validated |
-| bge-m3 (dense and sparse) | Unigram (SentencePiece) | 1.000 / 1.000 | 1.000 | validated |
+| bge-m3 (dense and sparse; sparse compared with FlagEmbedding's lexical weights) | Unigram (SentencePiece) | 1.000 / 1.000 | 1.000 | validated; sparse correct since #221 (before: the SPLADE recipe read over the 1024 hidden dimensions, vectors unrelated to the text) |
 | clip-vit-base-patch32 (text) | BPE byte-level | 1.000 / 1.000 | 1.000 | validated |
 | jina-embeddings-v2-base-code | BPE byte-level | 1.000 / 1.000 | 1.000 | validated |
 | modernbert-embed-large | BPE byte-level | 1.000 / 1.000 | 1.000 | validated since 2.0.4 (before: mean 0.70, BPE merges written as `["a", "b"]` pairs were ignored) |

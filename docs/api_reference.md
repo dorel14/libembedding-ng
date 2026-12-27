@@ -144,7 +144,7 @@ SparseTextEmbedding(
 | Nom HuggingFace | Description |
 |-----------------|-------------|
 | `prithivida/Splade_PP_en_v1` | SPLADE++ (défaut) |
-| `BAAI/bge-m3` | BGE-M3 multilingue (vecteurs faux, voir #221) |
+| `BAAI/bge-m3` | BGE-M3 multilingue (poids lexicaux de FlagEmbedding, corrigé par #221) |
 | `dorel14/Splade_PP_en_v1-int8` | SPLADE++ en INT8 |
 | `dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8` | OpenSearch multilingue (15 langues), requêtes par IDF |
 

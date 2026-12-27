@@ -258,9 +258,36 @@ def measure_dense(index: int, info, directory: Path, texts: list[dict]) -> dict:
     return {"all": _stats(all_cos), "en": _stats(en_cos), "per_text": per}
 
 
+BGE_M3_SPARSE_FIXTURE = Path(__file__).resolve().parent / "data" / "bge_m3_sparse_reference.json"
+
+
+def measure_bge_m3_sparse() -> dict:
+    """bge-m3's sparse weights come from a head that is not in its ONNX graph
+    (#221), so the ONNX file cannot be its reference: FlagEmbedding's own
+    weights for a fixed text set are (data/bge_m3_sparse_reference.json)."""
+    from libembedding import SparseTextEmbedding
+
+    fixture = json.loads(BGE_M3_SPARSE_FIXTURE.read_text(encoding="utf-8"))
+    emb = SparseTextEmbedding("BAAI/bge-m3", max_length=512, show_download_progress=False)
+    try:
+        ours = emb.embed(fixture["texts"])
+    finally:
+        emb.close()
+    per, all_cos = {}, []
+    for i, (sv, want) in enumerate(zip(ours, fixture["weights"])):
+        mine = {int(k): float(v) for k, v in zip(sv.indices, sv.values)}
+        c = sparse_cosine({int(k): v for k, v in want.items()}, mine)
+        lang = "en" if fixture.get("lang", [None] * len(ours))[i] == "en" else "flag"
+        per[f"{lang}-{i}"] = c
+        all_cos.append(c)
+    return {"all": _stats(all_cos), "en": _stats(all_cos), "per_text": per}
+
+
 def measure_sparse(index: int, info, directory: Path, texts: list[dict]) -> dict:
     from libembedding import SparseTextEmbedding
 
+    if info.model_code == "BAAI/bge-m3":
+        return measure_bge_m3_sparse()
     ref = Reference(directory, info.model_file, min(info.max_tokens, MAX_LEN_CAP))
     items = [(t["id"], t["script"], t["text"]) for t in texts]
     emb = SparseTextEmbedding(
