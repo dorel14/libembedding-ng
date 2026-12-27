@@ -1,6 +1,32 @@
 # CHANGELOG
 
 
+## v2.5.0 (2026-12-27)
+
+### Bug Fixes
+
+- **sparse**: Bge-m3 sparse weights from its sparse head
+  ([#223](https://github.com/dorel14/libembedding-ng/pull/223),
+  [`e52c10a`](https://github.com/dorel14/libembedding-ng/commit/e52c10ae416cdfee37e39f82f9a8f0fd23662b13))
+
+### Chores
+
+- **release**: Sync version stamps to 2.5.0 [skip ci]
+  ([`d7836ab`](https://github.com/dorel14/libembedding-ng/commit/d7836abe6002c5145682c16f88045a360ef8bc05))
+
+### Features
+
+- **sparse**: Inference-free queries and the INT8 OpenSearch multilingual model
+  ([#220](https://github.com/dorel14/libembedding-ng/pull/220),
+  [`dbc77f7`](https://github.com/dorel14/libembedding-ng/commit/dbc77f7e52c300d82421862a609cbe8e0050fd09))
+
+### Testing
+
+- **sparse**: No internal symbol on Windows, no tokenizers dependency in CI
+  ([#220](https://github.com/dorel14/libembedding-ng/pull/220),
+  [`c646169`](https://github.com/dorel14/libembedding-ng/commit/c646169b25477b9ba20d000930066d1704e8ef3b))
+
+
 ## v2.4.0 (2026-12-27)
 
 ### Chores
