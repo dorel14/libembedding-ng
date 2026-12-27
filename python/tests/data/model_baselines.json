@@ -283,6 +283,12 @@
    "mean": 1.0,
    "en_core_min": 1.0
   },
+  "sparse|dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8|model.onnx": {
+   "family": "wordpiece",
+   "min": 1.0,
+   "mean": 1.0,
+   "en_core_min": 1.0
+  },
   "reranker|jinaai/jina-reranker-v1-turbo-en|onnx/model.onnx": {
    "family": "bpe-other",
    "pearson": 1.0

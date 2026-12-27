@@ -119,6 +119,7 @@ typedef enum {
     LEMBED_SPARSE_SPLADE_PP_V1 = 0,
     LEMBED_SPARSE_BGE_M3,
     LEMBED_SPARSE_SPLADE_PP_V1_INT8,
+    LEMBED_SPARSE_OPENSEARCH_MULTILINGUAL_V1_INT8,
     LEMBED_SPARSE_MODEL_COUNT,
 } lembed_sparse_model_t;
 
@@ -368,6 +369,8 @@ lembed_status_t lembed_sparse_text_embedding_create_from_path(const char* dir_pa
 lembed_status_t lembed_sparse_text_embedding_create_from_gguf_path(const char* path, const lembed_sparse_options_t* options, lembed_sparse_embedding_ctx_t** out);
 lembed_status_t lembed_sparse_text_embedding_create_from_gguf_model(const char* repo, const char* filename, const lembed_sparse_options_t* options, lembed_sparse_embedding_ctx_t** out);
 lembed_status_t lembed_sparse_text_embedding_embed(lembed_sparse_embedding_ctx_t* ctx, const char* const* texts, int num_texts, int batch_size, const lembed_sparse_options_t* sparse_opts, lembed_sparse_embeddings_t* result);
+lembed_status_t lembed_sparse_text_embedding_embed_query(lembed_sparse_embedding_ctx_t* ctx, const char* const* texts, int num_texts, const lembed_sparse_options_t* sparse_opts, lembed_sparse_embeddings_t* result);
+int lembed_sparse_text_embedding_has_query_idf(const lembed_sparse_embedding_ctx_t* ctx);
 const lembed_model_desc_t* lembed_sparse_text_embedding_desc(const lembed_sparse_embedding_ctx_t* ctx);
 const char* lembed_sparse_text_embedding_model_name(const lembed_sparse_embedding_ctx_t* ctx);
 lembed_status_t lembed_sparse_text_embedding_set_max_batch_tokens(lembed_sparse_embedding_ctx_t* ctx, int max_batch_tokens);

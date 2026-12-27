@@ -372,6 +372,18 @@ static const lembed_model_info_t lembed__sparse_models[] = {
     { "dorel14/Splade_PP_en_v1-int8", "dorel14/Splade_PP_en_v1-int8",
       "model.onnx", "SPLADE++ v1, INT8 (2.5x faster on CPU, same quality)",
       0, 512, 0, LEMBED_QUANTIZATION_DYNAMIC },
+    /* LEMBED_SPARSE_OPENSEARCH_MULTILINGUAL_V1_INT8: OpenSearch's multilingual
+     * sparse model (15 languages, French included), exported to ONNX and made
+     * INT8 by github.com/dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8
+     * (layer 9's FFN output kept in FP32). Asymmetric: documents go through the
+     * model, queries are weighted by idf.json with no model run
+     * (lembed_sparse_text_embedding_embed_query). French Alloprof (#220):
+     * nDCG@10 0.540 against 0.549 in FP32 and 0.429 for BM25; 4.4 docs/s on
+     * 2 cores, 3.6 times FP32. */
+    { "dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8",
+      "dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8",
+      "model.onnx", "OpenSearch multilingual sparse v1, INT8 (15 languages, IDF queries)",
+      0, 512, 0, LEMBED_QUANTIZATION_DYNAMIC },
 };
 
 /* =========================================================================
@@ -498,6 +510,9 @@ static const lembed__additional_files_entry_t lembed__additional_files[] = {
      * session fails to load the model. */
     { LEMBED_TEXT_BGE_SMALL_EN_V15_INT8, LEMBED__MODEL_TYPE_TEXT, { "onnx/model_quantized.onnx_data", NULL } },
     { LEMBED_SPARSE_BGE_M3,         LEMBED__MODEL_TYPE_SPARSE,   { "onnx/model.onnx_data", "onnx/Constant_7_attr__value", NULL } },
+    /* The query weights: without them the model would be run on queries,
+     * which it was not trained for (-5 points of nDCG@10 on French, #220). */
+    { LEMBED_SPARSE_OPENSEARCH_MULTILINGUAL_V1_INT8, LEMBED__MODEL_TYPE_SPARSE, { "idf.json", NULL } },
     { LEMBED_RERANKER_BGE_V2_M3,    LEMBED__MODEL_TYPE_RERANKER, { "model.onnx.data", NULL } },
     /* The multivector loader reads its projection size, marker ids and lengths
      * from onnx_config.json; the generic downloader does not fetch it. */
@@ -573,6 +588,7 @@ static const lembed__model_size_t lembed__model_sizes[] = {
     /* sparse */
     { "Qdrant/Splade_PP_en_v1", "model.onnx", 532 },
     { "dorel14/Splade_PP_en_v1-int8", "model.onnx", 206 },
+    { "dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8", "model.onnx", 503 },
     /* image */
     { "Qdrant/clip-ViT-B-32-vision", "model.onnx", 352 },
     { "Qdrant/resnet50-onnx", "model.onnx", 94 },
