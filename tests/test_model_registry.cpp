@@ -73,7 +73,7 @@ int main(void) {
         lembed_status_t s = lembed_list_sparse_models(&models, &count);
         ASSERT(s == LEMBED_OK, "list sparse models OK");
         ASSERT(count == LEMBED_SPARSE_MODEL_COUNT, "sparse count matches");
-        ASSERT(count == 2, "2 sparse models");
+        ASSERT(count == 3, "3 sparse models");
     }
 
     /* Test: image models */
@@ -343,6 +343,21 @@ int main(void) {
                "MiniLM _Q readable");
         ASSERT(minilm_q.quantization == LEMBED_QUANTIZATION_DYNAMIC,
                "MiniLM _Q still declares dynamic INT8");
+    }
+
+    /* The INT8 SPLADE++ entry: found by its repository, dynamic INT8, and
+     * appended after the existing sparse entries (their indices do not move). */
+    {
+        ASSERT(lembed_find_sparse_model_by_code("dorel14/Splade_PP_en_v1-int8") ==
+                   (int)LEMBED_SPARSE_SPLADE_PP_V1_INT8,
+               "INT8 SPLADE found by its repository");
+        ASSERT(LEMBED_SPARSE_SPLADE_PP_V1 == 0 && LEMBED_SPARSE_BGE_M3 == 1,
+               "existing sparse indices unchanged");
+        lembed_model_info_t si;
+        ASSERT(lembed_get_sparse_model_info(LEMBED_SPARSE_SPLADE_PP_V1_INT8, &si) == LEMBED_OK,
+               "INT8 SPLADE readable");
+        ASSERT(si.quantization == LEMBED_QUANTIZATION_DYNAMIC && si.max_tokens == 512,
+               "INT8 SPLADE declares dynamic INT8 and 512 tokens");
     }
 
     /* BGE-small now has a real INT8 sibling, so quantization="dynamic" resolves

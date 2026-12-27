@@ -13,7 +13,8 @@
  * files. Part B uses the dynamic int8 variant of all-MiniLM-L6-v2 from the
  * local cache and is skipped when it is absent. Part C does the same for the
  * int8 jina-reranker-v1-turbo-en: one pair per run, same score alone or among
- * other pairs. Never downloads.
+ * other pairs. Part E: the INT8 SPLADE++ sparse entry, one text per run, same
+ * weights alone or in a batch. Never downloads.
  *
  * Auteur: David Orel
  * Version: 1.16.7
@@ -27,6 +28,7 @@
 #include <libembedding/libembedding.h>
 #include <libembedding/detail/onnx_quant_detect.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -37,6 +39,7 @@
 #include <iterator>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -392,12 +395,78 @@ static void part_c_reranker() {
     }
 }
 
+/* Part E: the INT8 SPLADE++ registry entry (dorel14/Splade_PP_en_v1-int8)
+ * runs one text per call too, and a text gets the same weights alone or in a
+ * batch. Skipped when the model is not cached. */
+static void part_e_sparse_registry() {
+    lembed_sparse_options_t opts = lembed_sparse_options_default();
+    opts.model = LEMBED_SPARSE_SPLADE_PP_V1_INT8;
+    opts.offline = 1;
+    lembed_sparse_embedding_ctx_t* ctx = nullptr;
+    if (lembed_sparse_text_embedding_create(&opts, &ctx) != LEMBED_OK) {
+        printf("SKIP part E: %s\n", lembed_last_error());
+        return;
+    }
+    const std::vector<const char*> texts = {
+        "What is the capital of France?",
+        "Paris is the capital and most populous city of France.",
+        "Hi.",
+        "Sparse retrieval assigns a weight to every vocabulary term of a long "
+        "document, and a short query reuses the same vocabulary.",
+    };
+    using Weights = std::vector<std::pair<int32_t, float>>;
+    auto run = [&](const std::vector<const char*>& in, std::vector<Weights>& out) {
+        lembed_sparse_embeddings_t r;
+        r.items = nullptr; r.count = 0;
+        if (lembed_sparse_text_embedding_embed(ctx, in.data(), (int)in.size(), 32,
+                                               nullptr, &r) != LEMBED_OK)
+            return false;
+        out.clear();
+        for (int i = 0; i < r.count; i++) {
+            Weights w;
+            for (int k = 0; k < r.items[i].length; k++)
+                w.emplace_back(r.items[i].indices[k], r.items[i].values[k]);
+            std::sort(w.begin(), w.end());
+            out.push_back(std::move(w));
+        }
+        lembed_sparse_embeddings_free(&r);
+        return true;
+    };
+
+    lembed_stats_t before, after;
+    lembed_sparse_text_embedding_stats(ctx, &before);
+    std::vector<Weights> batch;
+    ASSERT(run(texts, batch) && batch.size() == texts.size(), "embed the sparse batch");
+    lembed_sparse_text_embedding_stats(ctx, &after);
+    ASSERT(after.batches_run - before.batches_run == texts.size(),
+           "INT8 SPLADE entry: one ONNX run per text");
+
+    bool same = batch.size() == texts.size();
+    for (size_t i = 0; same && i < texts.size(); i++) {
+        std::vector<Weights> one;
+        if (!run({texts[i]}, one) || one.size() != 1 || one[0].size() != batch[i].size()) {
+            same = false;
+            break;
+        }
+        for (size_t k = 0; k < one[0].size(); k++) {
+            if (one[0][k].first != batch[i][k].first ||
+                std::fabs(one[0][k].second - batch[i][k].second) > 1e-6f) {
+                same = false;
+                break;
+            }
+        }
+    }
+    ASSERT(same, "INT8 SPLADE entry: same weights alone and in a batch");
+    lembed_sparse_text_embedding_free(ctx);
+}
+
 int main() {
     part_a_detector();
     part_a2_walker();
     part_d_scan_dir();
     part_b_registry_variant();
     part_c_reranker();
+    part_e_sparse_registry();
     printf("\n%d passed, %d failed\n", passes, failures);
     return failures > 0 ? 1 : 0;
 }

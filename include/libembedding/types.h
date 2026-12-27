@@ -180,6 +180,7 @@ typedef enum {
 typedef enum {
     LEMBED_SPARSE_SPLADE_PP_V1 = 0,     /* default */
     LEMBED_SPARSE_BGE_M3,
+    LEMBED_SPARSE_SPLADE_PP_V1_INT8,    /* dynamic int8, one text per run */
     LEMBED_SPARSE_MODEL_COUNT,
 } lembed_sparse_model_t;
 

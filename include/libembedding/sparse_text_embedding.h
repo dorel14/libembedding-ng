@@ -279,6 +279,12 @@ lembed_status_t lembed_sparse_text_embedding_create(
         ctx->session.load_from_file(onnx_path.c_str(),
                                     options->num_threads,
                                     (int)options->provider);
+        /* Only quantized entries are scanned (an FP32 export has no
+         * DynamicQuantizeLinear): their int8 scale spans the whole batch, so
+         * each text runs alone, as for a local folder. */
+        ctx->one_text_per_run =
+            info.quantization != LEMBED_QUANTIZATION_NONE &&
+            lembed::detail::onnx_file_uses_dynamic_quantization(onnx_path);
 
         std::string tok_path = model_dir + "/tokenizer.json";
         ctx->tokenizer.load_from_file(tok_path, ctx->max_length);
