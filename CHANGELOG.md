@@ -1,6 +1,19 @@
 # CHANGELOG
 
 
+## v2.4.0 (2026-12-27)
+
+### Chores
+
+- **release**: Sync version stamps to 2.4.0 [skip ci]
+  ([`38c1d78`](https://github.com/dorel14/libembedding-ng/commit/38c1d78a1754651f88a14afd29a42d180a06f12f))
+
+### Features
+
+- **registry**: Add the INT8 SPLADE++ v1 sparse model (dorel14/Splade_PP_en_v1-int8)
+  ([`afd7d07`](https://github.com/dorel14/libembedding-ng/commit/afd7d070d84ed0ded26871e08cbf78b65e3b4985))
+
+
 ## v2.3.1 (2026-12-26)
 
 ### Bug Fixes
