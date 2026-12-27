@@ -41,6 +41,22 @@ def _storage_format(value: str) -> int:
     return fmt
 
 
+def _prune(embeddings: list[SparseEmbedding], ratio: float | None) -> list[SparseEmbedding]:
+    """Keep, in each vector, the weights >= ratio * its largest weight."""
+    if not ratio:
+        return embeddings
+    if not 0.0 < ratio <= 1.0:
+        raise ValueError(f"prune_ratio must be in (0, 1], got {ratio}")
+    out = []
+    for e in embeddings:
+        if e.values.size == 0:
+            out.append(e)
+            continue
+        keep = e.values >= ratio * float(e.values.max())
+        out.append(SparseEmbedding(indices=e.indices[keep], values=e.values[keep]))
+    return out
+
+
 def _build_options(
     *,
     provider: str,
@@ -364,8 +380,12 @@ class SparseTextEmbedding(_NativeHandle):
         top_terms: int | None = None,
         min_weight: float | None = None,
         storage_format: str | None = None,
+        prune_ratio: float | None = None,
     ) -> list[SparseEmbedding]:
         """Embed texts into sparse vectors.
+
+        For an asymmetric model (``inference_free_queries`` is True), this
+        encodes documents; encode the queries with ``query_embed()``.
 
         Args:
             texts: List of strings to embed.
@@ -374,6 +394,10 @@ class SparseTextEmbedding(_NativeHandle):
             min_weight: Override minimum weight threshold (None = use constructor value).
             storage_format: Override output format - "dict" or "index_order"
                 (None = use constructor value).
+            prune_ratio: Keep only the weights of at least this fraction of the
+                vector's largest weight (None or 0 = keep all). The OpenSearch
+                models use 0.1: on French Alloprof it halves the terms per
+                document (209 -> 114) for -0.1 point of nDCG@10.
 
         Returns:
             List of SparseEmbedding with indices (int32) and values (float32).
@@ -384,28 +408,8 @@ class SparseTextEmbedding(_NativeHandle):
             return []
 
         bs = self._batch_size if batch_size is None else batch_size
-
-        encoded = [t.encode("utf-8") for t in texts]
-        c_strs = [ffi.new("char[]", e) for e in encoded]
-        c_texts = ffi.new("char*[]", c_strs)
-
-        # Prepare sparse options for per-call overrides
-        sparse_opts = ffi.NULL
-        sparse_opts_ptr = ffi.NULL
-        if top_terms is not None or min_weight is not None or storage_format is not None:
-            sparse_opts_ptr = ffi.new("lembed_sparse_options_t *")
-            sparse_opts = sparse_opts_ptr[0]
-            # Copy current context options as base
-            sparse_opts.top_k = self._sparse_opts.top_k
-            sparse_opts.min_weight = self._sparse_opts.min_weight
-            sparse_opts.storage_format = self._sparse_opts.storage_format
-            # Apply overrides
-            if top_terms is not None:
-                sparse_opts.top_k = top_terms
-            if min_weight is not None:
-                sparse_opts.min_weight = min_weight
-            if storage_format is not None:
-                sparse_opts.storage_format = _storage_format(storage_format)
+        _buffers, c_texts = self._c_texts(texts)  # the buffers live until the call returns
+        sparse_opts_ptr = self._call_opts(top_terms, min_weight, storage_format)
 
         result = ffi.new("lembed_sparse_embeddings_t *")
         # cffi releases the GIL for the duration of the C call on its own.
@@ -414,6 +418,84 @@ class SparseTextEmbedding(_NativeHandle):
                 ctx, c_texts, n, bs, sparse_opts_ptr, result
             )
         )
+        return _prune(self._take(result), prune_ratio)
+
+    def query_embed(
+        self,
+        texts: list[str],
+        *,
+        top_terms: int | None = None,
+        min_weight: float | None = None,
+        storage_format: str | None = None,
+    ) -> list[SparseEmbedding]:
+        """Embed search queries.
+
+        With an asymmetric model that ships IDF weights
+        (``inference_free_queries`` is True, e.g.
+        opensearch-neural-sparse-encoding-*), no model runs: a query is its
+        own distinct tokens, special tokens excluded, each weighted by its
+        IDF. That is how those models were trained, and it is much better
+        than encoding queries with the model (French Alloprof: nDCG@10 0.549
+        against 0.495). For every other model this is ``embed(texts)``.
+
+        Args:
+            texts: Queries.
+            top_terms, min_weight, storage_format: As in ``embed()``.
+
+        Returns:
+            List of SparseEmbedding with indices (int32) and values (float32).
+        """
+        ctx = self._check_open()
+        if not self.inference_free_queries:
+            return self.embed(texts, top_terms=top_terms, min_weight=min_weight,
+                              storage_format=storage_format)
+        n = len(texts)
+        if n == 0:
+            return []
+        _buffers, c_texts = self._c_texts(texts)  # the buffers live until the call returns
+        sparse_opts_ptr = self._call_opts(top_terms, min_weight, storage_format)
+        result = ffi.new("lembed_sparse_embeddings_t *")
+        check_status(
+            lib.lembed_sparse_text_embedding_embed_query(
+                ctx, c_texts, n, sparse_opts_ptr, result
+            )
+        )
+        return self._take(result)
+
+    @property
+    def inference_free_queries(self) -> bool:
+        """True when the model has IDF weights for queries (``query_embed()``
+        then runs no model), as the OpenSearch asymmetric models do."""
+        return bool(lib.lembed_sparse_text_embedding_has_query_idf(self._check_open()))
+
+    @staticmethod
+    def _c_texts(texts: list[str]):
+        # The char[] buffers must outlive the call: return them with the array.
+        c_strs = [ffi.new("char[]", t.encode("utf-8")) for t in texts]
+        return c_strs, ffi.new("char*[]", c_strs)
+
+    def _call_opts(self, top_terms, min_weight, storage_format):
+        """Per-call overrides, or NULL to use the context's values."""
+        if top_terms is None and min_weight is None and storage_format is None:
+            return ffi.NULL
+        sparse_opts_ptr = ffi.new("lembed_sparse_options_t *")
+        sparse_opts = sparse_opts_ptr[0]
+        # Copy current context options as base
+        sparse_opts.top_k = self._sparse_opts.top_k
+        sparse_opts.min_weight = self._sparse_opts.min_weight
+        sparse_opts.storage_format = self._sparse_opts.storage_format
+        # Apply overrides
+        if top_terms is not None:
+            sparse_opts.top_k = top_terms
+        if min_weight is not None:
+            sparse_opts.min_weight = min_weight
+        if storage_format is not None:
+            sparse_opts.storage_format = _storage_format(storage_format)
+        return sparse_opts_ptr
+
+    @staticmethod
+    def _take(result) -> list[SparseEmbedding]:
+        """Copy a C result into numpy arrays, then free it."""
         try:
             embeddings = []
             for i in range(result.count):

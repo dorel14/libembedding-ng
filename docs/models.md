@@ -237,8 +237,32 @@ Tout autre fichier GGUF reste chargeable par chemin ; le registre ne recense que
 | Nom HuggingFace | Dim | Tokens max | Description | Licence |
 |-----------------|-----|-----------|-------------|---------|
 | `prithivida/Splade_PP_en_v1` | variable | 512 | SPLADE++ v1 (défaut) | Apache-2.0 |
-| `BAAI/bge-m3` | variable | 8192 | BGE-M3, 100+ langues | MIT |
+| `BAAI/bge-m3` | variable | 8192 | BGE-M3, 100+ langues : poids lexicaux de sa tête sparse, un par jeton du texte (Alloprof FR, nDCG@10 0,524, 0,54 doc/s sur 2 vCPU) | MIT |
 | `dorel14/Splade_PP_en_v1-int8` | variable | 512 | SPLADE++ v1 en INT8 : 2,5 fois plus rapide sur CPU, même qualité | Apache-2.0 |
+| `dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8` | variable | 512 | OpenSearch multilingue v1 en INT8 : 15 langues dont le français, requêtes sans inférence | Apache-2.0 |
+
+**Pour du texte français, prenez `dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8`.**
+C'est le modèle multilingue d'OpenSearch, exporté en ONNX et quantifié en INT8 par
+[dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8](https://github.com/dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8).
+La projection FFN de la couche 9 y reste en FP32, car c'est elle qui porte l'essentiel de
+l'erreur de quantification. Le modèle fait 503 Mo.
+
+Il est asymétrique : les documents passent par le modèle (`embed()`), les requêtes non.
+`query_embed()` pondère les tokens de la requête par `idf.json`, sans faire tourner le
+modèle. Encoder les requêtes avec `embed()` coûte 5 points de nDCG@10.
+
+Mesures (#220) sur `mteb/AlloprofRetrieval`, 300 requêtes et 1 000 documents, sur 2 vCPU :
+
+| | nDCG@10 | Recall@100 | docs/s |
+|---|---:|---:|---:|
+| BM25 | 0,429 | 0,803 | — |
+| SPLADE++ anglais INT8 | 0,317 | 0,770 | 2,1 |
+| OpenSearch FP32 | 0,549 | 0,883 | 1,2 |
+| OpenSearch INT8 (registry) | 0,540 | 0,887 | 4,4 |
+
+`embed(..., prune_ratio=0.1)` divise par deux le nombre de termes par document, pour
+0,1 point de nDCG@10. Les tokens spéciaux sont retirés des vecteurs de documents, comme à
+l'entraînement.
 
 `dorel14/Splade_PP_en_v1-int8` est le même modèle, avec les poids des MatMul en INT8
 (par canal, activations dynamiques) : 206 Mo au lieu de 532. Il est construit et
@@ -358,7 +382,7 @@ dans la même ligne. Les modèles plus gros (jusqu'à 2,3 Go) ont été mesurés
 | Splade_PP_en_v1 (sparse, cosinus des vecteurs) | WordPiece | 1,000 / 1,000 | 1,000 | validé |
 | paraphrase-multilingual-MiniLM-L12-v2, paraphrase-multilingual-mpnet-base-v2 | Unigram (SentencePiece) | 1,000 / 1,000 | 1,000 | validé |
 | multilingual-e5-small / base / large | Unigram (SentencePiece) | 1,000 / 1,000 | 1,000 | validé |
-| bge-m3 (dense et sparse) | Unigram (SentencePiece) | 1,000 / 1,000 | 1,000 | validé |
+| bge-m3 (dense et sparse ; sparse comparé aux poids lexicaux de FlagEmbedding) | Unigram (SentencePiece) | 1,000 / 1,000 | 1,000 | validé ; sparse juste depuis #221 (avant : la recette SPLADE lue sur les 1024 dimensions cachées, vecteurs sans rapport avec le texte) |
 | clip-vit-base-patch32 (texte) | BPE byte-level | 1,000 / 1,000 | 1,000 | validé |
 | jina-embeddings-v2-base-code | BPE byte-level | 1,000 / 1,000 | 1,000 | validé |
 | modernbert-embed-large | BPE byte-level | 1,000 / 1,000 | 1,000 | validé depuis 2.0.4 (avant : moyenne 0,70, les fusions BPE écrites en paires `["a", "b"]` étaient ignorées) |

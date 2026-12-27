@@ -8,6 +8,7 @@
 #include <libembedding/detail/pooling.hpp>
 #include <libembedding/detail/normalize.hpp>
 #include <libembedding/detail/sparse_postprocess.hpp>
+#include <libembedding/detail/bge_m3_sparse_head.hpp>
 
 #include <cmath>
 #include <cstdio>
@@ -193,6 +194,30 @@ int main() {
                     "Index-order format preserves the selected weight");
         ASSERT_NEAR(sparse.values[1], 0.8f, 1e-6f,
                     "Index-order format keeps index-weight associations");
+    }
+
+    /* bge-m3 sparse head (#221): one weight per input token, relu(h.W + b),
+     * largest weight per token id, skipped ids and padding dropped. A hidden
+     * state of s * W gives the weight s * |W|^2 + b, so the expected values
+     * follow from the head's own numbers. */
+    {
+        using lembed::detail::kBgeM3Hidden;
+        using lembed::detail::kBgeM3SparseBias;
+        using lembed::detail::kBgeM3SparseWeight;
+        double norm2 = 0.0;
+        for (int k = 0; k < kBgeM3Hidden; k++) norm2 += (double)kBgeM3SparseWeight[k] * kBgeM3SparseWeight[k];
+        const float scales[6] = { 100.0f, 50.0f, 200.0f, -1000.0f, 300.0f, 400.0f };
+        const int64_t ids[6] = { 0, 7, 7, 9, 2, 1 };    /* <s>, 7 twice, 9, </s>, <pad> */
+        const int64_t mask[6] = { 1, 1, 1, 1, 1, 0 };
+        std::vector<float> hidden(6 * (size_t)kBgeM3Hidden);
+        for (int t = 0; t < 6; t++)
+            for (int k = 0; k < kBgeM3Hidden; k++)
+                hidden[(size_t)t * kBgeM3Hidden + k] = scales[t] * kBgeM3SparseWeight[k];
+        auto r = lembed::detail::bge_m3_token_weights(hidden.data(), ids, mask, 6, { 0, 2, 1, 3 });
+        ASSERT(r.indices.size() == 1 && r.indices[0] == 7,
+               "bge-m3: skipped ids, padding and negative weights are dropped");
+        ASSERT_NEAR(r.values[0], (float)(200.0 * norm2 + kBgeM3SparseBias), 1e-5f,
+                    "bge-m3: a repeated token keeps its largest weight");
     }
 
     printf("\n%d passed, %d failed\n", passes, failures);

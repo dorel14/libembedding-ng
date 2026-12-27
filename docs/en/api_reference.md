@@ -143,13 +143,17 @@ SparseTextEmbedding(
 | HuggingFace name | Description |
 |------------------|-------------|
 | `prithivida/Splade_PP_en_v1` | SPLADE++ (default) |
-| `BAAI/bge-m3` | Multilingual BGE-M3 |
+| `BAAI/bge-m3` | Multilingual BGE-M3 (FlagEmbedding's lexical weights, fixed by #221) |
+| `dorel14/Splade_PP_en_v1-int8` | SPLADE++ in INT8 |
+| `dorel14/opensearch-neural-sparse-encoding-multilingual-v1-int8` | OpenSearch multilingual (15 languages), IDF queries |
 
 #### Methods and properties
 
 | Member | Type | Description |
 |--------|------|-------------|
-| `embed(texts, batch_size=0)` | `list[SparseEmbedding]` | Returns a list of `SparseEmbedding` objects |
+| `embed(texts, batch_size=0, prune_ratio=None)` | `list[SparseEmbedding]` | Encodes documents. `prune_ratio` (e.g. `0.1`) keeps only the weights of at least that fraction of the vector's largest weight |
+| `query_embed(texts)` | `list[SparseEmbedding]` | Encodes queries. With an asymmetric model (`inference_free_queries`), without running the model: the query's tokens weighted by `idf.json`. Otherwise the same as `embed()` |
+| `inference_free_queries` | `bool` (property) | `True` when the model ships IDF weights for queries |
 | `batch_size` | `int` (property) | Configured batch size |
 | `name` | `str` (property) | Model name |
 | `backend` | `str` (property) | `"onnxruntime"` or `"ggml-sparse"` (the library's own ggml runtime for GGUF SPLADE models, not llama.cpp) |
