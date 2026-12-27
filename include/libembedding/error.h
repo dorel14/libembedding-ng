@@ -3,7 +3,7 @@
  * error.h - Error codes and error reporting
  *
  * Auteur: Adib Mohsin (pacifio/libembedding), David Orel
- * Version: 2.3.1
+ * Version: 2.4.0
  *
  * SPDX-License-Identifier: MIT
  */

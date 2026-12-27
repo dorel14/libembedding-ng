@@ -3,7 +3,7 @@
  * Detects ONNX graphs that quantize their activations at run time
  *
  * Auteur: David Orel
- * Version: 2.3.1
+ * Version: 2.4.0
  *
  * SPDX-License-Identifier: MIT
  */

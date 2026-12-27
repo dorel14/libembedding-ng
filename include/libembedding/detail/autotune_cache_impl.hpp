@@ -3,7 +3,7 @@
  * Autotuning cache with full hardware+software+model fingerprint
  *
  * Auteur: David Orel
- * Version: 2.3.1
+ * Version: 2.4.0
  *
  * SPDX-License-Identifier: MIT
  */
