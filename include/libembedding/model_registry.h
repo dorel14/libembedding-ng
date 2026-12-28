@@ -481,6 +481,14 @@ static const lembed_model_info_t lembed__reranker_models[] = {
     { "Horizon-Labs/multilingual-reranker-small", "Horizon-Labs/multilingual-reranker-small",
       "onnx/model_quantized.onnx", "Horizon Labs multilingual reranker small (INT8 embeddings, 40+ languages)",
       0, 512, 0, LEMBED_QUANTIZATION_STATIC },
+    /* LEMBED_RERANKER_MMINILM_L12_MMARCO: 118M, 384 hidden dimensions,
+     * Apache-2.0, trained on mMARCO (14 languages, French included). The
+     * fastest multilingual reranker here. The repository also has a signed
+     * file (model_qint8_avx512_vnni.onnx), faster still, but its weights use
+     * the full 8 bits and overflow on x86 CPUs without VNNI. */
+    { "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1", "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "onnx/model_quint8_avx2.onnx", "mMiniLMv2 L12 multilingual reranker (dynamic INT8, 14 languages)",
+      0, 512, 0, LEMBED_QUANTIZATION_DYNAMIC },
 };
 
 /* =========================================================================
@@ -604,6 +612,7 @@ static const lembed__model_size_t lembed__model_sizes[] = {
     { "jinaai/jina-reranker-v1-turbo-en", "onnx/model_quantized.onnx", 38 },
     { "onnx-community/gte-multilingual-reranker-base", "onnx/model_quantized.onnx", 325 },
     { "Horizon-Labs/multilingual-reranker-small", "onnx/model_quantized.onnx", 268 },
+    { "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1", "onnx/model_quint8_avx2.onnx", 119 },
     /* multivector */
     { "answerdotai/answerai-colbert-small-v1", "vespa_colbert.onnx", 127 },
 };

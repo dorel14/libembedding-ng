@@ -155,7 +155,7 @@ with minimal overhead (~13%).
 - **45 text embedding models** (BGE, MiniLM, Nomic, E5, CLIP, Jina, GTE, Snowflake, ModernBERT, EmbeddingGemma, etc.) with quantized variants
 - **2 sparse embedding models** (SPLADE++, BGE-M3)
 - **6 image embedding models** (CLIP ViT-B-32, ResNet-50, Unicom, Nomic Vision, CLIP ViT-B-32 INT8 quantized)
-- **7 reranker models** (BGE Reranker, Jina Reranker, Jina V1 Turbo INT8 quantized, GTE multilingual INT8, Horizon Labs multilingual small)
+- **8 reranker models** (BGE Reranker, Jina Reranker, Jina V1 Turbo INT8 quantized, GTE multilingual INT8, Horizon Labs multilingual small, mMiniLM multilingual INT8)
 - **llama.cpp / GGUF backend** — run any `.gguf` embedding model (Q4_K_M, Q8_0, etc.)
 - **Unified auto-tuner** — single API (`autotune_unified`) for tuning text, sparse, image, and reranker workloads
 - **Autotune cache with hardware fingerprint** — results cached by CPU + OS + RAM + software version for instant re-configuration
@@ -675,6 +675,7 @@ lembed_reranker_free(reranker);
 | `LEMBED_RERANKER_JINA_V1_TURBO_EN_QUANTIZED` | jinaai/jina-reranker-v1-turbo-en (INT8) |
 | `LEMBED_RERANKER_GTE_MULTILINGUAL_BASE` | Alibaba-NLP/gte-multilingual-reranker-base (multilingual, INT8) |
 | `LEMBED_RERANKER_HORIZON_MULTILINGUAL_SMALL` | Horizon-Labs/multilingual-reranker-small (multilingual, INT8 embeddings) |
+| `LEMBED_RERANKER_MMINILM_L12_MMARCO` | cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 (multilingual, INT8, fastest) |
 
 ---
 

@@ -68,6 +68,7 @@ ADR-004 plans to remove both from the registry; they are still listed in 2.0.4.
 | reranker | jina-reranker-v2-base-multilingual | jinaai/… | CC-BY-NC-4.0 (**blocked**) | — |
 | reranker | gte-multilingual-reranker-base (int8) | onnx-community/gte-multilingual-reranker-base (third-party ONNX export) | Apache-2.0 | none |
 | reranker | multilingual-reranker-small (int8 embeddings) | Horizon-Labs/multilingual-reranker-small | Apache-2.0 (base model mmBERT-small: MIT) | — |
+| reranker | mmarco-mMiniLMv2-L12-H384-v1 (int8) | cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 | Apache-2.0 (see Training data below) | — |
 
 ## GGUF registry (`include/libembedding/detail/gguf_registry_impl.hpp`)
 
@@ -102,8 +103,9 @@ Quantizing or converting a model does not change its licence.
 - **Unicom**: the original model repositories are no longer accessible; the only
   licence evidence is the Qdrant export (MIT) and the deepglint/unicom code (MIT).
 - **Training data**: ResNet-50 is trained on ImageNet, CLIP and Unicom on large web
-  image sets. Their licences cover the weights; the status of the training data is
-  outside this audit.
+  image sets. mmarco-mMiniLMv2-L12-H384-v1 is trained on translations of MS MARCO, a
+  dataset published for non-commercial research. Their licences cover the weights; the
+  status of the training data is outside this audit.
 
 ## Adding a model to a registry
 
