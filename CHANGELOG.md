@@ -1,6 +1,29 @@
 # CHANGELOG
 
 
+## v2.6.0 (2026-12-28)
+
+### Bug Fixes
+
+- **wheels**: Declare py3-none in the wheel metadata, not only in the file name
+  ([`b4204de`](https://github.com/dorel14/libembedding-ng/commit/b4204dee532cbf9b36b150be5259c407c3e56893))
+
+### Chores
+
+- **release**: Sync version stamps to 2.6.0 [skip ci]
+  ([`af5d206`](https://github.com/dorel14/libembedding-ng/commit/af5d206c76efe06ddfc1bf61e550882d53814e13))
+
+### Documentation
+
+- **roadmap**: Bring the roadmap up to 2.5.0
+  ([`c338c2c`](https://github.com/dorel14/libembedding-ng/commit/c338c2ceda20bf1c90dec9987381cc8cf43be270))
+
+### Features
+
+- **registry**: Add the mMiniLMv2-L12 multilingual reranker (dynamic INT8)
+  ([`d5fd26b`](https://github.com/dorel14/libembedding-ng/commit/d5fd26b43a53b4dfb60878044b1cd5fee77d7987))
+
+
 ## v2.5.0 (2026-12-27)
 
 ### Bug Fixes
