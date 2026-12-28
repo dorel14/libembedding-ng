@@ -265,6 +265,7 @@ Reranker(
 | `jinaai/jina-reranker-v1-turbo-en-quantized` | Jina Reranker v1 turbo English (INT8) |
 | `Alibaba-NLP/gte-multilingual-reranker-base` | GTE Reranker multilingue, 70+ langues (INT8) |
 | `Horizon-Labs/multilingual-reranker-small` | Horizon Labs Reranker small multilingue, 40+ langues (embeddings INT8) |
+| `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | mMiniLMv2 L12 multilingue, 14 langues, le plus rapide des multilingues (INT8) |
 
 > **`quantization=` ne change pas les poids du reranker.** Contrairement à
 > `TextEmbedding`, il ne résout pas l'entrée de registre : il ne règle que des

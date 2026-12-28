@@ -299,6 +299,22 @@ int main(void) {
                "horizon multilingual reranker has a download size");
     }
 
+    /* The unsigned INT8 file: the signed one overflows on x86 without VNNI. */
+    {
+        lembed_model_info_t mi;
+        memset(&mi, 0, sizeof(mi));
+        ASSERT(lembed_resolve_reranker_model("cross-encoder/mmarco-mMiniLMv2-L12-H384-v1") ==
+                   LEMBED_RERANKER_MMINILM_L12_MMARCO,
+               "mMiniLM multilingual reranker resolves by its name");
+        ASSERT(lembed_get_reranker_model_info(LEMBED_RERANKER_MMINILM_L12_MMARCO, &mi) ==
+                   LEMBED_OK && mi.quantization == LEMBED_QUANTIZATION_DYNAMIC &&
+                   mi.max_tokens == 512 &&
+                   strcmp(mi.model_file, "onnx/model_quint8_avx2.onnx") == 0,
+               "mMiniLM multilingual reranker entry");
+        ASSERT(lembed_model_download_size_mb(mi.model_code, mi.model_file) > 0,
+               "mMiniLM multilingual reranker has a download size");
+    }
+
     /* The Qdrant/*-onnx-Q entries ship FP16 weights behind a _Q suffix and a
      * "Quantized" description. Their initializers are all FLOAT16 and their graph
      * is ORT-optimized, so declaring them STATIC made quantization="static" hand

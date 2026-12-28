@@ -114,7 +114,7 @@ réseau, 78 % sans réseau ; le seuil garde de la marge si un téléchargement �
 - GPU (CUDA, DirectML, CoreML, TensorRT, Vulkan, Metal) : hors périmètre jusqu'après 1.x.
 - Ne jamais présumer qu'une quantification est plus rapide : mesurer.
 
-## 6. État de la roadmap (au 2026-12-26)
+## 6. État de la roadmap (au 2026-12-28)
 
 Le détail vit dans `.kilo/plans/roadmap.md` et `.kilo/plans/le11-corrections.md` ;
 cette section n'en est qu'un résumé.
@@ -242,8 +242,19 @@ Ouvert :
 - **#199** : mesuré après 2.3.0. INT8 dynamique par canal de SPLADE++ : ×2,5 (1,5 → 3,8 docs/s,
   i7-1065G7), nDCG@10 SciFact 0,8136 contre 0,8110 ; `MatMulNBits` 8 bits fidèle
   (cosinus 0,99993) mais à peine plus rapide, écarté. Note et recette dans
-  `docs/quantization.md` ; un dossier sparse INT8 dynamique passe un texte par run. Reste à
-  décider : publier ce fichier, nécessaire à une option `quantization` (nouvelle struct).
+  `docs/quantization.md` ; un dossier sparse INT8 dynamique passe un texte par run. Clos en
+  2.4.0 : le fichier est dans le registry (`dorel14/Splade_PP_en_v1-int8`), l'INT8 se
+  choisit par le nom du modèle, sans option `quantization`.
+- **2.3.1 à 2.5.0 publiées les 2026-12-26 et 27** :
+  - 2.3.1 (#216) : un reranker INT8 dynamique note plusieurs paires à la fois sur CPU, une par
+    thread (gte, 20 passages, 2 vCPU : 298 → 226 ms, scores identiques) ; un document seul est
+    plus lent (16 → 26 ms).
+  - 2.5.0 (#222) : sparse multilingue OpenSearch INT8. Modèle asymétrique : `query_embed()`
+    pondère les tokens de la requête par `idf.json`, sans modèle ; encoder les requêtes avec
+    `embed()` coûte 5 points de nDCG@10 (Alloprof).
+  - 2.5.0 (#223) : bge-m3 sparse passe par sa tête `sparse_linear`
+    (`detail/bge_m3_sparse_head.hpp`). Avant, la recette SPLADE lisait les 1024 dimensions
+    cachées comme des tokens : tout index bge-m3 sparse antérieur est à refaire.
 - **#206** : type `BPE_SENTENCEPIECE` (mmBERT, Gemma), choisi seulement si
   le JSON est entièrement compris ; 0 écart avec HF sur 9 378 textes (Horizon-Labs et
   embeddinggemma), Pearson 1,0 sur les scores de Horizon-Labs. D5 livré : `malloc_trim`

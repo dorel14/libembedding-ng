@@ -307,7 +307,7 @@ other names of the ONNX model keep loading the ONNX model.
 
 ---
 
-## Reranker models (7 models)
+## Reranker models (8 models)
 
 | HuggingFace name | Max tokens | Description | Licence |
 |------------------|-----------|-------------|---------|
@@ -318,6 +318,7 @@ other names of the ONNX model keep loading the ONNX model.
 | `jinaai/jina-reranker-v1-turbo-en` (quantized) | 8192 | Jina Reranker v1 turbo (INT8) | Apache-2.0 |
 | `Alibaba-NLP/gte-multilingual-reranker-base` | 8192 | GTE multilingual (70+ languages), dynamic INT8 | Apache-2.0 |
 | `Horizon-Labs/multilingual-reranker-small` | 512 | Horizon Labs multilingual small (40+ languages), INT8 embeddings | Apache-2.0 |
+| `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` | 512 | mMiniLMv2 L12 (14 languages), dynamic INT8, the fastest multilingual one | Apache-2.0 (trained on MS MARCO translations) |
 
 > **Multilingual reranker on a small CPU** (#203): `Alibaba-NLP/gte-multilingual-reranker-base`
 > (306M parameters, XLM-R tokenizer, 325 MB dynamic INT8 file) ranks 20 short French
@@ -333,6 +334,20 @@ other names of the ONNX model keep loading the ONNX model.
 > French passages in 1.0 to 1.1 s, against 1.1 to 1.2 s for gte, but loads more slowly (3.5 s
 > against 1.5 s: its tokenizer has 580,000 merges). It covers 40+ languages and 512 tokens
 > per pair by default; prefer gte for more languages.
+>
+> `cross-encoder/mmarco-mMiniLMv2-L12-H384-v1` (118M parameters, 119 MB) is for **short
+> passages under a tight latency**: 20 French passages of about 90 characters take 213 ms on
+> 2 cores of an i7-1065G7, against 535 ms for gte. Its quality depends on the texts:
+>
+> | Top 20 reranked | Short memories, French (MRR) | Short memories, English (MRR) | Alloprof, French (nDCG@10) |
+> |---|---:|---:|---:|
+> | No reranker (BM25 + e5-small) | 0.800 | 0.789 | 0.382 |
+> | gte-multilingual-reranker-base | 0.801 | 0.844 | 0.470 |
+> | mMiniLMv2-L12 | 0.827 | 0.837 | 0.414 |
+>
+> Prefer gte for long or specialised texts: on Alloprof (150 school questions, 1,000
+> documents) the mMiniLM gain is within noise. Short memories: 50 queries per language, so
+> one query is worth 0.02. Measured on 2026-12-28.
 
 > **Warning:** the project accepts only MIT-compatible licences. The CC-BY-NC-4.0 licence
 > of `jinaai/jina-reranker-v2-base-multilingual` is not (the model card restricts it to
@@ -404,6 +419,7 @@ The larger models (up to 2.3 GB) were measured on 2026-12-07; their baselines ar
 | bge-reranker-base, bge-reranker-v2-m3 (reranker, Pearson of the scores) | Unigram (SentencePiece) | 1.000 | n/a | validated |
 | gte-multilingual-reranker-base INT8 (reranker, Pearson of the scores, French, German, Spanish, Russian and Chinese pairs included) | Unigram (SentencePiece) | 1.000 | n/a | validated (#203) |
 | Horizon-Labs/multilingual-reranker-small INT8 embeddings (reranker, Pearson of the scores, same pairs) | BPE (SentencePiece-style) | 1.000 | n/a | validated (#206) |
+| mmarco-mMiniLMv2-L12-H384-v1 INT8 (reranker, Pearson of the scores, same pairs) | Unigram (SentencePiece) | 1.000 | n/a | validated |
 
 Reading: **every measured model matches the reference** on the whole multilingual
 corpus, whatever the tokenizer family (WordPiece, Unigram, byte-level BPE, `Whitespace`

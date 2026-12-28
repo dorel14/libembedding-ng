@@ -355,17 +355,15 @@ jobs:
 
       # Windows: onnxruntime DLLs already copied into the package above
 
-      # ── Normalize wheel tags to py3-none (cffi ABI mode is
-      #    Python-version-independent) ─────────────────────────────
-      - name: Normalize wheel tags to py3-none
+      # The wheel is built once and must install on every Python 3: uv reads the
+      # tags in its metadata, not the file name (#226).
+      - name: Check the wheel on another Python with uv
         shell: bash
         run: |
-          cd python/dist
-          for f in *.whl; do
-            newname=$(echo "$f" | sed 's/cp3[0-9]*-cp3[0-9]*/py3-none/')
-            if [ "$f" != "$newname" ]; then mv "$f" "$newname"; fi
-          done
-          ls -la
+          pip install uv
+          uv venv --python 3.14 "$RUNNER_TEMP/py314"
+          uv pip install --python "$RUNNER_TEMP/py314" python/dist/*.whl
+          uv pip check --python "$RUNNER_TEMP/py314"
 
       - name: List wheel contents
         shell: bash
@@ -378,11 +376,13 @@ jobs:
 
       # Every wheel carries the licence texts of what it bundles; a Linux wheel
       # grafts no libcurl (it is linked in statically) and macOS no Metal.
-      - name: Check licence texts and bundled libraries
+      - name: Check tags, licence texts and bundled libraries
         shell: bash
         run: |
           python - "${{ runner.os }}" python/dist/*.whl <<'EOF'
-          import sys, zipfile
+          import os, sys, zipfile
+          from packaging.tags import parse_tag
+          from packaging.utils import parse_wheel_filename
           system, wheels = sys.argv[1], sys.argv[2:]
           required = ["LICENSE", "licenses/THIRD_PARTY_NOTICES.md", "licenses/onnxruntime.LICENSE",
                       "licenses/onnxruntime.ThirdPartyNotices.txt", "licenses/llama.cpp.LICENSE",
@@ -395,7 +395,12 @@ jobs:
                        "macOS": ["libggml-metal"]}.get(system, [])
           failed = False
           for wheel in wheels:
-              names = zipfile.ZipFile(wheel).namelist()
+              archive = zipfile.ZipFile(wheel)
+              names = archive.namelist()
+              metadata = archive.read(next(n for n in names if n.endswith(".dist-info/WHEEL"))).decode()
+              tags = {t for line in metadata.splitlines() if line.startswith("Tag: ") for t in parse_tag(line[5:])}
+              if tags != parse_wheel_filename(os.path.basename(wheel))[3] or "-py3-none-" not in wheel:
+                  print(f"ERROR: {wheel} is not py3-none or declares other tags: {sorted(map(str, tags))}"); failed = True
               licences = {n.split(".dist-info/licenses/", 1)[1] for n in names if ".dist-info/licenses/" in n}
               for item in required:
                   if item not in licences:

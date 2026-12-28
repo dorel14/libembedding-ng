@@ -313,6 +313,10 @@
    "family": "bpe-other",
    "pearson": 1.0
   },
+  "reranker|cross-encoder/mmarco-mMiniLMv2-L12-H384-v1|onnx/model_quint8_avx2.onnx": {
+   "family": "unigram",
+   "pearson": 1.0
+  },
   "image|openai/clip-vit-base-patch32|model.onnx": {
    "family": "image",
    "min": 0.9997,

@@ -147,20 +147,13 @@ jobs:
           # The container ran as root.
           sudo chown -R "$(id -u):$(id -g)" .
 
-      # cffi ABI mode is Python-version-independent, as for the other wheels.
-      - name: Normalize the wheel tag to py3-none
-        run: |
-          cd python/dist
-          for f in *.whl; do
-            newname=$(echo "$f" | sed 's/cp3[0-9]*-cp3[0-9]*/py3-none/')
-            if [ "$f" != "$newname" ]; then mv "$f" "$newname"; fi
-          done
-          ls -la
-
-      - name: Check licence texts and bundled libraries
+      # Same tag check as build-wheel.yml: the metadata must match the file name.
+      - name: Check tags, licence texts and bundled libraries
         run: |
           python3 - python/dist/*.whl <<'EOF'
-          import sys, zipfile
+          import os, sys, zipfile
+          from packaging.tags import parse_tag
+          from packaging.utils import parse_wheel_filename
           required = ["LICENSE", "licenses/THIRD_PARTY_NOTICES.md", "licenses/onnxruntime.LICENSE",
                       "licenses/onnxruntime.ThirdPartyNotices.txt", "licenses/llama.cpp.LICENSE",
                       "licenses/cJSON.LICENSE", "licenses/stb.LICENSE",
@@ -170,7 +163,12 @@ jobs:
           forbidden = ["libcurl", "libssl", "libcrypto", "libgnutls"]
           failed = False
           for wheel in sys.argv[1:]:
-              names = zipfile.ZipFile(wheel).namelist()
+              archive = zipfile.ZipFile(wheel)
+              names = archive.namelist()
+              metadata = archive.read(next(n for n in names if n.endswith(".dist-info/WHEEL"))).decode()
+              tags = {t for line in metadata.splitlines() if line.startswith("Tag: ") for t in parse_tag(line[5:])}
+              if tags != parse_wheel_filename(os.path.basename(wheel))[3] or "-py3-none-" not in wheel:
+                  print(f"ERROR: {wheel} is not py3-none or declares other tags: {sorted(map(str, tags))}"); failed = True
               licences = {n.split(".dist-info/licenses/", 1)[1] for n in names if ".dist-info/licenses/" in n}
               for item in required:
                   if item not in licences:

@@ -120,6 +120,8 @@ SPECS = [
          "INT8 dynamic", "Alibaba-NLP/gte-multilingual-reranker-base", "onnx"),
     Spec("onnx-horizon-small-int8", "Horizon-Labs/multilingual-reranker-small", "ONNX",
          "INT8 embeddings", "Horizon-Labs/multilingual-reranker-small", "onnx"),
+    Spec("onnx-mminilm-l12-int8", "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1", "ONNX",
+         "INT8 dynamic", "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1", "onnx"),
     Spec("gguf-bge-base", "BAAI/bge-reranker-base", "GGUF", "Q4_K_M",
          _gguf("models--sinjab-bge-reranker-base-Q4_K_M-GGUF",
                "bge-reranker-base-Q4_K_M.gguf"), "llama", "BAAI/bge-reranker-base"),
