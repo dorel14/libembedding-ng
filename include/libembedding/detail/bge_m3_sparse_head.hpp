@@ -18,7 +18,7 @@
  * with 9 significant digits, so the round trip is exact.
  *
  * Auteur: David Orel
- * Version: 2.5.0
+ * Version: 2.6.0
  *
  * SPDX-License-Identifier: MIT
  */
