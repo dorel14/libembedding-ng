@@ -3,7 +3,7 @@
  * Cross-encoder reranker C API (ONNX + llama.cpp backends)
  *
  * Auteur: David Orel
- * Version: 2.5.0
+ * Version: 2.6.0
  *
  * SPDX-License-Identifier: MIT
  */
