@@ -10,7 +10,8 @@ detailed history is in [CHANGELOG.md](CHANGELOG.md).
   registry entry.
 - Two backends: ONNX Runtime 1.31.0 and llama.cpp v1.0.0 (GGUF), for dense text and
   reranking. Sparse works on ONNX and on GGUF through an in-house ggml runtime.
-- Hugging Face-exact tokenizers: WordPiece, Unigram, byte-level BPE, `Whitespace`.
+- Hugging Face-exact tokenizers: WordPiece, Unigram, BPE (byte-level, `Whitespace`,
+  SentencePiece-style).
 - Autotune for text, reranker, sparse and automatic quantisation; LRU cache.
 - Runtime CPU dispatch of the ggml variants on Windows, Linux (x64, aarch64) and macOS
   (Apple Silicon variants and Accelerate BLAS). Wheels embed every variant.
@@ -40,17 +41,22 @@ detailed history is in [CHANGELOG.md](CHANGELOG.md).
   SentencePiece-style BPE tokenizer for mmBERT and Gemma models, token-exact with Hugging
   Face, and Horizon-Labs/multilingual-reranker-small in the registry (#206); on Linux
   (glibc), 35 to 170 MB less resident memory per loaded ONNX model.
+- 2.3.1 (2026-12-26): a dynamic INT8 reranker scores its pairs side by side on the CPU (#216);
+  a local dynamic INT8 sparse model runs one text at a time; performance note for SPLADE on
+  CPU (#215).
+- 2.4.0 (2026-12-27): SPLADE++ v1 in INT8 in the registry, 2.5 times faster than FP32 with the
+  same nDCG@10 on SciFact (#218, closes #199).
+- 2.5.0 (2026-12-27): OpenSearch multilingual sparse model in INT8 (15 languages), whose
+  queries run no model (`query_embed()`), and `embed(prune_ratio=...)` (#222); bge-m3 sparse
+  weights now come from its sparse head, the earlier ones were unrelated to the text (#223).
 
-## Next, in priority order
+## Next
 
-1. **Sparse throughput** ([#199](https://github.com/dorel14/libembedding-ng/issues/199))
-   - Done after 2.3.0: a performance note for SPLADE on CPU, with the recipe for a dynamic INT8
-     file (2.5 times faster, same nDCG@10 on SciFact) loaded from a local folder.
-   - To decide: publish that INT8 file, which a `quantization` option for sparse would need.
-2. **Optional**
-   - bge-reranker-v2-m3 on the full 100 BEIR candidates, and a reranker path for
-     decoder-only models (Qwen3).
-   - Report a loaded model's memory in `info()`, only if it needs no ABI change.
+No issue is open. Optional work:
+
+- bge-reranker-v2-m3 on the full 100 BEIR candidates, and a reranker path for decoder-only
+  models (Qwen3).
+- Report a loaded model's memory in `info()`, only if it needs no ABI change.
 
 ## Later (V2)
 
